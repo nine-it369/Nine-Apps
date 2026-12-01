@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_text_styles.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 
+/// Legacy bridge pointing to official Design System [NineButton.danger] from `D:\nine ui apps`
 class NineDangerButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
+  final bool isLoading;
+  final IconData? icon;
   final double? width;
   final double height;
 
@@ -13,6 +14,8 @@ class NineDangerButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
+    this.isLoading = false,
+    this.icon,
     this.width,
     this.height = 48,
   });
@@ -21,19 +24,14 @@ class NineDangerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width ?? double.infinity,
-      height: height,
-      child: ElevatedButton(
+      child: NineButton.danger(
+        text: label,
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.danger,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.button.copyWith(color: Colors.white),
-        ),
+        loading: isLoading,
+        block: width == null || width == double.infinity,
+        leadingIcon: icon != null ? Icon(icon, size: 18) : null,
+        size: height >= 52 ? NineSize.lg : (height <= 38 ? NineSize.sm : NineSize.md),
+        rounded: NineRounded.pill,
       ),
     );
   }

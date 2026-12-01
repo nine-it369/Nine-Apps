@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_text_styles.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 
+/// Legacy bridge pointing to official Design System [NineInput] from `D:\nine ui apps`
 class NineTextField extends StatelessWidget {
   final String? label;
   final String? hint;
@@ -35,51 +34,19 @@ class NineTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null) ...[
-          Text(
-            label!,
-            style: AppTextStyles.bodyMedium.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-        ],
-        TextFormField(
-          controller: controller,
-          initialValue: initialValue,
-          onChanged: onChanged,
-          validator: validator,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          readOnly: readOnly,
-          onTap: onTap,
-          style: AppTextStyles.bodyLarge,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: prefixIcon,
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: readOnly ? AppColors.canvas : AppColors.surfaceMuted,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(
-              borderRadius: AppRadius.buttonRadius,
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: AppRadius.buttonRadius,
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: AppRadius.buttonRadius,
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-            ),
-          ),
-        ),
-      ],
+    return InkWell(
+      onTap: onTap,
+      child: NineInput(
+        label: label,
+        placeholder: hint,
+        initialValue: initialValue,
+        controller: controller,
+        onChanged: onChanged,
+        keyboardType: keyboardType,
+        leadingIcon: prefixIcon,
+        trailingIcon: suffixIcon,
+        readOnly: readOnly,
+      ),
     );
   }
 }

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_text_styles.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 
+/// Legacy bridge pointing to official Design System [NineButton.secondary] from `D:\nine ui apps`
 class NineSecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
+  final bool isLoading;
   final IconData? icon;
   final double? width;
   final double height;
@@ -14,6 +14,7 @@ class NineSecondaryButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
+    this.isLoading = false,
     this.icon,
     this.width,
     this.height = 48,
@@ -23,33 +24,14 @@ class NineSecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width ?? double.infinity,
-      height: height,
-      child: OutlinedButton(
+      child: NineButton.secondary(
+        text: label,
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.surfaceMuted,
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: AppColors.textSecondary),
-              const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.button.copyWith(color: AppColors.textPrimary),
-              ),
-            ),
-          ],
-        ),
+        loading: isLoading,
+        block: width == null || width == double.infinity,
+        leadingIcon: icon != null ? Icon(icon, size: 18) : null,
+        size: height >= 52 ? NineSize.lg : (height <= 38 ? NineSize.sm : NineSize.md),
+        rounded: NineRounded.pill,
       ),
     );
   }

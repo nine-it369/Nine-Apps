@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 
+/// Bridge pointing to official Design System [NineCard] from `D:\nine ui apps`
 class BentoCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -20,39 +20,17 @@ class BentoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Padding(
-      padding: padding ?? const EdgeInsets.all(16),
-      child: child,
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.cardRadius,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 18,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
+    return NineCard(
+      radius: NineCardRadius.bento,
+      variant: NineCardVariant.defaultCard,
+      interactive: onTap != null,
+      onTap: onTap,
       child: Material(
-        color: backgroundColor ?? AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.cardRadius,
-          side: BorderSide(
-            color: borderColor ?? AppColors.borderSubtle,
-            width: 1,
-          ),
+        color: Colors.transparent,
+        child: Padding(
+          padding: padding ?? const EdgeInsets.all(16),
+          child: child,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: onTap != null
-            ? InkWell(
-                onTap: onTap,
-                borderRadius: AppRadius.cardRadius,
-                child: content,
-              )
-            : content,
       ),
     );
   }

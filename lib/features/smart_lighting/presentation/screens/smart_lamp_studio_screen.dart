@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../shared/widgets/lighting/nine_color_swatch_rail.dart';
-import '../../../../shared/widgets/lighting/nine_color_wheel.dart';
-import '../../../../shared/widgets/lighting/nine_led_matrix_banner.dart';
-import '../../../../shared/widgets/lighting/nine_lighting_controls.dart';
-import '../../../../shared/widgets/lighting/nine_vertical_dimmer.dart';
 import '../../domain/entities/led_rgb_color.dart';
 import '../../domain/entities/smart_lamp_state_entity.dart';
 import '../blocs/smart_lighting_bloc.dart';
