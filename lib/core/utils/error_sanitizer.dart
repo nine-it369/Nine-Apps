@@ -46,6 +46,45 @@ class ErrorSanitizer {
       RegExp(r'^\w*(exception|error)\s*[:(]', caseSensitive: false);
 
   static final List<_Rule> _rules = [
+    // Auth (garage backend). Wrong password and unknown phone share one
+    // message so the app does not reveal which numbers are registered.
+    _Rule(
+      (m) => _containsAny(m, const [
+        'incorrect password',
+        'phone number not registered',
+        'user not found',
+        'customer account not found',
+      ]),
+      'Nomor WhatsApp atau kata sandi tidak sesuai.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const ['already registered', 'already linked']),
+      'Nomor ini sudah terdaftar. Silakan masuk atau gunakan Lupa Password.',
+    ),
+    _Rule(
+      (m) => m.contains('invalid or expired otp'),
+      'Kode OTP tidak valid atau sudah kedaluwarsa.',
+    ),
+    _Rule(
+      (m) => m.contains('registration session expired') || m.contains('registration session corrupted'),
+      'Sesi pendaftaran sudah berakhir. Silakan daftar ulang.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const ['invalid phone number format', 'invalid email or phone format']),
+      'Format nomor WhatsApp atau email tidak valid.',
+    ),
+    _Rule(
+      (m) => m.contains('sign in with google'),
+      'Akun ini terdaftar lewat Google. Gunakan Lupa Password untuk membuat kata sandi.',
+    ),
+    _Rule(
+      (m) => m.contains('password reset not verified'),
+      'Reset password belum diverifikasi. Silakan konfirmasi lewat WhatsApp terlebih dahulu.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const ['invalid or expired token', 'token has been revoked']),
+      'Sesi akun Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.',
+    ),
     _Rule(
       (m) =>
           m.contains('already have a booking with the same') ||

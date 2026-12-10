@@ -6,6 +6,7 @@ import '../../features/accessories/presentation/screens/accessories_screen.dart'
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_confirm_screen.dart';
 import '../../features/garage/domain/entities/booking_entity.dart';
 import '../../features/garage/presentation/screens/booking_stepper_screen.dart';
 import '../../features/garage/presentation/screens/booking_success_screen.dart';
@@ -192,6 +193,14 @@ class AppRouter {
         path: RouteNames.forgotPassword,
         name: 'forgotPassword',
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.resetPasswordConfirm,
+        name: 'resetPasswordConfirm',
+        builder: (context, state) {
+          final identifier = state.extra as String?;
+          return ResetPasswordConfirmScreen(initialIdentifier: identifier);
+        },
       ),
     ],
   );

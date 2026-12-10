@@ -1,38 +1,40 @@
+import 'package:dio/dio.dart';
+
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/user_model.dart';
 
+/// Customer auth API. Contract follows the garage backend
+/// (`internal/shared/auth/handler/http/auth`). Error responses are turned into
+/// `DioException(error: ServerException/NetworkException)` by `ErrorInterceptor`.
 abstract class IAuthRemoteDataSource {
-  Future<Map<String, dynamic>> login({
-    required String phone,
-    required String password,
-  });
+  /// Returns the session token.
+  Future<String> login({required String phone, required String password});
 
-  Future<Map<String, dynamic>> register({
+  /// Creates an unverified account. No token is issued until
+  /// [verifyRegistration] succeeds.
+  Future<void> register({
     required String name,
     required String phone,
     required String password,
     String? email,
   });
 
-  Future<String> requestWhatsAppOtp({
-    required String phone,
-  });
+  /// Sends a WhatsApp OTP to [phone].
+  Future<void> sendOtp({required String phone});
 
-  Future<Map<String, dynamic>> verifyWhatsAppOtp({
-    required String phone,
-    required String otpCode,
-  });
+  /// Verifies the registration OTP and returns the session token.
+  Future<String> verifyRegistration({required String phone, required String otpCode});
 
-  Future<Map<String, dynamic>> loginWithGoogle({
-    required String email,
-    required String displayName,
-  });
+  /// Starts a password reset; the customer verifies it via WhatsApp.
+  Future<void> requestPasswordReset({required String identifier});
 
-  Future<String> requestPasswordReset({
+  /// Completes a WhatsApp-verified password reset.
+  Future<void> confirmPasswordReset({
     required String identifier,
-    required String channel,
+    required String newPassword,
+    required String confirmPassword,
   });
 
   Future<UserModel> getCurrentUser();
@@ -44,131 +46,98 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   AuthRemoteDataSourceImpl(this.apiClient);
 
   @override
-  Future<Map<String, dynamic>> login({
-    required String phone,
-    required String password,
-  }) async {
-    final response = await apiClient.post(
-      ApiEndpoints.loginOtp,
-      data: {
-        'customer_phone': phone,
-        'password': password,
-      },
+  Future<String> login({required String phone, required String password}) async {
+    final response = await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.login,
+      data: {'customer_phone': phone, 'password': password},
     );
-
-    if (response.statusCode == 200 && response.data != null) {
-      final data = response.data['data'] as Map<String, dynamic>? ?? {};
-      return data;
-    }
-    throw const ServerException(message: 'Gagal melakukan login.');
+    return _token(response);
   }
 
   @override
-  Future<Map<String, dynamic>> register({
+  Future<void> register({
     required String name,
     required String phone,
     required String password,
     String? email,
   }) async {
-    final payload = <String, dynamic>{
-      'customer_name': name,
-      'customer_phone': phone,
-      'password': password,
-    };
-    if (email != null && email.trim().isNotEmpty) {
-      payload['customer_email'] = email.trim();
-    }
-
-    final response = await apiClient.post(
+    final trimmedEmail = email?.trim();
+    await apiClient.post<Map<String, dynamic>>(
       ApiEndpoints.register,
-      data: payload,
+      data: {
+        'customer_name': name,
+        'customer_phone': phone,
+        'password': password,
+        'confirm_password': password,
+        if (trimmedEmail != null && trimmedEmail.isNotEmpty) 'customer_email': trimmedEmail,
+      },
     );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final data = response.data['data'] as Map<String, dynamic>? ?? {};
-      return data;
-    }
-    throw const ServerException(message: 'Gagal melakukan pendaftaran akun.');
   }
 
   @override
-  Future<String> requestWhatsAppOtp({
-    required String phone,
-  }) async {
-    final response = await apiClient.post(
-      ApiEndpoints.requestOtp,
+  Future<void> sendOtp({required String phone}) async {
+    await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.sendOtp,
       data: {'customer_phone': phone},
     );
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final msg = response.data?['message'] as String?;
-      return msg ?? 'Kode OTP WhatsApp telah dikirim.';
-    }
-    throw const ServerException(message: 'Gagal mengirim kode OTP WhatsApp.');
   }
 
   @override
-  Future<Map<String, dynamic>> verifyWhatsAppOtp({
-    required String phone,
-    required String otpCode,
-  }) async {
-    final response = await apiClient.post(
-      ApiEndpoints.verifyOtp,
-      data: {
-        'customer_phone': phone,
-        'otp_code': otpCode,
-      },
+  Future<String> verifyRegistration({required String phone, required String otpCode}) async {
+    final response = await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.verifyRegistration,
+      data: {'customer_phone': phone, 'otp': otpCode},
     );
-    if (response.statusCode == 200 && response.data != null) {
-      return response.data['data'] as Map<String, dynamic>? ?? {};
-    }
-    throw const ServerException(message: 'Kode OTP tidak valid atau telah kedaluwarsa.');
+    return _token(response);
   }
 
   @override
-  Future<Map<String, dynamic>> loginWithGoogle({
-    required String email,
-    required String displayName,
-  }) async {
-    final response = await apiClient.post(
-      ApiEndpoints.loginGoogle,
-      data: {
-        'email': email,
-        'name': displayName,
-      },
+  Future<void> requestPasswordReset({required String identifier}) async {
+    await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.passwordResetRequest,
+      data: {'identifier': identifier},
     );
-    if (response.statusCode == 200 && response.data != null) {
-      return response.data['data'] as Map<String, dynamic>? ?? {};
-    }
-    throw const ServerException(message: 'Gagal masuk dengan akun Google.');
   }
 
   @override
-  Future<String> requestPasswordReset({
+  Future<void> confirmPasswordReset({
     required String identifier,
-    required String channel,
+    required String newPassword,
+    required String confirmPassword,
   }) async {
-    final response = await apiClient.post(
-      ApiEndpoints.forgotPassword,
+    await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.passwordResetConfirm,
       data: {
         'identifier': identifier,
-        'channel': channel,
+        'new_password': newPassword,
+        'confirm_password': confirmPassword,
       },
     );
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final msg = response.data?['message'] as String?;
-      return msg ?? 'Tautan reset password telah dikirim.';
-    }
-    throw const ServerException(message: 'Gagal mengirim instruksi reset password.');
   }
 
   @override
   Future<UserModel> getCurrentUser() async {
-    final response = await apiClient.get(ApiEndpoints.customerProfile);
-    if (response.statusCode == 200 && response.data != null) {
-      final data = response.data['data'] as Map<String, dynamic>? ?? {};
-      final userData = data['user'] as Map<String, dynamic>? ?? data;
-      return UserModel.fromJson(userData);
+    final response = await apiClient.get<Map<String, dynamic>>(ApiEndpoints.customerProfile);
+    final user = _data(response)['user'];
+    if (user is! Map<String, dynamic>) {
+      throw const ServerException(message: 'Data akun tidak ditemukan.');
     }
-    throw const ServerException(message: 'Gagal memuat profil pengguna.');
+    return UserModel.fromJson(user);
+  }
+
+  Map<String, dynamic> _data(Response<Map<String, dynamic>> response) {
+    final data = response.data?['data'];
+    return data is Map<String, dynamic> ? data : const {};
+  }
+
+  String _token(Response<Map<String, dynamic>> response) {
+    final token = _data(response)['token'];
+    if (token is! String || token.isEmpty) {
+      throw ServerException(
+        message: 'Sesi masuk tidak diterima dari server.',
+        statusCode: response.statusCode,
+      );
+    }
+    return token;
   }
 }

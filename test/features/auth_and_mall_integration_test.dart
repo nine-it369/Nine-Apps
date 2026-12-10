@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nine_apps/core/di/injection.dart';
 import 'package:nine_apps/core/utils/error_sanitizer.dart';
@@ -14,28 +15,23 @@ import 'package:nine_apps/features/profile/presentation/blocs/profile_state.dart
 void main() {
   group('Auth, Profile & Mall Feature Suite Integration Tests', () {
     setUp(() async {
+      FlutterSecureStorage.setMockInitialValues({});
       await sl.reset();
       await configureDependencies();
     });
 
-    test('AuthBloc checks session and logins successfully', () async {
+    test('AuthBloc without a saved session stays signed out (no placeholder user)', () async {
       final authBloc = sl<AuthBloc>();
       authBloc.add(const CheckAuthSessionEvent());
 
       await expectLater(
         authBloc.stream,
-        emitsInOrder([
-          predicate<AuthState>((s) => s.status == AuthStatus.loading),
-          predicate<AuthState>((s) => s.status == AuthStatus.authenticated && s.user != null),
-        ]),
+        emitsThrough(
+          predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated && s.user == null),
+        ),
       );
 
-      // Perform Logout
-      authBloc.add(const LogoutEvent());
-      await expectLater(
-        authBloc.stream,
-        emits(predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated && s.user == null)),
-      );
+      expect(authBloc.state.user, isNull);
     });
 
     test('ProfileBloc never reports a fake success when the API rejects an update', () async {

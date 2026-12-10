@@ -193,17 +193,17 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<RegisterUseCase>(
     () => RegisterUseCase(sl<IAuthRepository>()),
   );
-  sl.registerLazySingleton<RequestWhatsAppOtpUseCase>(
-    () => RequestWhatsAppOtpUseCase(sl<IAuthRepository>()),
+  sl.registerLazySingleton<ResendRegistrationOtpUseCase>(
+    () => ResendRegistrationOtpUseCase(sl<IAuthRepository>()),
   );
-  sl.registerLazySingleton<VerifyWhatsAppOtpUseCase>(
-    () => VerifyWhatsAppOtpUseCase(sl<IAuthRepository>()),
-  );
-  sl.registerLazySingleton<LoginWithGoogleUseCase>(
-    () => LoginWithGoogleUseCase(sl<IAuthRepository>()),
+  sl.registerLazySingleton<VerifyRegistrationUseCase>(
+    () => VerifyRegistrationUseCase(sl<IAuthRepository>()),
   );
   sl.registerLazySingleton<RequestPasswordResetUseCase>(
     () => RequestPasswordResetUseCase(sl<IAuthRepository>()),
+  );
+  sl.registerLazySingleton<ConfirmPasswordResetUseCase>(
+    () => ConfirmPasswordResetUseCase(sl<IAuthRepository>()),
   );
   sl.registerLazySingleton<GetCurrentUserUseCase>(
     () => GetCurrentUserUseCase(sl<IAuthRepository>()),
@@ -278,10 +278,10 @@ Future<void> configureDependencies() async {
     () => AuthBloc(
       loginUseCase: sl<LoginUseCase>(),
       registerUseCase: sl<RegisterUseCase>(),
-      requestWhatsAppOtpUseCase: sl<RequestWhatsAppOtpUseCase>(),
-      verifyWhatsAppOtpUseCase: sl<VerifyWhatsAppOtpUseCase>(),
-      loginWithGoogleUseCase: sl<LoginWithGoogleUseCase>(),
+      resendRegistrationOtpUseCase: sl<ResendRegistrationOtpUseCase>(),
+      verifyRegistrationUseCase: sl<VerifyRegistrationUseCase>(),
       requestPasswordResetUseCase: sl<RequestPasswordResetUseCase>(),
+      confirmPasswordResetUseCase: sl<ConfirmPasswordResetUseCase>(),
       getCurrentUserUseCase: sl<GetCurrentUserUseCase>(),
       logoutUseCase: sl<LogoutUseCase>(),
     )..add(const CheckAuthSessionEvent()),

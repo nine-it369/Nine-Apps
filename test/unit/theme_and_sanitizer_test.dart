@@ -19,11 +19,11 @@ class _FailingAuthRemoteDataSource implements IAuthRemoteDataSource {
       throw const ServerException(message: 'SQLSTATE[23505] unique violation', statusCode: 500);
 
   @override
-  Future<Map<String, dynamic>> login({required String phone, required String password}) =>
+  Future<String> login({required String phone, required String password}) =>
       throw const NetworkException('SocketException: Connection refused');
 
   @override
-  Future<Map<String, dynamic>> register({
+  Future<void> register({
     required String name,
     required String phone,
     required String password,
@@ -32,26 +32,29 @@ class _FailingAuthRemoteDataSource implements IAuthRemoteDataSource {
       throw const ServerException(message: 'DioException [bad response]: status code 500', statusCode: 500);
 
   @override
-  Future<String> requestWhatsAppOtp({required String phone}) =>
+  Future<void> sendOtp({required String phone}) =>
       throw const NetworkException('SocketException: Connection refused');
 
   @override
-  Future<Map<String, dynamic>> verifyWhatsAppOtp({required String phone, required String otpCode}) =>
+  Future<String> verifyRegistration({required String phone, required String otpCode}) =>
       throw const ServerException(message: 'SQLSTATE[42P01] undefined table', statusCode: 400);
 
   @override
-  Future<Map<String, dynamic>> loginWithGoogle({required String email, required String displayName}) =>
-      throw const ServerException(message: 'DioException: bad gateway', statusCode: 401);
+  Future<void> requestPasswordReset({required String identifier}) =>
+      throw const ServerException(message: 'panic: nil pointer dereference', statusCode: 400);
 
   @override
-  Future<String> requestPasswordReset({required String identifier, required String channel}) =>
+  Future<void> confirmPasswordReset({
+    required String identifier,
+    required String newPassword,
+    required String confirmPassword,
+  }) =>
       throw const ServerException(message: 'panic: nil pointer dereference', statusCode: 400);
 }
 
 class _MemoryAuthLocalDataSource implements IAuthLocalDataSource {
   String? _token;
   UserModel? _user;
-  bool _remember = true;
 
   @override
   Future<void> clearSession() async {
@@ -60,22 +63,16 @@ class _MemoryAuthLocalDataSource implements IAuthLocalDataSource {
   }
 
   @override
-  UserModel? getCachedUser() => _user;
+  Future<UserModel?> getCachedUser() async => _user;
 
   @override
-  bool getRememberDevice() => _remember;
-
-  @override
-  String? getToken() => _token;
+  Future<String?> getToken() async => _token;
 
   @override
   Future<void> saveCachedUser(UserModel user) async => _user = user;
 
   @override
-  Future<void> saveToken(String token) async => _token = token;
-
-  @override
-  Future<void> setRememberDevice(bool remember) async => _remember = remember;
+  Future<void> saveToken(String token, {required bool persist}) async => _token = token;
 }
 
 class _FailingMallRemoteDataSource implements IMallRemoteDataSource {
@@ -121,7 +118,7 @@ void main() {
         localDataSource: _MemoryAuthLocalDataSource(),
       );
 
-      final loginRes = await repo.login(phone: '08123456789', password: 'secret');
+      final loginRes = await repo.login(phone: '08123456789', password: 'secret', rememberDevice: false);
       expect(loginRes.isLeft, isTrue);
       final loginMsg = loginRes.fold((f) => f.message, (_) => '');
       expect(ErrorSanitizer.isTechnicalError(loginMsg), isFalse);

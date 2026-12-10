@@ -8,6 +8,7 @@ enum AuthStatus {
   unauthenticated,
   otpSent,
   passwordResetSent,
+  passwordResetCompleted,
   error,
 }
 
@@ -16,8 +17,15 @@ class AuthState extends Equatable {
   final UserEntity? user;
   final String? errorMessage;
   final String? infoMessage;
+
+  /// Phone number waiting for registration OTP verification.
   final String? otpPhone;
-  final bool rememberDevice;
+
+  /// Earliest time the registration OTP may be re-sent.
+  final DateTime? otpResendAvailableAt;
+
+  /// Identifier (phone or email) carried from Forgot Password to Reset Confirm.
+  final String? resetIdentifier;
 
   const AuthState({
     this.status = AuthStatus.initial,
@@ -25,9 +33,13 @@ class AuthState extends Equatable {
     this.errorMessage,
     this.infoMessage,
     this.otpPhone,
-    this.rememberDevice = true,
+    this.otpResendAvailableAt,
+    this.resetIdentifier,
   });
 
+  bool get isLoading => status == AuthStatus.loading;
+
+  /// Feedback messages are one-shot: they are cleared unless passed again.
   AuthState copyWith({
     AuthStatus? status,
     UserEntity? user,
@@ -35,16 +47,22 @@ class AuthState extends Equatable {
     String? errorMessage,
     String? infoMessage,
     String? otpPhone,
-    bool clearOtpPhone = false,
-    bool? rememberDevice,
+    DateTime? otpResendAvailableAt,
+    String? resetIdentifier,
+    bool clearOtp = false,
+    bool clearResetIdentifier = false,
   }) {
     return AuthState(
       status: status ?? this.status,
       user: clearUser ? null : (user ?? this.user),
       errorMessage: errorMessage,
       infoMessage: infoMessage,
-      otpPhone: clearOtpPhone ? null : (otpPhone ?? this.otpPhone),
-      rememberDevice: rememberDevice ?? this.rememberDevice,
+      otpPhone: clearOtp ? null : (otpPhone ?? this.otpPhone),
+      otpResendAvailableAt:
+          clearOtp ? null : (otpResendAvailableAt ?? this.otpResendAvailableAt),
+      resetIdentifier: clearResetIdentifier
+          ? null
+          : (resetIdentifier ?? this.resetIdentifier),
     );
   }
 
@@ -55,6 +73,7 @@ class AuthState extends Equatable {
         errorMessage,
         infoMessage,
         otpPhone,
-        rememberDevice,
+        otpResendAvailableAt,
+        resetIdentifier,
       ];
 }

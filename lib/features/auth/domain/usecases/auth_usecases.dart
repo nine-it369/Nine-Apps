@@ -3,21 +3,6 @@ import '../../../../core/usecase/usecase.dart';
 import '../entities/user_entity.dart';
 import '../repositories/i_auth_repository.dart';
 
-class LoginUseCase implements UseCase<UserEntity, LoginParams> {
-  final IAuthRepository repository;
-
-  LoginUseCase(this.repository);
-
-  @override
-  Future<Either<Failure, UserEntity>> call(LoginParams params) {
-    return repository.login(
-      phone: params.phone,
-      password: params.password,
-      rememberDevice: params.rememberDevice,
-    );
-  }
-}
-
 class LoginParams {
   final String phone;
   final String password;
@@ -26,24 +11,21 @@ class LoginParams {
   const LoginParams({
     required this.phone,
     required this.password,
-    this.rememberDevice = true,
+    required this.rememberDevice,
   });
 }
 
-class RegisterUseCase implements UseCase<UserEntity, RegisterParams> {
+class LoginUseCase implements UseCase<UserEntity, LoginParams> {
   final IAuthRepository repository;
 
-  RegisterUseCase(this.repository);
+  const LoginUseCase(this.repository);
 
   @override
-  Future<Either<Failure, UserEntity>> call(RegisterParams params) {
-    return repository.register(
-      name: params.name,
-      phone: params.phone,
-      password: params.password,
-      email: params.email,
-    );
-  }
+  Future<Either<Failure, UserEntity>> call(LoginParams params) => repository.login(
+        phone: params.phone,
+        password: params.password,
+        rememberDevice: params.rememberDevice,
+      );
 }
 
 class RegisterParams {
@@ -60,111 +42,107 @@ class RegisterParams {
   });
 }
 
-class RequestWhatsAppOtpUseCase implements UseCase<String, String> {
+/// Creates an unverified account and sends the WhatsApp OTP.
+class RegisterUseCase implements UseCase<void, RegisterParams> {
   final IAuthRepository repository;
 
-  RequestWhatsAppOtpUseCase(this.repository);
+  const RegisterUseCase(this.repository);
 
   @override
-  Future<Either<Failure, String>> call(String phone) {
-    return repository.requestWhatsAppOtp(phone: phone);
-  }
+  Future<Either<Failure, void>> call(RegisterParams params) => repository.register(
+        name: params.name,
+        phone: params.phone,
+        password: params.password,
+        email: params.email,
+      );
 }
 
-class VerifyWhatsAppOtpUseCase implements UseCase<UserEntity, VerifyOtpParams> {
+class ResendRegistrationOtpUseCase implements UseCase<void, String> {
   final IAuthRepository repository;
 
-  VerifyWhatsAppOtpUseCase(this.repository);
+  const ResendRegistrationOtpUseCase(this.repository);
 
   @override
-  Future<Either<Failure, UserEntity>> call(VerifyOtpParams params) {
-    return repository.verifyWhatsAppOtp(
-      phone: params.phone,
-      otpCode: params.otpCode,
-      rememberDevice: params.rememberDevice,
-    );
-  }
+  Future<Either<Failure, void>> call(String phone) =>
+      repository.resendRegistrationOtp(phone: phone);
 }
 
-class VerifyOtpParams {
+class VerifyRegistrationParams {
   final String phone;
   final String otpCode;
   final bool rememberDevice;
 
-  const VerifyOtpParams({
+  const VerifyRegistrationParams({
     required this.phone,
     required this.otpCode,
-    this.rememberDevice = true,
+    required this.rememberDevice,
   });
 }
 
-class LoginWithGoogleUseCase implements UseCase<UserEntity, GoogleSignInParams> {
+class VerifyRegistrationUseCase implements UseCase<UserEntity, VerifyRegistrationParams> {
   final IAuthRepository repository;
 
-  LoginWithGoogleUseCase(this.repository);
+  const VerifyRegistrationUseCase(this.repository);
 
   @override
-  Future<Either<Failure, UserEntity>> call(GoogleSignInParams params) {
-    return repository.loginWithGoogle(
-      email: params.email,
-      displayName: params.displayName,
-    );
-  }
+  Future<Either<Failure, UserEntity>> call(VerifyRegistrationParams params) =>
+      repository.verifyRegistration(
+        phone: params.phone,
+        otpCode: params.otpCode,
+        rememberDevice: params.rememberDevice,
+      );
 }
 
-class GoogleSignInParams {
-  final String email;
-  final String displayName;
-
-  const GoogleSignInParams({
-    required this.email,
-    required this.displayName,
-  });
-}
-
-class RequestPasswordResetUseCase
-    implements UseCase<String, PasswordResetParams> {
+class RequestPasswordResetUseCase implements UseCase<void, String> {
   final IAuthRepository repository;
 
-  RequestPasswordResetUseCase(this.repository);
+  const RequestPasswordResetUseCase(this.repository);
 
   @override
-  Future<Either<Failure, String>> call(PasswordResetParams params) {
-    return repository.requestPasswordReset(
-      identifier: params.identifier,
-      channel: params.channel,
-    );
-  }
+  Future<Either<Failure, void>> call(String identifier) =>
+      repository.requestPasswordReset(identifier: identifier);
 }
 
-class PasswordResetParams {
+class ConfirmPasswordResetParams {
   final String identifier;
-  final String channel;
+  final String newPassword;
+  final String confirmPassword;
 
-  const PasswordResetParams({
+  const ConfirmPasswordResetParams({
     required this.identifier,
-    required this.channel,
+    required this.newPassword,
+    required this.confirmPassword,
   });
+}
+
+class ConfirmPasswordResetUseCase implements UseCase<void, ConfirmPasswordResetParams> {
+  final IAuthRepository repository;
+
+  const ConfirmPasswordResetUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(ConfirmPasswordResetParams params) =>
+      repository.confirmPasswordReset(
+        identifier: params.identifier,
+        newPassword: params.newPassword,
+        confirmPassword: params.confirmPassword,
+      );
 }
 
 class GetCurrentUserUseCase implements UseCase<UserEntity?, NoParams> {
   final IAuthRepository repository;
 
-  GetCurrentUserUseCase(this.repository);
+  const GetCurrentUserUseCase(this.repository);
 
   @override
-  Future<Either<Failure, UserEntity?>> call(NoParams params) {
-    return repository.getCurrentUser();
-  }
+  Future<Either<Failure, UserEntity?>> call(NoParams params) => repository.getCurrentUser();
 }
 
 class LogoutUseCase implements UseCase<void, NoParams> {
   final IAuthRepository repository;
 
-  LogoutUseCase(this.repository);
+  const LogoutUseCase(this.repository);
 
   @override
-  Future<Either<Failure, void>> call(NoParams params) {
-    return repository.logout();
-  }
+  Future<Either<Failure, void>> call(NoParams params) => repository.logout();
 }

@@ -97,6 +97,16 @@ class InputValidators {
     return null;
   }
 
+  /// Adds the local `0` prefix to a number typed after a fixed `+62` field
+  /// (e.g. `81234…` → `081234…`). Empty input stays empty.
+  static String withLocalPrefix(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty || value.startsWith('0') || value.startsWith('62') || value.startsWith('+')) {
+      return value;
+    }
+    return '0$value';
+  }
+
   static String normalizePhoneForBackend(String raw) {
     final digits = raw.replaceAll(_phoneCleanRegex, '');
     if (digits.startsWith('08')) {

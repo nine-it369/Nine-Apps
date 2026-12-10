@@ -107,6 +107,8 @@ flowchart LR
   - Buat `ForgotPasswordScreen`: kirim tautan/OTP reset via Email atau WhatsApp.
 - [ ] **Router & Tests:** Daftarkan `/register` dan `/forgot-password` di `RouteNames` & `AppRouter`; tambah unit test `AuthBloc` & validator input (WhatsApp 9–15 digit, email, kekuatan password).
 
+- **Status (10 Des 2026):** ✅ Selesai setelah review & perbaikan (`docs/review-fase-1.md`). Alur disesuaikan dengan kontrak backend: login nomor + password, daftar 2 langkah dengan OTP WhatsApp, reset password via WhatsApp. Login OTP dan Google ditunda (belum didukung backend untuk mobile). 97/97 test lulus, coverage modul auth 87,6%.
+
 ---
 
 ### Fase 2 — Modul Home Cockpit, Pencarian Global & DriveClub (5 Layar)

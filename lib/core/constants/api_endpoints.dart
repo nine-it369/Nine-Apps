@@ -30,12 +30,13 @@ class ApiEndpoints {
   static const String mallPaymentStatus = '/payments/status';
 
   // Customer & Auth
-  static const String loginOtp = '/auth/login';
-  static const String requestOtp = '/auth/otp/request';
-  static const String verifyOtp = '/auth/otp/verify';
-  static const String loginGoogle = '/auth/google';
+  // Contract: D:/Garage Website/Backend/internal/shared/auth/handler/http/auth/route.go
+  static const String login = '/auth/login';
   static const String register = '/auth/register';
-  static const String forgotPassword = '/auth/forgot-password';
+  static const String sendOtp = '/auth/otp/send';
+  static const String verifyRegistration = '/auth/register/verify';
+  static const String passwordResetRequest = '/auth/password/reset-request';
+  static const String passwordResetConfirm = '/auth/password/reset-confirm';
   static const String customerProfile = '/customers/me';
   static const String customerAddresses = '/customers/me/addresses';
   static const String customerVouchers = '/customers/me/vouchers';

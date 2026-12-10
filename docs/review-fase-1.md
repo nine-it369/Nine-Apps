@@ -16,7 +16,8 @@
 | SonarQube | ✅ 0 bug, 0 vulnerability · 3 fungsi melebihi batas cognitive complexity |
 | Coverage modul auth | ❌ Rendah: remote data source 2,6%, repository 46,4%, Google picker 1,8% |
 | Backend | ❌ 4 endpoint baru belum ada di backend (404) |
-| **Status** | ❌ **Belum lolos.** Ada 2 temuan keamanan Blocker. |
+| Status awal | ❌ Belum lolos. Ada 2 temuan keamanan Blocker. |
+| **Status setelah perbaikan** | ✅ **Lolos untuk modul auth** (lihat Bagian 4). |
 
 ---
 
@@ -125,3 +126,59 @@ Tingkat: 🔴 Blocker · 🟠 Major · 🟡 Minor
 7. Verifikasi: `flutter analyze`, `flutter test --coverage`, `sonar-scanner` (Nine Gate).
 
 **F1-08** perlu keputusan dan koordinasi dengan backend, di luar kode mobile.
+
+---
+
+## 4. Hasil Perbaikan (10 Des 2026, 13:51)
+
+### 4.1 Temuan penting saat perbaikan: kontrak backend berbeda
+Kode backend ada di `D:\Garage Website\Backend` (`internal/shared/auth/handler/http/auth/route.go`). Kontrak yang benar:
+
+| Fitur | Sebelumnya dipanggil aplikasi | Kontrak backend | Sekarang |
+|---|---|---|---|
+| Masuk | `POST /auth/login` | sama, `{customer_phone, password}` → `{token, customer_id}` | ✅ |
+| Daftar | `POST /auth/register`, dianggap langsung login | `/auth/register` **tanpa token** → `/auth/otp/send` → `/auth/register/verify` `{customer_phone, otp}` → token | ✅ alur 2 langkah |
+| Login via OTP | `/auth/otp/request`, `/auth/otp/verify` | **tidak ada** | Dihapus dari UI |
+| Lupa password | `/auth/forgot-password` + pilihan Email/WhatsApp | `/auth/password/reset-request` `{identifier}`, selalu via WhatsApp | ✅ |
+| Google | `POST /auth/google` (email + nama) | OAuth web (`GET /auth/google` → redirect) | Disembunyikan |
+| Profil | `GET /customers/me` | sama, `{data: {user: {...}}}` | ✅ |
+
+### 4.2 Status per temuan
+
+| Temuan | Status | Perubahan |
+|---|---|---|
+| F1-01 | ✅ | Cabang OTP `123456` dihapus. Ada test yang membuktikan OTP `123456` saat server offline ditolak. |
+| F1-02 | ✅ | Tombol Google dan `google_account_picker_sheet.dart` (akun dummy) dihapus. Diaktifkan lagi setelah ada `google_sign_in` + verifikasi ID token di backend. |
+| F1-03 | ✅ | Kirim OTP dan reset password mengembalikan `Failure` saat gagal. |
+| F1-04 | ✅ | Klausa `on ServerException/NetworkException` dihapus. Repository memakai 2 helper: `_startSession` dan `_run`. Test memakai `ApiClient` sungguhan + adapter HTTP palsu, sehingga error melewati `ErrorInterceptor` seperti di aplikasi. |
+| F1-05 | ✅ | Profil selalu dimuat dari `GET /customers/me`. `UserModel.fromJson` menolak payload tanpa id/nama/telepon (tanpa nilai default "Pelanggan Nine"/"NINE-VIP"). User bawaan "Aditya Pratama" di local data source dihapus. Jika token didapat tapi profil gagal dimuat, sesi dibatalkan. |
+| F1-06 | ✅ | Token dan profil disimpan di `flutter_secure_storage` **hanya** bila "Ingat perangkat ini" aktif. Saat startup sesi dipulihkan; respons 401 menghapus sesi. |
+| F1-07 | ✅ | Jeda kirim ulang OTP 60 detik di `AuthBloc` (jam bisa diinjeksi untuk test) + `NineCountdownTimer` di layar. |
+| F1-08 | ✅ | Diselesaikan dengan memakai endpoint backend yang benar (lihat 4.1). |
+| F1-09 | ✅ | Struktur layar dibagi lewat `widgets/auth_feedback.dart` (`AuthScaffold`, `AuthCardHeading`, `AuthFooterLink`, snackbar). SonarQube: 0 temuan cognitive complexity di modul auth. |
+| F1-10 | ✅ | 26 test auth (repository vs kontrak backend, BLoC, cooldown OTP, interaksi form, 3 ukuran layar). Coverage modul auth **87,6%** (remote data source 2,6% → 94,6%; repository 46,4% → 86,7%). |
+| F1-11 | ✅ | `unawaited(...)` untuk `HapticFeedback`, argumen redundan dihapus, parsing respons bertipe `Response<Map<String, dynamic>>`. |
+
+**Tambahan:**
+- `ErrorSanitizer` menerjemahkan pesan auth backend (Inggris) ke Bahasa Indonesia. "Password salah" dan "nomor tidak terdaftar" diberi pesan yang sama supaya aplikasi tidak membocorkan nomor mana yang terdaftar.
+- `InputValidators.withLocalPrefix` menggantikan logika awalan "0" yang sebelumnya disalin di 3 tempat.
+- Langkah OTP punya tautan "Ubah Data Pendaftaran" (`CancelPendingRegistrationEvent`) supaya pengguna tidak terjebak bila salah ketik nomor.
+- `NineCountdownTimer` (library `nine_ui_app`) overflow 1 px di layar 360 px. Di aplikasi sudah dibungkus `FittedBox`, tapi sebaiknya diperbaiki juga di library.
+
+### 4.3 Verifikasi
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `flutter analyze` | ✅ No issues found |
+| `flutter test` | ✅ 97/97 lulus |
+| Coverage modul auth | ✅ 87,6% |
+| Coverage keseluruhan | 61,5% (sebelumnya 57,8%) |
+| SonarQube | 0 bug, 0 vulnerability, rating A/A/A, hotspot 100% ditinjau (11 hotspot baru = password dummy dan URL `http://nine.test` di test → SAFE). Code smell 515 → 456. |
+| Nine Gate | ERROR **hanya** karena `new_coverage` 61,5%. Lihat catatan di bawah. |
+
+**Catatan Quality Gate:** Karena analisis Dart pertama baru dilakukan hari ini, SonarQube menghitung seluruh kode sebagai "kode baru", jadi `new_coverage` = coverage keseluruhan. Supaya gate menilai per fase, *New Code Definition* perlu diset ke analisis terakhir (baseline) atau `sonar.projectVersion` dinaikkan per fase.
+
+### 4.4 Yang belum dikerjakan
+- **E2E ke backend nyata dan `nine_try_db`** (Agents.md §3.4, §3.6): belum dijalankan. Butuh akun uji dan pengiriman OTP WhatsApp (n8n) di lingkungan dev.
+- **Konfirmasi reset password** (`/auth/password/reset-confirm`): layar membuat password baru belum ada; saat ini pengguna hanya bisa mengirim permintaan.
+- **Google Sign-In mobile**: perlu `google_sign_in` + endpoint backend yang memverifikasi ID token.

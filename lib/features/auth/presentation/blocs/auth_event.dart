@@ -26,43 +26,7 @@ class LoginWithPhonePasswordEvent extends AuthEvent {
   List<Object?> get props => [phone, password, rememberDevice];
 }
 
-class RequestWhatsAppOtpEvent extends AuthEvent {
-  final String phone;
-
-  const RequestWhatsAppOtpEvent({required this.phone});
-
-  @override
-  List<Object?> get props => [phone];
-}
-
-class VerifyWhatsAppOtpEvent extends AuthEvent {
-  final String phone;
-  final String otpCode;
-  final bool rememberDevice;
-
-  const VerifyWhatsAppOtpEvent({
-    required this.phone,
-    required this.otpCode,
-    this.rememberDevice = true,
-  });
-
-  @override
-  List<Object?> get props => [phone, otpCode, rememberDevice];
-}
-
-class LoginWithGoogleEvent extends AuthEvent {
-  final String email;
-  final String displayName;
-
-  const LoginWithGoogleEvent({
-    required this.email,
-    required this.displayName,
-  });
-
-  @override
-  List<Object?> get props => [email, displayName];
-}
-
+/// Step 1 of registration: create the account and send the WhatsApp OTP.
 class RegisterCustomerEvent extends AuthEvent {
   final String name;
   final String phone;
@@ -80,17 +44,52 @@ class RegisterCustomerEvent extends AuthEvent {
   List<Object?> get props => [name, phone, password, email];
 }
 
-class RequestPasswordResetEvent extends AuthEvent {
-  final String identifier;
-  final String channel;
+/// Re-sends the registration OTP to the pending phone number.
+class ResendRegistrationOtpEvent extends AuthEvent {
+  const ResendRegistrationOtpEvent();
+}
 
-  const RequestPasswordResetEvent({
-    required this.identifier,
-    required this.channel,
+/// Step 2 of registration: verify the OTP and sign in.
+class VerifyRegistrationOtpEvent extends AuthEvent {
+  final String otpCode;
+  final bool rememberDevice;
+
+  const VerifyRegistrationOtpEvent({
+    required this.otpCode,
+    this.rememberDevice = true,
   });
 
   @override
-  List<Object?> get props => [identifier, channel];
+  List<Object?> get props => [otpCode, rememberDevice];
+}
+
+/// Leaves the OTP step to correct the registration data.
+class CancelPendingRegistrationEvent extends AuthEvent {
+  const CancelPendingRegistrationEvent();
+}
+
+class RequestPasswordResetEvent extends AuthEvent {
+  final String identifier;
+
+  const RequestPasswordResetEvent(this.identifier);
+
+  @override
+  List<Object?> get props => [identifier];
+}
+
+class ConfirmPasswordResetEvent extends AuthEvent {
+  final String identifier;
+  final String newPassword;
+  final String confirmPassword;
+
+  const ConfirmPasswordResetEvent({
+    required this.identifier,
+    required this.newPassword,
+    required this.confirmPassword,
+  });
+
+  @override
+  List<Object?> get props => [identifier, newPassword, confirmPassword];
 }
 
 class ClearAuthFeedbackEvent extends AuthEvent {
