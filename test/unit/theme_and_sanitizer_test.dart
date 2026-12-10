@@ -1,7 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:nine_apps/core/errors/exceptions.dart';
 import 'package:nine_apps/core/theme/app_colors.dart';
+import 'package:nine_apps/core/theme/app_text_styles.dart';
 import 'package:nine_apps/core/theme/app_theme.dart';
 import 'package:nine_apps/core/utils/error_sanitizer.dart';
 import 'package:nine_apps/features/auth/data/datasources/auth_local_datasource.dart';
@@ -94,7 +96,6 @@ class _FailingMallRemoteDataSource implements IMallRemoteDataSource {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   group('Fase 0 Foundation — AppTheme & NineThemeData Unification', () {
     test('AppTheme.lightTheme registers NineThemeData with Agents.md HIG tokens', () {
@@ -108,6 +109,8 @@ void main() {
       expect(ext.obsidianSurface, AppColors.obsidianSurface);
       expect(ext.primary, AppColors.primary);
       expect(ext.prefersBorderlessTags, isTrue);
+      expect(AppTextStyles.mono.fontFamily, contains(NineTypography.fontFamily));
+      expect(AppTextStyles.mono.fontFeatures, contains(const FontFeature.tabularFigures()));
     });
   });
 

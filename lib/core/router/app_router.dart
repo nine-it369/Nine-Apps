@@ -8,9 +8,14 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_confirm_screen.dart';
 import '../../features/garage/domain/entities/booking_entity.dart';
+import '../../features/garage/presentation/blocs/garage_landing_bloc.dart';
+import '../../features/garage/presentation/blocs/garage_landing_event.dart';
+import '../../features/garage/presentation/blocs/spk_list_bloc.dart';
+import '../../features/garage/presentation/blocs/spk_list_event.dart';
 import '../../features/garage/presentation/screens/booking_stepper_screen.dart';
 import '../../features/garage/presentation/screens/booking_success_screen.dart';
 import '../../features/garage/presentation/screens/garage_landing_screen.dart';
+import '../../features/garage/presentation/screens/spk_list_screen.dart';
 import '../../features/garage/presentation/screens/ticket_lookup_screen.dart';
 import '../../features/home/presentation/blocs/driveclub_bloc.dart';
 import '../../features/home/presentation/blocs/driveclub_event.dart';
@@ -114,7 +119,18 @@ class AppRouter {
       GoRoute(
         path: RouteNames.garage,
         name: 'garage',
-        builder: (context, state) => const GarageLandingScreen(),
+        builder: (context, state) => BlocProvider<GarageLandingBloc>(
+          create: (_) => sl<GarageLandingBloc>()..add(const LoadGarageLandingEvent()),
+          child: const GarageLandingScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.garageSpk,
+        name: 'garageSpk',
+        builder: (context, state) => BlocProvider<SpkListBloc>(
+          create: (_) => sl<SpkListBloc>()..add(const LoadSpkListEvent()),
+          child: const SpkListScreen(),
+        ),
       ),
       GoRoute(
         path: RouteNames.booking,

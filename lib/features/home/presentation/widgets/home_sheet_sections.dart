@@ -106,7 +106,7 @@ class _GreetingHeaderRow extends StatelessWidget {
                     'Hai, $name',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.h3.copyWith(fontSize: 17),
+                    style: AppTextStyles.h3,
                   );
                 },
               ),
@@ -130,7 +130,6 @@ class _GreetingHeaderRow extends StatelessWidget {
                         Text(
                           HomeFormatters.formatPoints(pointsBalance),
                           style: AppTextStyles.labelMedium.copyWith(
-                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -148,8 +147,7 @@ class _GreetingHeaderRow extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         HomeFormatters.formatKm(odometerKm),
-                        style: AppTextStyles.mono.copyWith(
-                          fontSize: 11,
+                        style: AppTextStyles.tabularSmall.copyWith(
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
@@ -212,9 +210,7 @@ class _CartActionButton extends StatelessWidget {
                   ),
                   child: Text(
                     '$itemCount',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                    style: AppTextStyles.tabularXs.copyWith(
                       color: AppColors.obsidian,
                     ),
                   ),

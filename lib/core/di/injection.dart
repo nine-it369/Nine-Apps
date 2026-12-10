@@ -20,6 +20,7 @@ import '../../features/garage/domain/repositories/i_garage_repository.dart';
 import '../../features/garage/domain/usecases/cancel_preview_booking_usecase.dart';
 import '../../features/garage/domain/usecases/get_availability_usecase.dart';
 import '../../features/garage/domain/usecases/get_booking_by_ticket_usecase.dart';
+import '../../features/garage/domain/usecases/get_customer_bookings_usecase.dart';
 import '../../features/garage/domain/usecases/get_packages_usecase.dart';
 import '../../features/garage/domain/usecases/get_services_usecase.dart';
 import '../../features/garage/domain/usecases/get_variants_usecase.dart';
@@ -31,6 +32,8 @@ import '../../features/garage/domain/usecases/submit_booking_usecase.dart';
 import '../../features/garage/domain/usecases/update_booking_usecase.dart';
 import '../../features/garage/domain/usecases/validate_voucher_usecase.dart';
 import '../../features/garage/presentation/blocs/booking_bloc.dart';
+import '../../features/garage/presentation/blocs/garage_landing_bloc.dart';
+import '../../features/garage/presentation/blocs/spk_list_bloc.dart';
 import '../../features/home/data/datasources/home_data_source.dart';
 import '../../features/home/data/repositories/home_repository_impl.dart';
 import '../../features/home/domain/repositories/i_home_repository.dart';
@@ -196,6 +199,9 @@ void ensureDependenciesRegistered() {
   _registerSingletonIfAbsent<GetBookingByTicketUseCase>(
     () => GetBookingByTicketUseCase(sl<IGarageRepository>()),
   );
+  _registerSingletonIfAbsent<GetCustomerBookingsUseCase>(
+    () => GetCustomerBookingsUseCase(sl<IGarageRepository>()),
+  );
 
   // 4b. Use Cases - Smart Lighting IoT
   _registerSingletonIfAbsent<ScanLedDevicesUseCase>(
@@ -307,6 +313,20 @@ void ensureDependenciesRegistered() {
       updateBookingUseCase: sl<UpdateBookingUseCase>(),
       getBookingByTicketUseCase: sl<GetBookingByTicketUseCase>(),
       sseDataSource: sl<IGarageSseDataSource>(),
+    ),
+  );
+  _registerFactoryIfAbsent<GarageLandingBloc>(
+    () => GarageLandingBloc(
+      getWorkshopsUseCase: sl<GetWorkshopsUseCase>(),
+      getPackagesUseCase: sl<GetPackagesUseCase>(),
+      getVouchersUseCase: sl<GetVouchersUseCase>(),
+      getVariantsUseCase: sl<GetVariantsUseCase>(),
+      getCustomerBookingsUseCase: sl<GetCustomerBookingsUseCase>(),
+    ),
+  );
+  _registerFactoryIfAbsent<SpkListBloc>(
+    () => SpkListBloc(
+      getCustomerBookingsUseCase: sl<GetCustomerBookingsUseCase>(),
     ),
   );
   _registerSingletonIfAbsent<SmartLightingBloc>(

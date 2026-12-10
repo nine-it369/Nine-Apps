@@ -230,8 +230,7 @@ class _ScopeChip extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 11.5,
+          style: AppTextStyles.labelMedium.copyWith(
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
             color: isSelected ? AppColors.obsidian : AppColors.textSecondary,
           ),
@@ -337,7 +336,6 @@ class _DiscoveryView extends StatelessWidget {
                       Text(
                         query,
                         style: AppTextStyles.labelMedium.copyWith(
-                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

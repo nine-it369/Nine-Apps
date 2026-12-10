@@ -299,6 +299,12 @@ class _ConfigurableGarageRepository implements IGarageRepository {
       ),
     );
   }
+
+  @override
+  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings() async {
+    if (failLookup) return Either.left(const ServerFailure('Gagal memuat SPK'));
+    return Either.right(const []);
+  }
 }
 
 BookingBloc _createBloc(_ConfigurableGarageRepository repo, _ControllableSseDataSource sse) {

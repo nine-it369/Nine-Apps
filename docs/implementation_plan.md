@@ -134,18 +134,13 @@ flowchart LR
 
 ### Fase 3 — Modul Nine Garage & Booking E-SPK Lengkap (4 Layar + Modal)
 **Cakupan Layar Prototype:** `garage-landing` (lengkapi + BLoC), `garage-stepper` (lengkapi langkah 5), `garage-spk` (baru), modal detail booking (baru).
-- [ ] **Arsitektur BLoC:** Buat `GarageLandingBloc` & `SpkListBloc` di `features/garage/presentation/blocs/` (hapus seluruh data hardcode di `GarageLandingScreen` dan `TicketLookupScreen`).
-- [ ] **Refactor `GarageLandingScreen`:**
-  - Terapkan `NinePatternHeader` (circuit) + kanvas `#FAFAFB`.
-  - Tambah **Pilihan Paket Bengkel** (`NinePackageBundleCard` — jasa + part, durasi, harga), **Booking Kamu / Riwayat** (kartu booking aktif → buka Modal Detail Booking), **Voucher Servis** (`NineVoucherCard` + salin kode), **Flash Sale** (`NineFlashSaleSection` — *"Sisa Slot Terbatas"*), dan **Grid Produk per Kategori** (BiLED Pro, Lampu Tembak, LED, Klakson, IoT & GPS, Relay & Kabel).
-- [ ] **Lengkapi `BookingStepperScreen`:**
-  - Langkah Layanan: pastikan tab *"Jasa Servis / Sparepart Saja"* berfungsi bersih.
-  - Langkah Jadwal: tampilkan info jumlah teknisi standby per slot.
-  - **Langkah 5 (Review & E-SPK):** integrasikan `NineSignaturePad` (gambar, hapus, kunci tanda tangan digital) dan `NineCountdownTimer` (timer review 10 menit Redis lock).
-- [ ] **Buat `SpkListScreen` (`/garage/spk`) & `BookingDetailModal`:**
-  - Daftar SPK dengan filter **Menunggu / Dikonfirmasi / Selesai** + akses cari tiket SPK.
-  - Modal detail booking (`NineInfoDetailSheet`): nomor tiket mono, status pill borderless, cabang, jadwal, kendaraan & plat, rincian harga (`CurrencyFormatter`), tombol salin tiket.
-- [ ] **Tests:** Perluas `booking_bloc_test.dart`, tambah test `GarageLandingBloc`, `SpkListBloc`, dan signature pad flow.
+- [x] **Arsitektur BLoC & Kontrak Backend:** Tambah `getCustomerBookings()` (`GET /customers/me/bookings`) pada `IGarageRemoteDataSource`, `IGarageRepository`, dan `GetCustomerBookingsUseCase`; buat `GarageLandingBloc` & `SpkListBloc` (`registerFactory`, filtering $O(n)$) dan hapus data hardcode & `sl<` di `GarageLandingScreen`.
+- [x] **Refactor `GarageLandingScreen`:** Terapkan `NinePatternHeader` (`NinePatternKind.circuitTrace`) + kanvas `#FAFAFB`, 0 warna hardcode, 0 `fontSize:` literal, menampilkan **Booking Kamu** (membuka `BookingDetailModal`), **Pilihan Paket Bengkel** (`NinePackageBundleCard`), **Voucher Servis** (+ salin kode), **Cabang Bengkel Resmi** (`NineCard` interaktif), dan **Suku Cadang Bengkel** (`NineProductCard` + filter kategori $O(n)$).
+- [x] **Lengkapi `BookingStepperScreen` Langkah 5 (Review & E-SPK):** Integrasikan **`NineSignaturePad`** (`NineSignatureController`: gambar, hapus, undo, kunci tanda tangan digital E-SPK) dan **`NineCountdownTimer`** di `ReviewSectionWidget`, sekaligus memperbaiki overflow & tombol `ElevatedButton` tanpa batas lebar.
+- [x] **Buat `SpkListScreen` (`/garage/spk`) & `BookingDetailModal`:** Daftar SPK dengan filter **Semua / Menunggu / Dikonfirmasi / Selesai**, akses lacak tiket SPK, dan `BookingDetailModal` berbasis `NineInfoDetailSheet` (kode tiket tabular, status pill borderless, cabang, jadwal, kendaraan & plat, rincian biaya, salin tiket, dan ubah jadwal).
+- [x] **Tipografi Tabular Numbers & F2-08:** Menghapus `GoogleFonts.jetBrainsMono` dari `AppTextStyles`, menyeragamkan seluruh teks & angka memakai bundled `PlusJakartaSans` + OpenType `FontFeature.tabularFigures()` (`"tnum" 1`), menambahkan `package: 'nine_ui_app'` di `NineTypography`, dan menutup F2-08 (`0` `fontSize:` literal di `lib/features/home/`).
+- [x] **Tests:** Tambah `test/features/garage/garage_fase3_module_test.dart` (DataSource, Repository, `GarageLandingBloc`, `SpkListBloc`, `BookingDetailModal`, `NineSignaturePad`, serta responsivitas `360×640`, `390×844`, `768×1024`).
+- **Status (10 Des 2026):** ✅ Selesai — `flutter analyze` = 0 issue (`D:\Nine Apps` & `D:\nine ui apps`), seluruh **150/150 test lulus**, coverage keseluruhan **83,22%** (`8.538 / 10.259`), modul `home` **88,58%**, modul `garage` **79,66%** (`lcov.info` & `tests.output` diperbarui).
 
 ---
 

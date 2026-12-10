@@ -272,7 +272,6 @@ class _SeasonRewardBanner extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.h3.copyWith(
                                 color: AppColors.textInverse,
-                                fontSize: 16,
                               ),
                             ),
                           ),
@@ -374,10 +373,8 @@ class _RewardTierTile extends StatelessWidget {
                   tierLabel.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 10,
+                  style: AppTextStyles.tabularXs.copyWith(
                     color: accentColor,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -388,10 +385,8 @@ class _RewardTierTile extends StatelessWidget {
             reward,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelMedium.copyWith(
-              fontSize: 13,
+            style: AppTextStyles.labelLarge.copyWith(
               color: AppColors.textInverse,
-              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 2),
@@ -399,8 +394,7 @@ class _RewardTierTile extends StatelessWidget {
             bonus,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontSize: 10.5,
+            style: AppTextStyles.caption.copyWith(
               color: AppColors.textInverse.withValues(alpha: 0.72),
             ),
           ),
@@ -470,8 +464,7 @@ class _PodiumColumn extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               entry.initials,
-              style: AppTextStyles.mono.copyWith(
-                fontSize: isFirst ? 14 : 12,
+              style: (isFirst ? AppTextStyles.tabularMedium : AppTextStyles.mono).copyWith(
                 fontWeight: FontWeight.w800,
                 color: AppColors.obsidian,
               ),
@@ -480,9 +473,7 @@ class _PodiumColumn extends StatelessWidget {
           const SizedBox(height: AppSpacing.space2),
           Text(
             '#${entry.rank}',
-            style: AppTextStyles.mono.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+            style: AppTextStyles.tabularSmall.copyWith(
               color: isFirst ? AppColors.primary : AppColors.textSecondary,
             ),
           ),
@@ -493,7 +484,6 @@ class _PodiumColumn extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: AppTextStyles.labelMedium.copyWith(
-              fontSize: 11.5,
               fontWeight: FontWeight.w800,
               color: isFirst ? AppColors.textInverse : AppColors.textPrimary,
             ),
@@ -503,8 +493,7 @@ class _PodiumColumn extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontSize: 10,
+            style: AppTextStyles.caption.copyWith(
               color: isFirst
                   ? AppColors.textInverse.withValues(alpha: 0.72)
                   : AppColors.textMuted,
@@ -515,9 +504,7 @@ class _PodiumColumn extends StatelessWidget {
             HomeFormatters.formatKm(entry.distanceKm),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.mono.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+            style: AppTextStyles.tabularSmall.copyWith(
               color: isFirst ? AppColors.primary : AppColors.textPrimary,
             ),
           ),
@@ -543,9 +530,7 @@ class _LeaderboardRankRow extends StatelessWidget {
             child: Text(
               '#${entry.rank}',
               textAlign: TextAlign.center,
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+              style: AppTextStyles.tabularSmall.copyWith(
                 color: AppColors.textSecondary,
               ),
             ),
@@ -561,11 +546,7 @@ class _LeaderboardRankRow extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               entry.initials,
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.tabularSmall,
             ),
           ),
           const SizedBox(width: AppSpacing.space3),
@@ -584,7 +565,6 @@ class _LeaderboardRankRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    fontSize: 11,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -594,11 +574,7 @@ class _LeaderboardRankRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.space2),
           Text(
             HomeFormatters.formatKm(entry.distanceKm),
-            style: AppTextStyles.mono.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.tabularSmall,
           ),
         ],
       ),
@@ -627,9 +603,7 @@ class _CurrentUserStandingCard extends StatelessWidget {
             child: Text(
               '#${entry.rank}',
               textAlign: TextAlign.center,
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+              style: AppTextStyles.tabularSmall.copyWith(
                 color: AppColors.successText,
               ),
             ),
@@ -645,9 +619,7 @@ class _CurrentUserStandingCard extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               entry.initials,
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+              style: AppTextStyles.tabularSmall.copyWith(
                 color: AppColors.obsidian,
               ),
             ),
@@ -668,7 +640,6 @@ class _CurrentUserStandingCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    fontSize: 11,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -681,9 +652,7 @@ class _CurrentUserStandingCard extends StatelessWidget {
             children: [
               Text(
                 HomeFormatters.formatKm(entry.distanceKm),
-                style: AppTextStyles.mono.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                style: AppTextStyles.tabularSmall.copyWith(
                   color: AppColors.successText,
                 ),
               ),

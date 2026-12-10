@@ -220,6 +220,11 @@ class FakeGarageRepository implements IGarageRepository {
   Future<Either<Failure, BookingEntity>> getBookingByTicket(String ticket) async {
     return Either.left(const ServerFailure('Not found'));
   }
+
+  @override
+  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings() async {
+    return Either.right(const []);
+  }
 }
 
 void main() {

@@ -11,6 +11,7 @@ class RouteNames {
   static const String profile = '/profile';
 
   static const String garage = '/garage';
+  static const String garageSpk = '/garage/spk';
   static const String booking = '/booking';
   static const String bookingSuccess = '/booking/success';
   static const String ticketLookup = '/tickets';

@@ -63,4 +63,5 @@ abstract class IGarageRepository {
   Future<Either<Failure, BookingEntity>> submitBooking(BookingEntity booking);
   Future<Either<Failure, BookingEntity>> updateBooking(String ticket, BookingEntity booking);
   Future<Either<Failure, BookingEntity>> getBookingByTicket(String ticket);
+  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings();
 }

@@ -67,6 +67,7 @@ abstract class IGarageRemoteDataSource {
   Future<BookingModel> submitBooking(BookingModel booking);
   Future<BookingModel> updateBooking(String ticket, BookingModel booking);
   Future<BookingModel> getBookingByTicket(String ticket);
+  Future<List<BookingModel>> getCustomerBookings();
 }
 
 class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
@@ -341,5 +342,27 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
       return BookingModel.fromJson(data);
     }
     throw const ServerException(message: 'Tiket reservasi tidak ditemukan.');
+  }
+
+  @override
+  Future<List<BookingModel>> getCustomerBookings() async {
+    final response = await apiClient.get<Map<String, dynamic>>(
+      ApiEndpoints.customerBookings,
+      queryParameters: const {'limit': 50},
+    );
+    final body = response.data;
+    if (response.statusCode == 200 && body != null) {
+      final raw = body['data'];
+      final list = raw is List
+          ? raw
+          : (raw is Map<String, dynamic> && raw['bookings'] is List
+              ? raw['bookings'] as List<dynamic>
+              : const <dynamic>[]);
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(BookingModel.fromJson)
+          .toList();
+    }
+    throw const ServerException(message: 'Gagal memuat riwayat booking & SPK.');
   }
 }

@@ -225,8 +225,20 @@ class GarageRepositoryImpl implements IGarageRepository {
     try {
       final result = await remoteDataSource.getBookingByTicket(ticket);
       return Either.right(result);
-    } catch (e) {
+    } on Object catch (e) {
       return Either.left(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings() async {
+    try {
+      final result = await remoteDataSource.getCustomerBookings();
+      return Either.right(result);
+    } on Object catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal memuat riwayat booking bengkel.'),
+      );
     }
   }
 }

@@ -194,7 +194,6 @@ class _HudPillButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.labelMedium.copyWith(
-                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textInverse,
                 ),
@@ -303,8 +302,7 @@ class _GpsHeroStage extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       snapshot?.isParked == false ? '${snapshot!.speedKmh} km/j' : 'Parkir',
-                      style: AppTextStyles.mono.copyWith(
-                        fontSize: 10,
+                      style: AppTextStyles.tabularXs.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
@@ -483,8 +481,7 @@ class _DashcamHeroStage extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           isRear ? 'Kamera Belakang' : 'Kamera Depan',
-                          style: AppTextStyles.mono.copyWith(
-                            fontSize: 10,
+                          style: AppTextStyles.tabularXs.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
                           ),
@@ -626,8 +623,7 @@ class _EmptyHeroStage extends StatelessWidget {
                   Text(
                     'Belum Ada Aksesoris Tertaut',
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.h3.copyWith(
-                      fontSize: 15,
+                    style: AppTextStyles.titleMedium.copyWith(
                       color: AppColors.textInverse,
                     ),
                   ),

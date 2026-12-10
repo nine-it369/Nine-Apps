@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_time_utils.dart';
@@ -35,17 +38,14 @@ class ReviewSectionWidget extends StatefulWidget {
 
 class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
   final _voucherController = TextEditingController();
+  final _signatureController = NineSignatureController();
+  bool _signatureLocked = false;
 
   @override
   void dispose() {
     _voucherController.dispose();
+    _signatureController.dispose();
     super.dispose();
-  }
-
-  String _formatCountdown(int seconds) {
-    final m = (seconds ~/ 60).toString().padLeft(2, '0');
-    final s = (seconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
   }
 
   @override
@@ -61,29 +61,30 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: AppColors.warningBg,
               borderRadius: AppRadius.buttonRadius,
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.timer_outlined, color: Color(0xFFB45309), size: 20),
+                const Icon(TablerIcons.clock, color: AppColors.warningText, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Slot Anda ditahan sementara. Segera konfirmasi dalam:',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: const Color(0xFF92400E),
+                      color: AppColors.warningText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                Text(
-                  _formatCountdown(state.reviewSecondsRemaining),
-                  style: AppTextStyles.mono.copyWith(
-                    color: const Color(0xFFB45309),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                const SizedBox(width: AppSpacing.space2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NineCountdownTimer(
+                    key: ValueKey(state.reviewSecondsRemaining > 0),
+                    duration: Duration(seconds: state.reviewSecondsRemaining),
+                    darkSurface: false,
                   ),
                 ),
               ],
@@ -107,7 +108,14 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Data Pelanggan & Alamat', style: AppTextStyles.h3),
+                    Expanded(
+                      child: Text(
+                        'Data Pelanggan & Alamat',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.h3,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () => widget.onEditStep(1),
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -135,7 +143,14 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Data Kendaraan', style: AppTextStyles.h3),
+                    Expanded(
+                      child: Text(
+                        'Data Kendaraan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.h3,
+                      ),
+                    ),
                     Row(
                       children: [
                         BorderlessStatusTag.info(state.vehicleType == 'car' ? 'MOBIL' : 'MOTOR'),
@@ -170,7 +185,14 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Jadwal & Lokasi Servis', style: AppTextStyles.h3),
+                    Expanded(
+                      child: Text(
+                        'Jadwal & Lokasi Servis',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.h3,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () => widget.onEditStep(4),
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -204,7 +226,14 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Rincian Layanan & Produk', style: AppTextStyles.h3),
+                    Expanded(
+                      child: Text(
+                        'Rincian Layanan & Produk',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.h3,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () => widget.onEditStep(3),
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -302,25 +331,39 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySurface,
-                            borderRadius: BorderRadius.circular(8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySurface,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.percent_rounded, size: 16, color: AppColors.primaryDark),
                           ),
-                          child: const Icon(Icons.percent_rounded, size: 16, color: AppColors.primaryDark),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Diskon Promo Resmi', style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.bold)),
-                            Text('Syarat Google Maps & IG Story', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 10)),
-                          ],
-                        ),
-                      ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Diskon Promo Resmi',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                Text(
+                                  'Syarat Google Maps & IG Story',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     Switch.adaptive(
                       value: state.applyDiscount,
@@ -336,7 +379,17 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                     children: [
                       const Icon(Icons.info_outline, size: 14, color: AppColors.primaryDark),
                       const SizedBox(width: 6),
-                      Text('Lihat Syarat Klaim Diskon Promo >', style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
+                      Expanded(
+                        child: Text(
+                          'Lihat Syarat Klaim Diskon Promo >',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -357,7 +410,7 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF7FBF2),
+                      color: AppColors.primaryTint,
                       borderRadius: AppRadius.buttonRadius,
                       border: Border.all(color: AppColors.primary),
                     ),
@@ -412,7 +465,10 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton(
+                      NineButton.obsidian(
+                        text: 'Pakai',
+                        size: NineSize.sm,
+                        loading: state.isValidatingVoucher,
                         onPressed: state.isValidatingVoucher
                             ? null
                             : () {
@@ -420,25 +476,22 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                                   widget.onApplyVoucherCode(_voucherController.text);
                                 }
                               },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.obsidian,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
-                        ),
-                        child: state.isValidatingVoucher
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Text('Pakai'),
                       ),
                     ],
                   ),
                 ],
               ],
             ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Card 7: Digital E-SPK Customer Signature Pad (NineSignaturePad)
+          _EspkSignatureCard(
+            controller: _signatureController,
+            customerName: state.customerName,
+            isLocked: _signatureLocked,
+            onToggleLock: () => setState(() => _signatureLocked = !_signatureLocked),
           ),
 
           const SizedBox(height: 12),
@@ -459,13 +512,18 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Total Estimasi Biaya',
-                      style: AppTextStyles.bodyLarge.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Text(
+                        'Total Estimasi Biaya',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodyLarge.copyWith(
+                          color: AppColors.textInverse,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: AppSpacing.space2),
                     Text(
                       CurrencyFormatter.format(state.totalAmount),
                       style: AppTextStyles.h2.copyWith(color: AppColors.primary),
@@ -517,6 +575,88 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _EspkSignatureCard extends StatelessWidget {
+  final NineSignatureController controller;
+  final String customerName;
+  final bool isLocked;
+  final VoidCallback onToggleLock;
+
+  const _EspkSignatureCard({
+    required this.controller,
+    required this.customerName,
+    required this.isLocked,
+    required this.onToggleLock,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final hasSignature = controller.hasSignature;
+        return NineCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Tanda Tangan Persetujuan E-SPK',
+                      style: AppTextStyles.h3,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: NineStatusPill(
+                      label: isLocked
+                          ? 'Terkunci'
+                          : (hasSignature ? 'Siap' : 'Opsional'),
+                      tone: isLocked
+                          ? NineTone.success
+                          : (hasSignature ? NineTone.green : NineTone.neutral),
+                      surface: NineStatusSurface.soft,
+                      borderless: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              NineSignaturePad(
+                controller: controller,
+                height: 140,
+                readOnly: isLocked,
+                placeholder: customerName.trim().isNotEmpty
+                    ? 'Tanda tangan digital $customerName di sini'
+                    : 'Tanda tangan digital pelanggan di sini',
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Dengan menerbitkan E-SPK, Anda menyetujui syarat garansi instalasi resmi Nine Garage.',
+                      style: AppTextStyles.caption,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  NineButton.secondary(
+                    text: isLocked ? 'Buka Kunci' : 'Kunci TTD',
+                    size: NineSize.sm,
+                    disabled: !hasSignature,
+                    onPressed: onToggleLock,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

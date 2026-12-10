@@ -22,6 +22,7 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NineCard(
+      interactive: true,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,10 +42,7 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                             teaser.leaderName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelMedium.copyWith(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: AppTextStyles.labelLarge,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -86,9 +84,7 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                     children: [
                       Text(
                         '#${teaser.userRank}',
-                        style: AppTextStyles.mono.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                        style: AppTextStyles.tabularLarge.copyWith(
                           color: AppColors.successText,
                         ),
                       ),
@@ -162,10 +158,8 @@ class _LeaderAvatar extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             initials,
-            style: AppTextStyles.mono.copyWith(
+            style: AppTextStyles.tabularMedium.copyWith(
               color: AppColors.textInverse,
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
             ),
           ),
         ),
