@@ -18,6 +18,9 @@ class ApiEndpoints {
   static const String bookingCancelPreview = '/bookings/cancel-preview';
   static const String bookingUpdates = '/bookings/updates';
   static const String customerBookings = '/customers/me/bookings';
+  static String customerBookingDetail(String ticket) =>
+      '/customers/me/bookings/${Uri.encodeComponent(ticket)}';
+  static const String garageCategories = '/categories';
   static const String workOrders = '/workorders';
 
   // Mall Core Endpoints (Port 8081 /api/v1)

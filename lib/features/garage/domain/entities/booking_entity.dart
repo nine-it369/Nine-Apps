@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'booking_status.dart';
 import 'booking_variant_item_entity.dart';
 
 class BookingEntity extends Equatable {
@@ -73,6 +74,8 @@ class BookingEntity extends Equatable {
     this.notes,
     this.status = 'pending',
   });
+
+  BookingStatus get bookingStatus => BookingStatus.fromRaw(status);
 
   @override
   List<Object?> get props => [

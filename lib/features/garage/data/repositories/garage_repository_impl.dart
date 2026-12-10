@@ -3,6 +3,8 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_history_page_entity.dart';
+import '../../domain/entities/garage_category_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/regency_entity.dart';
 import '../../domain/entities/service_entity.dart';
@@ -231,14 +233,29 @@ class GarageRepositoryImpl implements IGarageRepository {
   }
 
   @override
-  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings() async {
-    try {
-      final result = await remoteDataSource.getCustomerBookings();
-      return Either.right(result);
-    } on Object catch (e) {
-      return Either.left(
-        mapExceptionToFailure(e, fallback: 'Gagal memuat riwayat booking bengkel.'),
+  Future<Either<Failure, BookingHistoryPageEntity>> getCustomerBookings({int page = 1}) =>
+      _guard(
+        () => remoteDataSource.getCustomerBookings(page: page),
+        'Gagal memuat riwayat booking bengkel.',
       );
+
+  @override
+  Future<Either<Failure, BookingEntity>> getCustomerBookingDetail(String ticket) => _guard(
+        () => remoteDataSource.getCustomerBookingDetail(ticket),
+        'Gagal memuat detail reservasi.',
+      );
+
+  @override
+  Future<Either<Failure, List<GarageCategoryEntity>>> getCategories() => _guard(
+        () => remoteDataSource.getCategories(),
+        'Gagal memuat kategori produk bengkel.',
+      );
+
+  Future<Either<Failure, T>> _guard<T>(Future<T> Function() run, String fallback) async {
+    try {
+      return Either.right(await run());
+    } on Object catch (e) {
+      return Either.left(mapExceptionToFailure(e, fallback: fallback));
     }
   }
 }

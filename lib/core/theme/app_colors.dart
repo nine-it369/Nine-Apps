@@ -14,6 +14,8 @@ class AppColors {
 
   // Surface & Canvas (Never pure #000000 or #FFFFFF as screen canvas)
   static const Color obsidian = Color(0xFF141518); // Rich Smoked Obsidian
+  /// Modal barrier: slate-900 @ 45% (matches `NineInfoDetailSheet`), never pure black.
+  static const Color scrim = Color(0x730F172A);
   static const Color obsidianSurface = Color(0xFF1E2024);
   static const Color headerCarbon = Color(0xFF14171A);
   static const Color headerCircuit = Color(0xFF12171C);

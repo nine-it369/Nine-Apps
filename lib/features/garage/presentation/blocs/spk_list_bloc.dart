@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_status.dart';
 import '../../domain/usecases/get_customer_bookings_usecase.dart';
 import 'spk_list_event.dart';
 import 'spk_list_state.dart';
@@ -10,34 +10,52 @@ class SpkListBloc extends Bloc<SpkListEvent, SpkListState> {
 
   SpkListBloc({required this.getCustomerBookingsUseCase}) : super(const SpkListState()) {
     on<LoadSpkListEvent>(_onLoad);
+    on<LoadMoreSpkListEvent>(_onLoadMore);
     on<SelectSpkFilterEvent>(_onSelectFilter);
   }
 
-  Future<void> _onLoad(
-    LoadSpkListEvent event,
-    Emitter<SpkListState> emit,
-  ) async {
+  Future<void> _onLoad(LoadSpkListEvent event, Emitter<SpkListState> emit) async {
     emit(state.copyWith(status: SpkListStatus.loading, clearError: true));
-    final result = await getCustomerBookingsUseCase(const NoParams());
+    final result = await getCustomerBookingsUseCase(1);
     result.fold(
       (failure) => emit(
         state.copyWith(status: SpkListStatus.error, errorMessage: failure.message),
       ),
-      (bookings) => emit(
+      (page) => emit(
         state.copyWith(
           status: SpkListStatus.loaded,
-          allBookings: bookings,
-          filteredBookings: _filter(bookings, state.selectedFilter),
+          allBookings: page.items,
+          filteredBookings: _filter(page.items, state.selectedFilter),
+          page: page.page,
+          hasMore: page.hasMore,
           clearError: true,
         ),
       ),
     );
   }
 
-  void _onSelectFilter(
-    SelectSpkFilterEvent event,
-    Emitter<SpkListState> emit,
-  ) {
+  Future<void> _onLoadMore(LoadMoreSpkListEvent event, Emitter<SpkListState> emit) async {
+    if (!state.hasMore || state.isLoadingMore) return;
+    emit(state.copyWith(isLoadingMore: true, clearError: true));
+    final result = await getCustomerBookingsUseCase(state.page + 1);
+    result.fold(
+      (failure) => emit(state.copyWith(isLoadingMore: false, errorMessage: failure.message)),
+      (page) {
+        final all = [...state.allBookings, ...page.items];
+        emit(
+          state.copyWith(
+            allBookings: all,
+            filteredBookings: _filter(all, state.selectedFilter),
+            page: page.page,
+            hasMore: page.hasMore,
+            isLoadingMore: false,
+          ),
+        );
+      },
+    );
+  }
+
+  void _onSelectFilter(SelectSpkFilterEvent event, Emitter<SpkListState> emit) {
     emit(
       state.copyWith(
         selectedFilter: event.filter,
@@ -46,26 +64,22 @@ class SpkListBloc extends Bloc<SpkListEvent, SpkListState> {
     );
   }
 
-  /// Single-pass O(n) status filter (Agents.md §3.10).
-  List<BookingEntity> _filter(List<BookingEntity> source, SpkStatusFilter filter) {
+  /// Single-pass O(n) status filter (Agents.md §3.10) on the domain status.
+  static List<BookingEntity> _filter(List<BookingEntity> source, SpkStatusFilter filter) {
     if (filter == SpkStatusFilter.all) return source;
-    final results = <BookingEntity>[];
-    for (final booking in source) {
-      if (_matchesStatus(booking.status, filter)) {
-        results.add(booking);
-      }
-    }
-    return results;
+    return [
+      for (final booking in source)
+        if (_matches(booking.bookingStatus, filter)) booking,
+    ];
   }
 
-  bool _matchesStatus(String rawStatus, SpkStatusFilter filter) {
-    final s = rawStatus.toLowerCase();
-    return switch (filter) {
-      SpkStatusFilter.all => true,
-      SpkStatusFilter.pending => s == 'pending' || s == 'draft' || s == 'slot_locked',
-      SpkStatusFilter.confirmed =>
-        s == 'confirmed' || s == 'checked_in' || s == 'in_progress',
-      SpkStatusFilter.completed => s == 'completed' || s == 'done',
-    };
-  }
+  static bool _matches(BookingStatus status, SpkStatusFilter filter) => switch (filter) {
+        SpkStatusFilter.all => true,
+        SpkStatusFilter.pending => status == BookingStatus.pending,
+        SpkStatusFilter.confirmed =>
+          status == BookingStatus.confirmed || status == BookingStatus.inProgress,
+        SpkStatusFilter.completed => status == BookingStatus.completed,
+        SpkStatusFilter.cancelled =>
+          status == BookingStatus.cancelled || status == BookingStatus.noShow,
+      };
 }

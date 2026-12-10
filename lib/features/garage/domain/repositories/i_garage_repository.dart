@@ -2,6 +2,8 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/booking_availability_entity.dart';
 import '../entities/booking_entity.dart';
+import '../entities/booking_history_page_entity.dart';
+import '../entities/garage_category_entity.dart';
 import '../entities/package_entity.dart';
 import '../entities/regency_entity.dart';
 import '../entities/service_entity.dart';
@@ -63,5 +65,7 @@ abstract class IGarageRepository {
   Future<Either<Failure, BookingEntity>> submitBooking(BookingEntity booking);
   Future<Either<Failure, BookingEntity>> updateBooking(String ticket, BookingEntity booking);
   Future<Either<Failure, BookingEntity>> getBookingByTicket(String ticket);
-  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings();
+  Future<Either<Failure, BookingHistoryPageEntity>> getCustomerBookings({int page = 1});
+  Future<Either<Failure, BookingEntity>> getCustomerBookingDetail(String ticket);
+  Future<Either<Failure, List<GarageCategoryEntity>>> getCategories();
 }

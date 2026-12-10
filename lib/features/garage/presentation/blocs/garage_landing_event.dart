@@ -11,11 +11,12 @@ class LoadGarageLandingEvent extends GarageLandingEvent {
   const LoadGarageLandingEvent();
 }
 
+/// `null` = all categories.
 class SelectGarageCategoryEvent extends GarageLandingEvent {
-  final String categoryKey;
+  final int? categoryId;
 
-  const SelectGarageCategoryEvent(this.categoryKey);
+  const SelectGarageCategoryEvent(this.categoryId);
 
   @override
-  List<Object?> get props => [categoryKey];
+  List<Object?> get props => [categoryId];
 }

@@ -4,6 +4,7 @@ import '../../../../core/network/api_client.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
 import '../models/booking_availability_model.dart';
 import '../models/booking_model.dart';
+import '../models/garage_category_model.dart';
 import '../models/package_model.dart';
 import '../models/regency_model.dart';
 import '../models/service_model.dart';
@@ -67,7 +68,9 @@ abstract class IGarageRemoteDataSource {
   Future<BookingModel> submitBooking(BookingModel booking);
   Future<BookingModel> updateBooking(String ticket, BookingModel booking);
   Future<BookingModel> getBookingByTicket(String ticket);
-  Future<List<BookingModel>> getCustomerBookings();
+  Future<BookingHistoryPageModel> getCustomerBookings({int page = 1});
+  Future<BookingModel> getCustomerBookingDetail(String ticket);
+  Future<List<GarageCategoryModel>> getCategories();
 }
 
 class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
@@ -344,25 +347,44 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
     throw const ServerException(message: 'Tiket reservasi tidak ditemukan.');
   }
 
+  /// Backend returns `response.Paginated`: `{data: [...], meta: {page, total_page}}`
+  /// with a fixed page size, so only `page` is sent.
   @override
-  Future<List<BookingModel>> getCustomerBookings() async {
+  Future<BookingHistoryPageModel> getCustomerBookings({int page = 1}) async {
     final response = await apiClient.get<Map<String, dynamic>>(
       ApiEndpoints.customerBookings,
-      queryParameters: const {'limit': 50},
+      queryParameters: {'page': page},
     );
     final body = response.data;
     if (response.statusCode == 200 && body != null) {
-      final raw = body['data'];
-      final list = raw is List
-          ? raw
-          : (raw is Map<String, dynamic> && raw['bookings'] is List
-              ? raw['bookings'] as List<dynamic>
-              : const <dynamic>[]);
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(BookingModel.fromJson)
-          .toList();
+      return BookingHistoryPageModel.fromJson(body);
     }
     throw const ServerException(message: 'Gagal memuat riwayat booking & SPK.');
+  }
+
+  @override
+  Future<BookingModel> getCustomerBookingDetail(String ticket) async {
+    final response = await apiClient.get<Map<String, dynamic>>(
+      ApiEndpoints.customerBookingDetail(ticket),
+    );
+    final data = response.data?['data'];
+    if (response.statusCode == 200 && data is Map<String, dynamic>) {
+      return BookingModel.fromJson(data);
+    }
+    throw const ServerException(message: 'Detail reservasi tidak ditemukan.');
+  }
+
+  @override
+  Future<List<GarageCategoryModel>> getCategories() async {
+    final response = await apiClient.get<Map<String, dynamic>>(ApiEndpoints.garageCategories);
+    final data = response.data?['data'];
+    if (response.statusCode == 200 && data is List) {
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(GarageCategoryModel.fromJson)
+          .where((c) => c.id > 0 && c.name.isNotEmpty)
+          .toList();
+    }
+    throw const ServerException(message: 'Gagal memuat kategori produk bengkel.');
   }
 }

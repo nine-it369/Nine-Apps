@@ -32,6 +32,7 @@ import '../../features/garage/domain/usecases/submit_booking_usecase.dart';
 import '../../features/garage/domain/usecases/update_booking_usecase.dart';
 import '../../features/garage/domain/usecases/validate_voucher_usecase.dart';
 import '../../features/garage/presentation/blocs/booking_bloc.dart';
+import '../../features/garage/presentation/blocs/booking_detail_bloc.dart';
 import '../../features/garage/presentation/blocs/garage_landing_bloc.dart';
 import '../../features/garage/presentation/blocs/spk_list_bloc.dart';
 import '../../features/home/data/datasources/home_data_source.dart';
@@ -202,6 +203,12 @@ void ensureDependenciesRegistered() {
   _registerSingletonIfAbsent<GetCustomerBookingsUseCase>(
     () => GetCustomerBookingsUseCase(sl<IGarageRepository>()),
   );
+  _registerSingletonIfAbsent<GetCustomerBookingDetailUseCase>(
+    () => GetCustomerBookingDetailUseCase(sl<IGarageRepository>()),
+  );
+  _registerSingletonIfAbsent<GetGarageCategoriesUseCase>(
+    () => GetGarageCategoriesUseCase(sl<IGarageRepository>()),
+  );
 
   // 4b. Use Cases - Smart Lighting IoT
   _registerSingletonIfAbsent<ScanLedDevicesUseCase>(
@@ -321,8 +328,12 @@ void ensureDependenciesRegistered() {
       getPackagesUseCase: sl<GetPackagesUseCase>(),
       getVouchersUseCase: sl<GetVouchersUseCase>(),
       getVariantsUseCase: sl<GetVariantsUseCase>(),
+      getCategoriesUseCase: sl<GetGarageCategoriesUseCase>(),
       getCustomerBookingsUseCase: sl<GetCustomerBookingsUseCase>(),
     ),
+  );
+  _registerFactoryIfAbsent<BookingDetailBloc>(
+    () => BookingDetailBloc(getDetailUseCase: sl<GetCustomerBookingDetailUseCase>()),
   );
   _registerFactoryIfAbsent<SpkListBloc>(
     () => SpkListBloc(

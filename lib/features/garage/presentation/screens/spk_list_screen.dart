@@ -17,6 +17,7 @@ import '../blocs/spk_list_bloc.dart';
 import '../blocs/spk_list_event.dart';
 import '../blocs/spk_list_state.dart';
 import '../widgets/dialogs/booking_detail_modal.dart';
+import '../widgets/garage_filter_pill.dart';
 
 /// SCR-07: Daftar Riwayat Booking & Digital SPK (`screen-garage-spk`).
 class SpkListScreen extends StatelessWidget {
@@ -42,7 +43,14 @@ class SpkListScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
-        child: BlocBuilder<SpkListBloc, SpkListState>(
+        child: BlocConsumer<SpkListBloc, SpkListState>(
+          listenWhen: (previous, current) =>
+              current.status == SpkListStatus.loaded &&
+              current.errorMessage != null &&
+              current.errorMessage != previous.errorMessage,
+          listener: (context, state) => ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.errorMessage!))),
           builder: (context, state) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,6 +105,8 @@ class SpkListScreen extends StatelessWidget {
                         context.read<SpkListBloc>().add(const LoadSpkListEvent()),
                     onNewBooking: () => _push(context, RouteNames.booking),
                     onLookupTicket: () => _push(context, RouteNames.ticketLookup),
+                    onLoadMore: () =>
+                        context.read<SpkListBloc>().add(const LoadMoreSpkListEvent()),
                   ),
                 ),
               ],
@@ -119,6 +129,7 @@ class _SpkFilterBar extends StatelessWidget {
     (SpkStatusFilter.pending, 'Menunggu'),
     (SpkStatusFilter.confirmed, 'Dikonfirmasi'),
     (SpkStatusFilter.completed, 'Selesai'),
+    (SpkStatusFilter.cancelled, 'Dibatalkan'),
   ];
 
   @override
@@ -133,7 +144,7 @@ class _SpkFilterBar extends StatelessWidget {
         children: [
           for (var i = 0; i < _items.length; i++) ...[
             if (i > 0) const SizedBox(width: AppSpacing.space2),
-            _FilterPill(
+            GarageFilterPill(
               label: _items[i].$2,
               isSelected: selected == _items[i].$1,
               onTap: () => onSelect(_items[i].$1),
@@ -145,52 +156,19 @@ class _SpkFilterBar extends StatelessWidget {
   }
 }
 
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _FilterPill({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return NineSpringTap(
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.obsidian : AppColors.surfaceSubtle,
-          borderRadius: AppRadius.pillRadius,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: AppTextStyles.labelMedium.copyWith(
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? AppColors.textInverse : AppColors.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SpkListBody extends StatelessWidget {
   final SpkListState state;
   final VoidCallback onRetry;
   final VoidCallback onNewBooking;
   final VoidCallback onLookupTicket;
+  final VoidCallback onLoadMore;
 
   const _SpkListBody({
     required this.state,
     required this.onRetry,
     required this.onNewBooking,
     required this.onLookupTicket,
+    required this.onLoadMore,
   });
 
   @override
@@ -255,9 +233,16 @@ class _SpkListBody extends StatelessWidget {
         AppSpacing.screenGutter,
         AppSpacing.space8,
       ),
-      itemCount: bookings.length,
+      itemCount: bookings.length + (state.hasMore ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.space3),
-      itemBuilder: (context, index) => _SpkBookingCard(booking: bookings[index]),
+      itemBuilder: (context, index) => index < bookings.length
+          ? _SpkBookingCard(booking: bookings[index])
+          : NineButton.secondary(
+              text: 'Muat Riwayat Sebelumnya',
+              block: true,
+              loading: state.isLoadingMore,
+              onPressed: onLoadMore,
+            ),
     );
   }
 }
@@ -269,10 +254,12 @@ class _SpkBookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ticket = booking.bookingTicket ?? 'DRAFT-SPK';
+    final ticket = booking.bookingTicket ?? '';
+    final status = booking.bookingStatus;
+    final workshop = booking.workshopName ?? '';
     final title = booking.itemNames.isNotEmpty
         ? booking.itemNames.join(', ')
-        : 'Servis Bengkel Nine Garage';
+        : '${booking.vehicleModel} • ${booking.vehiclePlat}';
 
     return NineCard(
       interactive: true,
@@ -294,8 +281,8 @@ class _SpkBookingCard extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: NineStatusPill(
-                  label: GarageStatusHelper.label(booking.status),
-                  tone: GarageStatusHelper.tone(booking.status),
+                  label: GarageStatusHelper.label(status),
+                  tone: GarageStatusHelper.tone(status),
                   surface: NineStatusSurface.soft,
                   borderless: true,
                 ),
@@ -325,9 +312,7 @@ class _SpkBookingCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  booking.workshopName?.isNotEmpty == true
-                      ? booking.workshopName!
-                      : 'Cabang Resmi Nine',
+                  workshop,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),

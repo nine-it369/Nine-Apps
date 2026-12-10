@@ -1,4 +1,5 @@
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_history_page_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
 
 class BookingModel extends BookingEntity {
@@ -201,5 +202,28 @@ class BookingModel extends BookingEntity {
       if (voucherId != null) 'voucher_id': voucherId,
       if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
     };
+  }
+}
+
+class BookingHistoryPageModel extends BookingHistoryPageEntity {
+  const BookingHistoryPageModel({
+    required super.items,
+    required super.page,
+    required super.totalPage,
+  });
+
+  factory BookingHistoryPageModel.fromJson(Map<String, dynamic> json) {
+    final raw = json['data'];
+    final meta = json['meta'];
+    int read(Object? v, int fallback) =>
+        v is int ? v : int.tryParse(v?.toString() ?? '') ?? fallback;
+    final page = meta is Map ? read(meta['page'], 1) : 1;
+    return BookingHistoryPageModel(
+      items: raw is List
+          ? raw.whereType<Map<String, dynamic>>().map(BookingModel.fromJson).toList()
+          : const [],
+      page: page,
+      totalPage: meta is Map ? read(meta['total_page'], page) : page,
+    );
   }
 }

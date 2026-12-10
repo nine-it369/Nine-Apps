@@ -13,6 +13,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/garage_category_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/variant_entity.dart';
 import '../../domain/entities/voucher_entity.dart';
@@ -21,6 +22,7 @@ import '../blocs/garage_landing_bloc.dart';
 import '../blocs/garage_landing_event.dart';
 import '../blocs/garage_landing_state.dart';
 import '../widgets/dialogs/booking_detail_modal.dart';
+import '../widgets/garage_filter_pill.dart';
 
 /// SCR-05: Nine Garage® Landing Screen (`screen-garage-landing`).
 /// Built with Clean Architecture (`GarageLandingBloc`), `NinePatternHeader` (circuit),
@@ -47,7 +49,23 @@ class GarageLandingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      body: BlocBuilder<GarageLandingBloc, GarageLandingState>(
+      body: BlocConsumer<GarageLandingBloc, GarageLandingState>(
+        listenWhen: (previous, current) =>
+            current.status == GarageLandingStatus.loaded &&
+            current.errorMessage != null &&
+            current.errorMessage != previous.errorMessage,
+        listener: (context, state) => ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              action: SnackBarAction(
+                label: 'Coba Lagi',
+                onPressed: () =>
+                    context.read<GarageLandingBloc>().add(const LoadGarageLandingEvent()),
+              ),
+            ),
+          ),
         builder: (context, state) {
           return Column(
             children: [
@@ -81,6 +99,7 @@ class GarageLandingScreen extends StatelessWidget {
                   onBookNow: () => _push(context, RouteNames.booking),
                   onOpenSpkList: () => _push(context, RouteNames.garageSpk),
                   onLookupTicket: () => _push(context, RouteNames.ticketLookup),
+                  onLogin: () => _push(context, RouteNames.login),
                 ),
               ),
             ],
@@ -132,6 +151,7 @@ class _GarageLandingBody extends StatelessWidget {
   final VoidCallback onBookNow;
   final VoidCallback onOpenSpkList;
   final VoidCallback onLookupTicket;
+  final VoidCallback onLogin;
 
   const _GarageLandingBody({
     required this.state,
@@ -139,6 +159,7 @@ class _GarageLandingBody extends StatelessWidget {
     required this.onBookNow,
     required this.onOpenSpkList,
     required this.onLookupTicket,
+    required this.onLogin,
   });
 
   @override
@@ -174,7 +195,10 @@ class _GarageLandingBody extends StatelessWidget {
             onOpenSpkList: onOpenSpkList,
             onLookupTicket: onLookupTicket,
           ),
-          if (state.activeBookings.isNotEmpty) ...[
+          if (state.bookingsRequireLogin) ...[
+            const SizedBox(height: AppSpacing.space6),
+            _LoginForBookingsCard(onLogin: onLogin),
+          ] else if (state.activeBookings.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.space6),
             _ActiveBookingsSection(
               bookings: state.activeBookings,
@@ -196,13 +220,12 @@ class _GarageLandingBody extends StatelessWidget {
           if (state.variants.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.space6),
             _PartsCatalogSection(
-              selectedCategory: state.selectedCategory,
+              categories: state.categories,
+              selectedCategoryId: state.selectedCategoryId,
               variants: state.filteredVariants,
-              onSelectCategory: (key) {
+              onSelectCategory: (id) {
                 unawaited(HapticFeedback.lightImpact());
-                context
-                    .read<GarageLandingBloc>()
-                    .add(SelectGarageCategoryEvent(key));
+                context.read<GarageLandingBloc>().add(SelectGarageCategoryEvent(id));
               },
               onBookNow: onBookNow,
             ),
@@ -330,10 +353,11 @@ class _ActiveBookingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final latest = bookings.first;
-    final ticket = latest.bookingTicket ?? 'DRAFT-SPK';
-    final title = latest.itemNames.isNotEmpty
-        ? latest.itemNames.join(', ')
-        : 'Reservasi Servis Bengkel';
+    final ticket = latest.bookingTicket ?? '';
+    final status = latest.bookingStatus;
+    final title = latest.workshopName?.isNotEmpty == true
+        ? latest.workshopName!
+        : 'Reservasi Nine Garage';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,8 +388,8 @@ class _ActiveBookingsSection extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: NineStatusPill(
-                      label: GarageStatusHelper.label(latest.status),
-                      tone: GarageStatusHelper.tone(latest.status),
+                      label: GarageStatusHelper.label(status),
+                      tone: GarageStatusHelper.tone(status),
                       surface: NineStatusSurface.soft,
                       borderless: true,
                     ),
@@ -641,13 +665,15 @@ class _WorkshopsSection extends StatelessWidget {
 }
 
 class _PartsCatalogSection extends StatelessWidget {
-  final String selectedCategory;
+  final List<GarageCategoryEntity> categories;
+  final int? selectedCategoryId;
   final List<VariantEntity> variants;
-  final ValueChanged<String> onSelectCategory;
+  final ValueChanged<int?> onSelectCategory;
   final VoidCallback onBookNow;
 
   const _PartsCatalogSection({
-    required this.selectedCategory,
+    required this.categories,
+    required this.selectedCategoryId,
     required this.variants,
     required this.onSelectCategory,
     required this.onBookNow,
@@ -665,12 +691,17 @@ class _PartsCatalogSection extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (var i = 0; i < GarageLandingBloc.categories.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.space2),
-                _CategoryChip(
-                  label: GarageLandingBloc.categories[i].$2,
-                  isSelected: selectedCategory == GarageLandingBloc.categories[i].$1,
-                  onTap: () => onSelectCategory(GarageLandingBloc.categories[i].$1),
+              GarageFilterPill(
+                label: 'Semua',
+                isSelected: selectedCategoryId == null,
+                onTap: () => onSelectCategory(null),
+              ),
+              for (final category in categories) ...[
+                const SizedBox(width: AppSpacing.space2),
+                GarageFilterPill(
+                  label: category.name,
+                  isSelected: selectedCategoryId == category.id,
+                  onTap: () => onSelectCategory(category.id),
                 ),
               ],
             ],
@@ -716,36 +747,28 @@ class _PartsCatalogSection extends StatelessWidget {
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
+/// Booking history needs an account; shown instead of calling a 401 endpoint UI.
+class _LoginForBookingsCard extends StatelessWidget {
+  final VoidCallback onLogin;
 
-  const _CategoryChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const _LoginForBookingsCard({required this.onLogin});
 
   @override
   Widget build(BuildContext context) {
-    return NineSpringTap(
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.obsidian : AppColors.surfaceSubtle,
-          borderRadius: AppRadius.pillRadius,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: AppTextStyles.labelMedium.copyWith(
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? AppColors.textInverse : AppColors.textSecondary,
+    return NineCard(
+      child: Row(
+        children: [
+          const Icon(TablerIcons.lock, color: AppColors.textMuted),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Text(
+              'Masuk untuk melihat booking & E-SPK Anda.',
+              style: AppTextStyles.bodyMedium,
+            ),
           ),
-        ),
+          const SizedBox(width: AppSpacing.space2),
+          NineButton.obsidian(text: 'Masuk', size: NineSize.sm, onPressed: onLogin),
+        ],
       ),
     );
   }
