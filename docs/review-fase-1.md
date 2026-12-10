@@ -180,5 +180,24 @@ Kode backend ada di `D:\Garage Website\Backend` (`internal/shared/auth/handler/h
 
 ### 4.4 Yang belum dikerjakan
 - **E2E ke backend nyata dan `nine_try_db`** (Agents.md §3.4, §3.6): belum dijalankan. Butuh akun uji dan pengiriman OTP WhatsApp (n8n) di lingkungan dev.
-- **Konfirmasi reset password** (`/auth/password/reset-confirm`): layar membuat password baru belum ada; saat ini pengguna hanya bisa mengirim permintaan.
+- **Konfirmasi reset password** (`/auth/password/reset-confirm`): ~~layar membuat password baru belum ada~~ ✅ **Selesai di §5.**
 - **Google Sign-In mobile**: perlu `google_sign_in` + endpoint backend yang memverifikasi ID token.
+
+---
+
+## 5. Tindak Lanjut & Verifikasi Akhir Fase 0–1 (10 Des 2026, 14:25)
+
+| Item Tindak Lanjut | Status | Perubahan & Verifikasi |
+|---|---|---|
+| Layar Buat Password Baru (`/auth/password/reset-confirm`) | ✅ Selesai | Ditambahkan `ConfirmPasswordResetUseCase`, `ConfirmPasswordResetEvent`, `ResetPasswordConfirmScreen` (`/reset-password-confirm`), serta tombol navigasi di `ForgotPasswordScreen`. Payload sesuai Go backend (`identifier`, `new_password`, `confirm_password`). Diuji unit, BLoC, widget, dan responsif `360×640`, `390×844`, `768×1024`. |
+| Perbaikan overflow 1px `NineCountdownTimer` di `nine_ui_app` | ✅ Selesai | Internal `Row` di `D:\nine ui apps\lib\src\feedback\countdown_timer.dart` dibungkus `FittedBox(fit: BoxFit.scaleDown)` + `maxLines: 1`. Workaround di `register_screen.dart` dihapus. `flutter analyze` di `D:\nine ui apps` = 0 issue. |
+| Peningkatan Coverage Quality Gate (`≥ 80%`) | ✅ Selesai | Ditambahkan 4 suite test (`garage_data_layer_test.dart`, `mall_and_profile_screens_test.dart`, `booking_sections_widget_test.dart`, `booking_extended_coverage_test.dart`). Coverage naik **61,5% → 81,49%** (`6.788 / 8.330` baris; Auth **87,43%**, Accessories **85,5%**), `tests.output` & `coverage/lcov.info` diperbarui. |
+| Kebersihan SonarQube ("Nine Flutter" profile) di Fase 0 & 1 | ✅ Selesai | Menutup `discarded_futures` (`unawaited` pada `HapticFeedback`, `router.push`, `Navigator.maybePop`), menghapus `avoid_redundant_argument_values`, memecah `_LockBadge`, 0 hardcoded `Color(0x...)`, 0 `BackdropFilter`, 0 pelanggaran layering Clean Architecture. |
+| E2E backend & `nine_try_db` (Agents §3.4 / §3.6) | ⏸️ Menunggu env | Membutuhkan akun uji dev dan pengiriman OTP WhatsApp aktif. |
+| Google Sign-In mobile | ⏸️ Menunggu backend | Backend baru punya OAuth web redirect (`GET /auth/google`); perlu endpoint verifikasi ID token mobile + `google_sign_in`. |
+
+**Verifikasi akhir:**
+- `flutter analyze` (`D:\Nine Apps`): ✅ `No issues found!`
+- `flutter analyze` (`D:\nine ui apps`): ✅ `No issues found!`
+- `flutter test --coverage`: ✅ **118/118 lulus** (0 gagal) · Coverage keseluruhan **81,49%** (`≥ 80%`; Auth **87,43%**, Accessories **85,5%**)
+- **Langkah SonarQube opsional:** Jalankan `D:\sonarqube\sonar-scanner-6.2.1.4610-windows-x64\bin\sonar-scanner.bat -Dsonar.token=$env:SONAR_TOKEN`, lalu set *New Code Definition* ke analisis tersebut sebagai baseline sebelum masuk Fase 2.

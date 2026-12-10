@@ -22,13 +22,14 @@ void main() {
       await tester.pumpWidget(const NineApp());
       await tester.pumpAndSettle();
 
-      // 1. Verify Home Screen on initial location
-      expect(find.text('SELAMAT PAGI,'), findsOneWidget);
-      expect(find.text('Aditya Pratama'), findsOneWidget);
+      // 1. Verify Home Screen V1 Cockpit on initial location
+      expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
       expect(find.text('Belanja Suku Cadang'), findsOneWidget);
       expect(find.text('Booking Bengkel'), findsWidgets);
       expect(find.text('AKTIFITAS'), findsOneWidget);
-      expect(find.text('PRODUK TERBAIK'), findsOneWidget);
+      expect(find.text('LEADERBOARD'), findsOneWidget);
+      // Mall API is unreachable in widget tests: no fabricated products (F2-03).
+      expect(find.text('PRODUK TERBAIK'), findsNothing);
 
       // Verify Dock items present
       expect(find.text('Home'), findsOneWidget);
@@ -107,7 +108,7 @@ void main() {
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
 
-      expect(find.text('SELAMAT PAGI,'), findsOneWidget);
+      expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
     });
   });
 }

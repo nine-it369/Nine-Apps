@@ -43,7 +43,7 @@ void closeAuthScreen(BuildContext context) {
   context.read<AuthBloc>().add(const ClearAuthFeedbackEvent());
   final router = GoRouter.maybeOf(context);
   if (router == null) {
-    Navigator.of(context).maybePop();
+    unawaited(Navigator.of(context).maybePop());
   } else if (router.canPop()) {
     router.pop();
   } else {

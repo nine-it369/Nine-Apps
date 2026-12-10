@@ -309,12 +309,15 @@ class _OtpVerificationState extends State<_OtpVerification> {
   Widget _buildResend() {
     final availableAt = widget.resendAvailableAt;
     if (!_canResend && availableAt != null) {
-      return NineCountdownTimer(
-        key: ValueKey(availableAt),
-        duration: availableAt.difference(DateTime.now()),
-        prefixLabel: 'Kirim ulang',
-        darkSurface: false,
-        onExpired: () => mounted ? setState(() {}) : null,
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: NineCountdownTimer(
+          key: ValueKey(availableAt),
+          duration: availableAt.difference(DateTime.now()),
+          prefixLabel: 'Kirim ulang',
+          darkSurface: false,
+          onExpired: () => mounted ? setState(() {}) : null,
+        ),
       );
     }
     return TextButton(

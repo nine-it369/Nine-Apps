@@ -22,3 +22,10 @@ class CacheException implements Exception {
   final String message;
   const CacheException([this.message = 'Gagal memproses data lokal']);
 }
+
+/// Thrown by a data source whose backend endpoint is not deployed yet, so the
+/// UI can show an honest "coming soon" state instead of demo data.
+class FeatureUnavailableException implements Exception {
+  final String message;
+  const FeatureUnavailableException(this.message);
+}

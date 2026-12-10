@@ -12,7 +12,13 @@ import '../../features/garage/presentation/screens/booking_stepper_screen.dart';
 import '../../features/garage/presentation/screens/booking_success_screen.dart';
 import '../../features/garage/presentation/screens/garage_landing_screen.dart';
 import '../../features/garage/presentation/screens/ticket_lookup_screen.dart';
+import '../../features/home/presentation/blocs/driveclub_bloc.dart';
+import '../../features/home/presentation/blocs/driveclub_event.dart';
+import '../../features/home/presentation/blocs/global_search_bloc.dart';
+import '../../features/home/presentation/blocs/global_search_event.dart';
+import '../../features/home/presentation/screens/driveclub_leaderboard_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/home/presentation/screens/home_search_screen.dart';
 import '../../features/mall/presentation/screens/mall_cart_screen.dart';
 import '../../features/mall/presentation/screens/mall_checkout_screen.dart';
 import '../../features/mall/presentation/screens/mall_landing_screen.dart';
@@ -48,10 +54,7 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.home,
                 name: 'home',
-                builder: (context, state) => BlocProvider.value(
-                  value: sl<SmartLightingBloc>(),
-                  child: const HomeScreen(),
-                ),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),
@@ -92,6 +95,22 @@ class AppRouter {
       ),
 
       // Standalone & Dedicated Flows
+      GoRoute(
+        path: RouteNames.homeSearch,
+        name: 'homeSearch',
+        builder: (context, state) => BlocProvider<GlobalSearchBloc>(
+          create: (_) => sl<GlobalSearchBloc>()..add(const LoadGlobalSearchEvent()),
+          child: const HomeSearchScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.driveClubLeaderboard,
+        name: 'driveClubLeaderboard',
+        builder: (context, state) => BlocProvider<DriveClubBloc>(
+          create: (_) => sl<DriveClubBloc>()..add(const LoadDriveClubEvent()),
+          child: const DriveClubLeaderboardScreen(),
+        ),
+      ),
       GoRoute(
         path: RouteNames.garage,
         name: 'garage',

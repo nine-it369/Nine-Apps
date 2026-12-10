@@ -31,9 +31,9 @@ void main() {
     await tester.pumpWidget(const NineApp());
     await tester.pumpAndSettle();
 
-    // Verify Home screen greeting & 4-tab dock
-    expect(find.text('SELAMAT PAGI,'), findsOneWidget);
-    expect(find.text('Aditya Pratama'), findsOneWidget);
+    // Verify Home screen V1 Cockpit greeting & 4-tab dock
+    expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
+    expect(find.text('2.450 Poin'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Aksesoris'), findsOneWidget);
     expect(find.text('Mall'), findsOneWidget);

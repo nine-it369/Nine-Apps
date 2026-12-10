@@ -34,9 +34,15 @@ void main() {
       await tester.pumpAndSettle();
 
       // ==========================================
-      // 1. VERIFIKASI PADA HALAMAN HOME
+      // 1. VERIFIKASI PADA HALAMAN HOME (V1 COCKPIT)
       // ==========================================
-      expect(find.text('SELAMAT PAGI,'), findsOneWidget);
+      expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
+      // Switch V1 Cockpit Hero from GPS Tracker -> Smart Lamp BLE
+      await tester.tap(find.text('GPS Tracker'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Smart Lamp BLE'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(HomeHeroLedCard), findsOneWidget);
       expect(find.text('⚡ Khusus Nine (Matrix)'), findsOneWidget);
       expect(find.text('🌐 Lampu Universal'), findsOneWidget);

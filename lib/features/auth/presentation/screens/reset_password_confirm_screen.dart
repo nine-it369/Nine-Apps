@@ -107,11 +107,15 @@ class _ResetPasswordConfirmScreenState extends State<ResetPasswordConfirmScreen>
       if (router != null) {
         router.go(RouteNames.login);
       } else {
-        Navigator.of(context).maybePop();
+        unawaited(Navigator.of(context).maybePop());
       }
     } else {
       showAuthFeedback(context, state);
     }
+  }
+
+  void _clearError(VoidCallback reset, String? current) {
+    if (current != null) setState(reset);
   }
 
   @override
@@ -124,21 +128,7 @@ class _ResetPasswordConfirmScreenState extends State<ResetPasswordConfirmScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.obsidian,
-                  borderRadius: AppRadius.squircleRadius,
-                ),
-                child: const Icon(
-                  TablerIcons.lock_check,
-                  size: 24,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
+            const _LockBadge(),
             const SizedBox(height: AppSpacing.space3),
             const AuthCardHeading(
               title: 'Password Baru Akun Nine',
@@ -153,20 +143,14 @@ class _ResetPasswordConfirmScreenState extends State<ResetPasswordConfirmScreen>
               keyboardType: TextInputType.emailAddress,
               leadingIcon: const Icon(TablerIcons.user_check),
               errorText: _identifierError,
-              onChanged: (_) => _identifierError == null
-                  ? null
-                  : setState(() => _identifierError = null),
+              onChanged: (_) => _clearError(() => _identifierError = null, _identifierError),
             ),
             const SizedBox(height: AppSpacing.space3),
             NinePasswordField(
               controller: _newPasswordController,
               label: 'Password Baru',
-              placeholder: 'Minimal 8 karakter',
-              showStrengthBar: true,
               errorText: _newPasswordError,
-              onChanged: (_) => _newPasswordError == null
-                  ? null
-                  : setState(() => _newPasswordError = null),
+              onChanged: (_) => _clearError(() => _newPasswordError = null, _newPasswordError),
             ),
             const SizedBox(height: AppSpacing.space3),
             NinePasswordField(
@@ -175,9 +159,8 @@ class _ResetPasswordConfirmScreenState extends State<ResetPasswordConfirmScreen>
               placeholder: 'Ulangi password baru Anda',
               showStrengthBar: false,
               errorText: _confirmPasswordError,
-              onChanged: (_) => _confirmPasswordError == null
-                  ? null
-                  : setState(() => _confirmPasswordError = null),
+              onChanged: (_) =>
+                  _clearError(() => _confirmPasswordError = null, _confirmPasswordError),
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: AppSpacing.space4),
@@ -205,6 +188,29 @@ class _ResetPasswordConfirmScreenState extends State<ResetPasswordConfirmScreen>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LockBadge extends StatelessWidget {
+  const _LockBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: AppColors.obsidian,
+          borderRadius: AppRadius.squircleRadius,
+        ),
+        child: const Icon(
+          TablerIcons.lock_check,
+          size: 24,
+          color: AppColors.primary,
         ),
       ),
     );

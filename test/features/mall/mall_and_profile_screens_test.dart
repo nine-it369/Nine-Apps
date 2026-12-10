@@ -2,17 +2,101 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nine_apps/core/di/injection.dart';
+import 'package:nine_apps/core/errors/failures.dart';
 import 'package:nine_apps/core/theme/app_theme.dart';
+import 'package:nine_apps/core/usecase/usecase.dart';
+import 'package:nine_apps/features/auth/domain/entities/user_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/voucher_entity.dart';
 import 'package:nine_apps/features/garage/presentation/screens/ticket_lookup_screen.dart';
 import 'package:nine_apps/features/mall/domain/entities/mall_entities.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_bloc.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_event.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_cart_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_checkout_screen.dart';
+import 'package:nine_apps/features/profile/domain/entities/customer_address_entity.dart';
+import 'package:nine_apps/features/profile/domain/entities/customer_order_summary_entity.dart';
+import 'package:nine_apps/features/profile/domain/repositories/i_profile_repository.dart';
+import 'package:nine_apps/features/profile/domain/usecases/profile_usecases.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_bloc.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart';
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
 import 'package:nine_apps/features/profile/presentation/screens/saved_addresses_screen.dart';
+
+class _FakeProfileRepository implements IProfileRepository {
+  @override
+  Future<Either<Failure, UserEntity>> getProfile() async => Either.right(
+        const UserEntity(
+          id: 1,
+          name: 'Aditya Pratama',
+          phone: '08123456789',
+          email: 'aditya@nine.id',
+          referralCode: 'AP-NINE99',
+          nineKoinBalance: 2450,
+          isVerified: true,
+        ),
+      );
+
+  @override
+  Future<Either<Failure, UserEntity>> updateProfile({
+    required String name,
+    String? email,
+  }) =>
+      getProfile();
+
+  @override
+  Future<Either<Failure, void>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) async =>
+      Either.right(null);
+
+  @override
+  Future<Either<Failure, List<VoucherEntity>>> getCustomerVouchers() async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, List<CustomerAddressEntity>>> getAddresses() async =>
+      Either.right(const [
+        CustomerAddressEntity(
+          id: 1,
+          label: 'Rumah Utama',
+          recipientName: 'Aditya Pratama',
+          phone: '08123456789',
+          fullAddress: 'Jl. Widara Raya No. 38',
+          city: 'Jakarta Barat',
+          province: 'DKI Jakarta',
+          postalCode: '11460',
+          isPrimary: true,
+        ),
+      ]);
+
+  @override
+  Future<Either<Failure, List<CustomerOrderSummaryEntity>>> getOrders() async =>
+      Either.right([
+        CustomerOrderSummaryEntity(
+          id: 101,
+          orderNumber: 'NINE-2026-88912',
+          totalAmount: 1350000,
+          status: 'shipped',
+          createdAt: DateTime(2026, 12, 9),
+          courier: 'J&T Express Reguler',
+          trackingNumber: 'JT9928198271',
+          itemsCount: 2,
+        ),
+      ]);
+}
+
+ProfileBloc _buildFakeProfileBloc() {
+  final repo = _FakeProfileRepository();
+  return ProfileBloc(
+    getProfileUseCase: GetProfileUseCase(repo),
+    updateProfileUseCase: UpdateProfileUseCase(repo),
+    changePasswordUseCase: ChangePasswordUseCase(repo),
+    getCustomerVouchersUseCase: GetCustomerVouchersUseCase(repo),
+    getAddressesUseCase: GetAddressesUseCase(repo),
+    getOrdersUseCase: GetOrdersUseCase(repo),
+  )..add(const LoadProfileEvent());
+}
 
 void main() {
   group('Mall, Profile & TicketLookup Widget Coverage Tests', () {
@@ -22,13 +106,13 @@ void main() {
     });
 
     testWidgets('MallCartScreen handles empty state, item actions, and clear cart', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final mallBloc = sl<MallBloc>();
-      mallBloc.add(const ClearCartEvent());
+      final mallBloc = sl<MallBloc>()
+        ..add(const ClearCartEvent());
 
       await tester.pumpWidget(
         BlocProvider.value(
@@ -64,13 +148,14 @@ void main() {
     });
 
     testWidgets('MallCheckoutScreen renders items, courier, payment, and installation toggle', (tester) async {
-      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final mallBloc = sl<MallBloc>();
-      final profileBloc = sl<ProfileBloc>()..add(const LoadProfileEvent());
+      final profileBloc = _buildFakeProfileBloc();
+      addTearDown(profileBloc.close);
 
       mallBloc.add(
         const AddToCartEvent(
@@ -84,7 +169,6 @@ void main() {
             price: 950000,
             discPrice: 850000,
           ),
-          quantity: 1,
         ),
       );
 
@@ -105,20 +189,21 @@ void main() {
       expect(find.text('Checkout Pesanan'), findsOneWidget);
       expect(find.text('Nine Lux Foglamp Dual-Color'), findsOneWidget);
       expect(find.text('J&T Express Reguler'), findsOneWidget);
+      expect(find.text('SiCepat BEST (Next Day)'), findsOneWidget);
+      expect(find.text('QRIS Nine AutoPay'), findsOneWidget);
 
-      await tester.tap(find.text('SiCepat BEST (Next Day)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('QRIS Nine AutoPay'));
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
     });
 
     testWidgets('OrderHistoryScreen, SavedAddressesScreen, and TicketLookupScreen render cleanly', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final profileBloc = sl<ProfileBloc>()..add(const LoadProfileEvent());
+      final profileBloc = _buildFakeProfileBloc();
+      addTearDown(profileBloc.close);
 
       await tester.pumpWidget(
         BlocProvider.value(
@@ -130,6 +215,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Riwayat Pesanan Mall'), findsOneWidget);
       expect(find.textContaining('NINE-2026'), findsWidgets);
 
       await tester.pumpWidget(

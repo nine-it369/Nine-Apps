@@ -53,7 +53,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         : _normalizedIdentifier();
     final router = GoRouter.maybeOf(context);
     if (router != null) {
-      router.push(RouteNames.resetPasswordConfirm, extra: normalized);
+      unawaited(router.push(RouteNames.resetPasswordConfirm, extra: normalized));
     }
   }
 
@@ -106,7 +106,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               NineButton.secondary(
                 text: 'Sudah Verifikasi? Buat Password Baru',
                 block: true,
-                size: NineSize.md,
                 leadingIcon: const Icon(TablerIcons.lock_check, size: 16),
                 onPressed: _openResetConfirm,
               ),

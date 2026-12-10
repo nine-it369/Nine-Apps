@@ -25,3 +25,8 @@ class ValidationFailure extends Failure {
 class CacheFailure extends Failure {
   const CacheFailure([super.message = 'Gagal membaca penyimpanan lokal']);
 }
+
+/// The feature exists in the app but its backend is not available yet.
+class FeatureUnavailableFailure extends Failure {
+  const FeatureUnavailableFailure(super.message);
+}

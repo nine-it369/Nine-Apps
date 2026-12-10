@@ -17,16 +17,7 @@ class ProfileState extends Equatable {
 
   const ProfileState({
     this.status = ProfileStatus.initial,
-    this.user = const UserEntity(
-      id: 1,
-      name: 'Aditya Pratama',
-      phone: '08123456789',
-      email: 'aditya.pratama@gmail.com',
-      referralCode: 'AP-NINE99',
-      nineKoinBalance: 2450,
-      isActive: true,
-      isVerified: true,
-    ),
+    this.user = UserEntity.empty,
     this.vouchers = const [],
     this.addresses = const [],
     this.orders = const [],

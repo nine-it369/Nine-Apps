@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,12 +33,12 @@ class _AccessoriesHubView extends StatelessWidget {
   const _AccessoriesHubView();
 
   void _openDeviceManager(BuildContext context) {
-    HapticFeedback.lightImpact();
+    unawaited(HapticFeedback.lightImpact());
     showDeviceManagerSheet(context, context.read<SmartLightingBloc>());
   }
 
   void _navigateToMall(BuildContext context) {
-    HapticFeedback.lightImpact();
+    unawaited(HapticFeedback.lightImpact());
     final router = GoRouter.maybeOf(context);
     if (router != null) {
       router.go(RouteNames.mall);
@@ -278,7 +280,7 @@ class _AccessoriesHubView extends StatelessWidget {
   ) {
     return GestureDetector(
       onTap: () {
-        HapticFeedback.lightImpact();
+        unawaited(HapticFeedback.lightImpact());
         context.read<AccessoriesBloc>().add(SelectAccessoryCategoryEvent(category));
       },
       child: Container(

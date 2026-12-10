@@ -63,7 +63,7 @@ void main() {
     });
 
     test('VariantModel parses parent, children, images, and required services', () {
-      final model = VariantModel.fromJson({
+      final model = VariantModel.fromJson(const {
         'id': 101,
         'product_id': 10,
         'category_id': 13,
@@ -161,7 +161,7 @@ void main() {
       expect(json['package_items'], hasLength(1));
       expect(json['variant_items'], hasLength(1));
 
-      final parsed = BookingModel.fromJson({
+      final parsed = BookingModel.fromJson(const {
         'id': 55,
         'booking_ticket': 'BK-2026-0055',
         'customer_name': 'Aditya Pratama',
@@ -236,6 +236,24 @@ void main() {
             },
           ],
         })
+        ..on('GET /variants/search', 200, {
+          'data': [
+            {
+              'id': 101,
+              'name': 'BiLED Matrix',
+              'price': 1850000,
+            },
+          ],
+        })
+        ..on('GET /variants', 200, {
+          'data': [
+            {
+              'id': 101,
+              'name': 'BiLED Matrix',
+              'price': 1850000,
+            },
+          ],
+        })
         ..on('GET /regencies', 200, {
           'data': [
             {'id': 3173, 'name': 'Jakarta Barat', 'province_name': 'DKI Jakarta'},
@@ -292,7 +310,7 @@ void main() {
             'status': 'PENDING',
           },
         })
-        ..on('PUT /bookings/BK-2026-0099', 200, {
+        ..on('PATCH /bookings/BK-2026-0099', 200, {
           'data': {
             'id': 99,
             'booking_ticket': 'BK-2026-0099',
@@ -398,7 +416,6 @@ void main() {
         referralSource: 'instagram',
         serviceIds: [10],
         subTotal: 450000,
-        discountAmount: 0,
         totalAmount: 450000,
       );
       expect((await repo.submitBooking(booking)).isRight, isTrue);

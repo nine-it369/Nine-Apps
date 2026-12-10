@@ -23,6 +23,11 @@ class UserEntity extends Equatable {
     this.isVerified = false,
   });
 
+  /// Placeholder before the real profile is loaded: never a fake person.
+  static const empty = UserEntity(id: 0, name: '', phone: '', referralCode: '');
+
+  bool get isEmpty => id == 0;
+
   @override
   List<Object?> get props => [
         id,

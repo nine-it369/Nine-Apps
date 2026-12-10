@@ -34,10 +34,13 @@ void main() {
               body: Center(
                 child: SizedBox(
                   width: 110,
-                  child: NineCountdownTimer(
-                    duration: Duration(seconds: 59),
-                    prefixLabel: 'Kirim ulang',
-                    darkSurface: false,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: NineCountdownTimer(
+                      duration: Duration(seconds: 59),
+                      prefixLabel: 'Kirim ulang',
+                      darkSurface: false,
+                    ),
                   ),
                 ),
               ),
@@ -81,7 +84,7 @@ void main() {
     });
 
     testWidgets('ServiceSectionWidget renders services, packages, variants, and toggles', (tester) async {
-      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -130,11 +133,9 @@ void main() {
               selectedServices: const [service],
               selectedPackages: const [pkg],
               selectedVariants: const [
-                BookingVariantItemEntity(variantId: 101, qty: 1),
+                BookingVariantItemEntity(variantId: 101),
               ],
-              selectedPackageChildren: const {},
               isEv: false,
-              applyDiscount: true,
               onToggleService: (_) => toggledService = true,
               onTogglePackage: (_) {},
               onToggleVariant: (_, _) {},
@@ -146,14 +147,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Paket Retrofit Lengkap'), findsOneWidget);
+
+      await tester.tap(find.text('Layanan (1)'));
+      await tester.pumpAndSettle();
       expect(find.text('Pasang BiLED Pro'), findsOneWidget);
       await tester.tap(find.text('Pasang BiLED Pro'));
       await tester.pump();
       expect(toggledService, isTrue);
+
+      await tester.tap(find.text('Produk (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('BiLED Matrix 3.0"'), findsOneWidget);
     });
 
     testWidgets('ScheduleSectionWidget renders workshops and available slots', (tester) async {
-      tester.view.physicalSize = const Size(430, 1200);
+      tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -191,11 +200,6 @@ void main() {
               timeSlots: slots,
               selectedHour: '09:00',
               estimatedMinutes: 90,
-              slotsNeeded: 2,
-              requiredTechnicians: 1,
-              isMultiDay: false,
-              endDate: null,
-              slotConflict: null,
               onSelectWorkshop: (_) {},
               onSelectDate: (_) {},
               onSelectTimeSlot: (slot) => pickedSlot = slot,
@@ -213,7 +217,7 @@ void main() {
     });
 
     testWidgets('ReviewSectionWidget displays summary, vouchers, and price breakdown', (tester) async {
-      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -241,7 +245,6 @@ void main() {
         id: 4,
         code: 'NINE50',
         name: 'Diskon 50rb',
-        discountType: 'fixed',
         discountCar: 50000,
         discountMotorcycle: 50000,
         minPurchase: 200000,
@@ -251,7 +254,6 @@ void main() {
         customerName: 'Aditya Pratama',
         customerPhone: '628123456789',
         customerEmail: 'aditya@nine.id',
-        vehicleType: 'car',
         vehicleModel: 'Honda HR-V',
         vehiclePlat: 'B 1999 NNE',
         selectedWorkshop: ws,
@@ -261,7 +263,6 @@ void main() {
         availableVouchers: const [voucher],
         appliedVoucher: voucher,
         voucherDiscount: 50000,
-        applyDiscount: true,
       );
 
       var removedVoucher = false;

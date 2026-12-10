@@ -2,6 +2,8 @@ class RouteNames {
   RouteNames._();
 
   static const String home = '/';
+  static const String homeSearch = '/search';
+  static const String driveClubLeaderboard = '/driveclub';
   static const String accessories = '/accessories';
   static const String mall = '/mall';
   static const String mallCart = '/mall/cart';

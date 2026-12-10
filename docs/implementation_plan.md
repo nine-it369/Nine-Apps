@@ -22,9 +22,9 @@ Berdasarkan `docs/gap-analysis-prototype-vs-flutter.md` dan inspeksi langsung te
 
 ---
 
-## 2. Keputusan Desain & Resolusi Konflik (Mohon Konfirmasi)
+## 2. Keputusan Desain & Resolusi Konflik (Disetujui User)
 
-Sebelum mulai menulis kode, ada **4 poin keputusan** di mana prototype HTML sedikit berbeda dengan `Agents.md` / `style-guide.md` atau punya opsi alternatif:
+Seluruh **4 poin keputusan** telah dikonfirmasi dan disetujui user sesuai rekomendasi:
 
 | # | Topik | Situasi | Rekomendasi Kami |
 | :---: | :--- | :--- | :--- |
@@ -97,34 +97,38 @@ flowchart LR
 
 ---
 
-### Fase 1 — Modul Auth Lengkap (3 Layar)
-**Cakupan Layar Prototype:** `auth-whatsapp` (lengkapi), `auth-register` (baru), `auth-forgot-password` (baru). (`auth-edit-password` sudah ada & diaudit ulang di Fase 6).
-- [ ] **Domain & Data:** Tambah `SendOtpUseCase`, `VerifyOtpUseCase`, `ForgotPasswordUseCase`, `GoogleSignInUseCase` di `features/auth/domain/` & `data/` dengan `ErrorSanitizer`.
-- [ ] **BLoC:** Perluas `AuthBloc` / `AuthEvent` / `AuthState` untuk mode Password vs WhatsApp OTP, countdown resend OTP, registrasi, dan reset password.
-- [ ] **UI (`nine_ui_app`):**
-  - Refactor `LoginScreen`: tab Password / WhatsApp OTP (`NineSegmentedControl` + `NineOtpInput`), modal pemilih akun Google, checkbox "Ingat perangkat ini", link "Lupa Password?" & "Belum punya akun?", hapus/guard tombol demo hanya untuk `kDebugMode`, hilangkan 27 warna hardcode.
-  - Buat `RegisterScreen`: nama, telepon `+62` (`NinePhoneField`), email, password + indikator kekuatan (`NinePasswordField`), persetujuan privasi, daftar cepat.
-  - Buat `ForgotPasswordScreen`: kirim tautan/OTP reset via Email atau WhatsApp.
-- [ ] **Router & Tests:** Daftarkan `/register` dan `/forgot-password` di `RouteNames` & `AppRouter`; tambah unit test `AuthBloc` & validator input (WhatsApp 9–15 digit, email, kekuatan password).
+### Fase 1 — Modul Auth Lengkap (4 Layar: Login, Register + OTP, Lupa Password, Buat Password Baru)
+**Cakupan Layar Prototype:** `auth-whatsapp` (diselaraskan dengan kontrak backend), `auth-register` (2 langkah + OTP WhatsApp), `auth-forgot-password` + konfirmasi password baru (`/auth/password/reset-confirm`). (`auth-edit-password` sudah ada & diaudit ulang di Fase 6).
+- [x] **Domain & Data:** Implementasi `LoginUseCase`, `RegisterUseCase`, `ResendRegistrationOtpUseCase`, `VerifyRegistrationUseCase`, `RequestPasswordResetUseCase`, `ConfirmPasswordResetUseCase`, `GetCurrentUserUseCase`, `LogoutUseCase` di `features/auth/domain/` & `data/` memakai `mapExceptionToFailure` & `ErrorSanitizer` sesuai kontrak Go backend (`POST /auth/login`, `/auth/register`, `/auth/otp/send`, `/auth/register/verify`, `/auth/password/reset-request`, `/auth/password/reset-confirm`, `GET /customers/me`).
+- [x] **BLoC & Penyimpanan Aman:** `AuthBloc` mendukung login nomor+password, pendaftaran 2 langkah + OTP WhatsApp dengan cooldown resend 60 detik (`NineCountdownTimer`), permintaan & konfirmasi reset password, serta `flutter_secure_storage` untuk opsi *"Ingat perangkat ini"*.
+- [x] **UI (`nine_ui_app`):**
+  - Refactor `LoginScreen`: nomor WhatsApp + password, checkbox *"Ingat perangkat ini"*, link *"Lupa Password?"* & *"Daftar Sekarang"*, tombol demo & stub Google palsu dihapus, 0 warna hardcode.
+  - Buat `RegisterScreen`: langkah 1 (nama, `+62` `NinePhoneField`, email, `NinePasswordField` + strength bar, persetujuan privasi) & langkah 2 (verifikasi 6 digit `NineOtpInput` + `NineCountdownTimer` 60 dtk + tautan *"Ubah Data Pendaftaran"*).
+  - Buat `ForgotPasswordScreen` & `ResetPasswordConfirmScreen`: permintaan reset via WhatsApp dilanjutkan dengan layar buat password baru (`POST /auth/password/reset-confirm`).
+  - Perbaiki overflow 1px `NineCountdownTimer` langsung di library `D:\nine ui apps`.
+- [x] **Router & Tests:** Daftarkan `/register`, `/forgot-password`, `/reset-password-confirm` di `RouteNames` & `AppRouter`; unit, repository, BLoC, widget, dan uji responsivitas `360×640`, `390×844`, `768×1024`.
 
-- **Status (10 Des 2026):** ✅ Selesai setelah review & perbaikan (`docs/review-fase-1.md`). Alur disesuaikan dengan kontrak backend: login nomor + password, daftar 2 langkah dengan OTP WhatsApp, reset password via WhatsApp. Login OTP dan Google ditunda (belum didukung backend untuk mobile). 97/97 test lulus, coverage modul auth 87,6%.
+- **Status (10 Des 2026):** ✅ Selesai setelah review, perbaikan, dan tindak lanjut (`docs/review-fase-1.md`). `flutter analyze` = 0 issue (`D:\Nine Apps` & `D:\nine ui apps`), **118/118 test lulus**, coverage modul auth **87,43%**, modul accessories **85,5%**, dan coverage keseluruhan **81,49%** (`≥ 80%`). *Catatan tunda (prasyarat backend/env):* Google Sign-In mobile (`google_sign_in` + verifikasi ID token backend) dan E2E live ke `nine_try_db` + WhatsApp OTP dev.
 
 ---
 
 ### Fase 2 — Modul Home Cockpit, Pencarian Global & DriveClub (5 Layar)
 **Cakupan Layar Prototype:** `home-dashcam`, `home-led`, `home-gps`, `home-empty`, `home-search`, `driveclub-leaderboard`.
-- [ ] **Arsitektur `features/home/`:** Buat `domain/` (entity kendaraan aktif, device hero, hasil pencarian global, leaderboard season & ranking), `data/` (repository & datasource), dan `presentation/blocs/` (`HomeBloc`, `GlobalSearchBloc`, `DriveClubBloc`).
-- [ ] **Refactor `HomeScreen` (V1 Cockpit Dual-Material):**
-  - Ganti header gradient lama dengan `NineCockpitStage` + `NineCurvedSheetContainer` (`#FAFAFB`), hapus 49 hardcoded colors.
-  - Header & Switcher: pemilih kendaraan aktif (dropdown), odometer kendaraan, badge poin (`2.450 Poin`), pemilih hero perangkat (**Dashcam / Smart LED / GPS** + aksi *"Tautkan perangkat baru"*).
-  - **Hero Dashcam:** preview live stream, tombol Ganti Kamera, Galeri Klip, Streaming.
-  - **Hero GPS:** peta/visual lokasi, alamat terakhir, `NineSmartRefreshButton` (*"Diperbarui x detik lalu"*).
+- [x] **Arsitektur `features/home/`:** Buat `domain/` (entity kendaraan aktif, device hero, hasil pencarian global, leaderboard season & ranking), `data/` (DTO Model + `HomeDemoDataSource` + `HomeRepositoryImpl` dengan `mapExceptionToFailure`), dan `presentation/blocs/` (`HomeBloc`, `GlobalSearchBloc` $O(n)$, `DriveClubBloc`).
+- [x] **Refactor `HomeScreen` (V1 Cockpit Dual-Material):**
+  - Ganti header gradient lama dengan `NineCockpitStage` + `NineCurvedSheetContainer` (`#FAFAFB`), hapus seluruh 49 hardcoded colors (`0` `Color(0x...)`, `0` `BackdropFilter`).
+  - Header & Switcher: pemilih kendaraan aktif (`NineBottomSheet`), odometer kendaraan, badge poin (`2.450 Poin`), pemilih hero perangkat (**GPS Tracker / Dashcam 4K / Smart Lamp** + aksi *"Hubungkan Aksesoris Baru"*).
+  - **Hero Dashcam:** preview live stream (`assets/images/dashcam_car_stream.jpg`), progress MicroSD, tombol Ganti Kamera, Galeri Klip, Streaming.
+  - **Hero GPS:** peta lokasi (`assets/images/gps_map_view.jpg`), `NineRadarPulsePin`, alamat terakhir & kecepatan, tombol Share + Refresh (*"Diperbarui x dtk lalu"*) + Pusatkan Peta.
   - **Hero Smart LED:** integrasi `HomeHeroLedCard` yang sudah ada.
-  - **Home Empty (`home-empty`):** state ketika kendaraan belum memiliki aksesoris IoT terpasang + CTA pairing / belanja Mall.
-  - Konten sheet: `NineSearchTrigger` (mengarah ke `/search`), `NineQuickServiceGrid`, kartu **E-Warranty (Garansi 24 bulan)**, `NineActivityTile`, `NinePromoBannerCard`, `NineProductCard` (Produk Terbaik).
-- [ ] **Buat `HomeSearchScreen` (`/search`):** cakupan filter **Produk Mall / Bengkel / Perangkat IoT**, pencarian populer, jelajah cepat, daftar hasil dengan navigasi langsung.
-- [ ] **Buat `DriveClubLeaderboardScreen` (`/driveclub`):** countdown musim (`NineCountdownTimer`), detail hadiah Top 1–3 & Top 4–10, podium 3 teratas, tab Mobil/Motor (`NineSegmentedControl`), posisi user saat ini, dan tombol share.
-- [ ] **Tests:** Unit test `HomeBloc`, `GlobalSearchBloc`, `DriveClubBloc` + widget responsiveness test (`360x640`, `390x844`).
+  - **Home Empty (`home-empty`):** state ketika kendaraan belum memiliki aksesoris IoT terpasang (otomatis pada `Honda PCX 160` atau lewat aksi hubungkan aksesoris) + CTA pairing & belanja Mall.
+  - Konten sheet: `NineSearchTrigger` (→ `/search`), `NineQuickServiceGrid`, `AKTIFITAS` (`NineActivityTile` + kartu **E-Warranty 24 bulan**), `HomeLeaderboardTeaserCard` (→ `/driveclub`), `NinePromoBannerCard`, `NineProductCard` (Produk Terbaik).
+- [x] **Buat `HomeSearchScreen` (`/search`):** cakupan filter **Semua / Produk Mall / Bengkel / Perangkat IoT**, pencarian populer, jelajah cepat, hasil live $O(n)$ dengan navigasi langsung & `NineEmptyState`.
+- [x] **Buat `DriveClubLeaderboardScreen` (`/driveclub`):** countdown musim (`NineCountdownTimer`), banner trofi & detail hadiah Top 1–3 & Top 4–10, podium 3 teratas, tab Mobil/Motor (`NineSegmentedControl`), posisi user saat ini, dan sheet Share.
+- [x] **Tests & Library Fix:** Unit, DTO, Repository, BLoC, widget & responsivitas (`360×640`, `390×844`, `768×1024`) di `test/features/home/home_module_test.dart`; perbaikan root-cause overflow `NineStatusPill` di `D:\nine ui apps\lib\src\primitives\status_pill.dart`.
+- **Status (10 Des 2026):** ✅ Selesai — `flutter analyze` = 0 issue (`D:\Nine Apps` & `D:\nine ui apps`), seluruh test suite lulus 100%, coverage modul `home` **87,78%** (`1.386 / 1.579`), coverage keseluruhan **82,43%** (`7.977 / 9.677`), `0` hardcoded color & `0` `BackdropFilter`.
+
+- **Review & Perbaikan (10 Des 2026, 16:12):** ✅ `docs/review-fase-2.md` F2-01..F2-10 (F2-08 ditunda). Demo Home hanya flavor `dev` (staging/prod: *Segera Hadir*), tanpa user/produk palsu, `SearchDestination` di domain, font UI dibundel. `flutter analyze` 0 issue · **140/140** test · coverage **82,6%** (home 88,6%) · Sonar 0 bug/vuln/hotspot, 0 isu kode baru · Nine Gate **OK**.
 
 ---
 

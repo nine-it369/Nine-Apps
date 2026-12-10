@@ -241,39 +241,42 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0x10000000)),
                   ),
-                  child: Column(
-                    children: List.generate(_couriers.length, (idx) {
-                      final c = _couriers[idx];
-                      final isSel = _selectedCourierIndex == idx;
-                      return Column(
-                        children: [
-                          ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                            leading: Radio<int>(
-                              value: idx,
-                              groupValue: _selectedCourierIndex,
-                              activeColor: const Color(0xFF8DC63F),
-                              onChanged: (val) => setState(() => _selectedCourierIndex = val ?? 0),
-                            ),
-                            title: Text(
-                              c['name'] as String,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      children: List.generate(_couriers.length, (idx) {
+                        final c = _couriers[idx];
+                        final isSel = _selectedCourierIndex == idx;
+                        return Column(
+                          children: [
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                              leading: Radio<int>(
+                                value: idx,
+                                groupValue: _selectedCourierIndex,
+                                activeColor: const Color(0xFF8DC63F),
+                                onChanged: (val) => setState(() => _selectedCourierIndex = val ?? 0),
                               ),
+                              title: Text(
+                                c['name'] as String,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                                ),
+                              ),
+                              subtitle: Text('Estimasi ${c['est']}', style: const TextStyle(fontSize: 11)),
+                              trailing: Text(
+                                currencyFormat.format(c['cost']),
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1C8000)),
+                              ),
+                              onTap: () => setState(() => _selectedCourierIndex = idx),
                             ),
-                            subtitle: Text('Estimasi ${c['est']}', style: const TextStyle(fontSize: 11)),
-                            trailing: Text(
-                              currencyFormat.format(c['cost']),
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1C8000)),
-                            ),
-                            onTap: () => setState(() => _selectedCourierIndex = idx),
-                          ),
-                          if (idx < _couriers.length - 1)
-                            const Divider(height: 1, indent: 54, color: Color(0x0F000000)),
-                        ],
-                      );
-                    }),
+                            if (idx < _couriers.length - 1)
+                              const Divider(height: 1, indent: 54, color: Color(0x0F000000)),
+                          ],
+                        );
+                      }),
+                    ),
                   ),
                 ),
 
@@ -288,35 +291,38 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0x10000000)),
                   ),
-                  child: Column(
-                    children: List.generate(_paymentMethods.length, (idx) {
-                      final p = _paymentMethods[idx];
-                      final isSel = _selectedPaymentIndex == idx;
-                      return Column(
-                        children: [
-                          ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                            leading: Radio<int>(
-                              value: idx,
-                              groupValue: _selectedPaymentIndex,
-                              activeColor: const Color(0xFF8DC63F),
-                              onChanged: (val) => setState(() => _selectedPaymentIndex = val ?? 0),
-                            ),
-                            title: Text(
-                              p['name'] as String,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      children: List.generate(_paymentMethods.length, (idx) {
+                        final p = _paymentMethods[idx];
+                        final isSel = _selectedPaymentIndex == idx;
+                        return Column(
+                          children: [
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                              leading: Radio<int>(
+                                value: idx,
+                                groupValue: _selectedPaymentIndex,
+                                activeColor: const Color(0xFF8DC63F),
+                                onChanged: (val) => setState(() => _selectedPaymentIndex = val ?? 0),
                               ),
+                              title: Text(
+                                p['name'] as String,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                                ),
+                              ),
+                              subtitle: Text(p['desc'] as String, style: const TextStyle(fontSize: 11)),
+                              onTap: () => setState(() => _selectedPaymentIndex = idx),
                             ),
-                            subtitle: Text(p['desc'] as String, style: const TextStyle(fontSize: 11)),
-                            onTap: () => setState(() => _selectedPaymentIndex = idx),
-                          ),
-                          if (idx < _paymentMethods.length - 1)
-                            const Divider(height: 1, indent: 54, color: Color(0x0F000000)),
-                        ],
-                      );
-                    }),
+                            if (idx < _paymentMethods.length - 1)
+                              const Divider(height: 1, indent: 54, color: Color(0x0F000000)),
+                          ],
+                        );
+                      }),
+                    ),
                   ),
                 ),
 

@@ -15,6 +15,9 @@ Failure mapExceptionToFailure(
 }) {
   final cause = error is DioException ? (error.error ?? error) : error;
 
+  if (cause is FeatureUnavailableException) {
+    return FeatureUnavailableFailure(cause.message);
+  }
   if (cause is NetworkException) {
     return NetworkFailure(ErrorSanitizer.sanitize(cause.message, fallback: fallback));
   }
