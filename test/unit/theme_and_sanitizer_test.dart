@@ -109,7 +109,10 @@ void main() {
       expect(ext.obsidianSurface, AppColors.obsidianSurface);
       expect(ext.primary, AppColors.primary);
       expect(ext.prefersBorderlessTags, isTrue);
-      expect(AppTextStyles.mono.fontFamily, contains(NineTypography.fontFamily));
+      // style-guide.md §Tipografi: UI = Plus Jakarta Sans (nine_ui_app), mono = JetBrains Mono.
+      expect(AppTextStyles.bodyMedium.fontFamily, 'packages/nine_ui_app/${NineTypography.fontFamily}');
+      expect(AppTextStyles.mono.fontFamily, 'JetBrainsMono');
+      expect(AppTextStyles.monoLarge.fontFamily, 'JetBrainsMono');
       expect(AppTextStyles.mono.fontFeatures, contains(const FontFeature.tabularFigures()));
     });
   });

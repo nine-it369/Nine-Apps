@@ -1,0 +1,5 @@
+# Local development of the nine_ui_app library.
+# Copy to `pubspec_overrides.yaml` (gitignored) and adjust the path, then `flutter pub get`.
+dependency_overrides:
+  nine_ui_app:
+    path: ../nine ui apps

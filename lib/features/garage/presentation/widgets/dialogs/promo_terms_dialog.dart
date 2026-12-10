@@ -8,10 +8,7 @@ class PromoTermsDialog extends StatelessWidget {
   const PromoTermsDialog({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showDialog(
-      context: context,
-      builder: (ctx) => const PromoTermsDialog(),
-    );
+    return showDialog(context: context, builder: (ctx) => const PromoTermsDialog());
   }
 
   @override
@@ -19,7 +16,8 @@ class PromoTermsDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.dialog)),
-      child: Padding(
+      // Scrolls on small phones (360×640) instead of overflowing (Agents.md §3.5).
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -36,9 +34,7 @@ class PromoTermsDialog extends StatelessWidget {
                   child: const Icon(Icons.percent_rounded, color: AppColors.primaryDark, size: 20),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text('Syarat & Ketentuan Diskon Promo', style: AppTextStyles.h3),
-                ),
+                Expanded(child: Text('Syarat & Ketentuan Diskon Promo', style: AppTextStyles.h3)),
               ],
             ),
             const SizedBox(height: 16),
@@ -50,13 +46,15 @@ class PromoTermsDialog extends StatelessWidget {
             _buildTermItem(
               icon: Icons.star_rounded,
               title: 'Ulasan Google Maps Bintang 5',
-              desc: 'Berikan ulasan positif dan foto hasil pemasangan di cabang bengkel tempat Anda servis.',
+              desc:
+                  'Berikan ulasan positif dan foto hasil pemasangan di cabang bengkel tempat Anda servis.',
             ),
             const SizedBox(height: 12),
             _buildTermItem(
               icon: Icons.camera_alt_outlined,
               title: 'Post Instagram Story & Tag',
-              desc: 'Upload foto/video kendaraan Anda setelah servis dan tag akun resmi @nine_autoseries.',
+              desc:
+                  'Upload foto/video kendaraan Anda setelah servis dan tag akun resmi @nine_autoseries.',
             ),
             const SizedBox(height: 24),
             NinePrimaryButton(
@@ -69,11 +67,7 @@ class PromoTermsDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildTermItem({
-    required IconData icon,
-    required String title,
-    required String desc,
-  }) {
+  Widget _buildTermItem({required IconData icon, required String title, required String desc}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

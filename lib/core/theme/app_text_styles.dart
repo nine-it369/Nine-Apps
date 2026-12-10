@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import 'app_colors.dart';
 
-/// App typography. All UI and numeric/telemetry text uses the bundled
-/// Plus Jakarta Sans font from `nine_ui_app` with OpenType tabular figures
-/// (`font-variant-numeric: tabular-nums` / `"tnum" 1`), zero runtime downloads.
+/// App typography (style-guide.md §Tipografi), zero runtime downloads:
+/// - UI text: Plus Jakarta Sans bundled in `nine_ui_app` + tabular figures.
+/// - [mono]: JetBrains Mono bundled in this app (SPK codes, slots, lat/lng, vouchers).
 class AppTextStyles {
   AppTextStyles._();
+
+  /// Package that declares the Plus Jakarta Sans font assets.
+  static const String _uiFontPackage = 'nine_ui_app';
+  static const String _monoFontFamily = 'JetBrainsMono';
 
   static TextStyle _sans({
     required double fontSize,
@@ -16,7 +20,7 @@ class AppTextStyles {
   }) =>
       TextStyle(
         fontFamily: NineTypography.fontFamily,
-        package: NineTypography.fontPackage,
+        package: _uiFontPackage,
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
@@ -74,6 +78,13 @@ class AppTextStyles {
         color: AppColors.textMuted,
       );
 
+  /// 12px secondary body copy for dense cards (service/package descriptions).
+  static TextStyle get bodyCompact => _sans(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: AppColors.textSecondary,
+      );
+
   static TextStyle get labelLarge => _sans(
         fontSize: 13,
         fontWeight: FontWeight.w800,
@@ -105,11 +116,22 @@ class AppTextStyles {
         letterSpacing: 0.1,
       );
 
-  /// Tabular numeric style (`tnum` = 1) for prices, SPK codes, odometers, timers.
-  static TextStyle get mono => _sans(
+  /// JetBrains Mono 12/600 for SPK tickets (`BK-2026-XXXX`), slots, lat/lng, vouchers.
+  static TextStyle get mono => const TextStyle(
+        fontFamily: _monoFontFamily,
         fontSize: 12,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: 0.2,
+        fontFeatures: NineTypography.tabularFigures,
+      );
+
+  /// JetBrains Mono 16/700 for hero SPK ticket numbers.
+  static TextStyle get monoLarge => const TextStyle(
+        fontFamily: _monoFontFamily,
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1,
+        fontFeatures: NineTypography.tabularFigures,
       );
 
   static TextStyle get tabularLarge => _sans(

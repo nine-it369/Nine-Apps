@@ -47,7 +47,7 @@ class BookingSuccessScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               'Reservasi Servis Berhasil!',
-              style: AppTextStyles.h1.copyWith(fontSize: 22),
+              style: AppTextStyles.h2,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
@@ -72,7 +72,6 @@ class BookingSuccessScreen extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.mono.copyWith(
                             color: AppColors.primary,
-                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -87,7 +86,7 @@ class BookingSuccessScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.textInverse,
                       borderRadius: AppRadius.squircleRadius,
                     ),
                     child: QrImageView(
@@ -107,20 +106,17 @@ class BookingSuccessScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text(
                     ticket,
-                    style: AppTextStyles.mono.copyWith(
-                      color: Colors.white,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
+                    style: AppTextStyles.monoLarge.copyWith(
+                      color: AppColors.textInverse,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Tunjukkan QR Code ini saat check-in di resepsionis bengkel',
-                    style: AppTextStyles.bodySmall.copyWith(color: Colors.white60),
+                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.textInverse.withValues(alpha: 0.6)),
                     textAlign: TextAlign.center,
                   ),
-                  const Divider(height: 24, color: Colors.white24),
+                  Divider(height: 24, color: AppColors.textInverse.withValues(alpha: 0.24)),
                   _buildTicketRow('Pelanggan', booking?.customerName ?? '-'),
                   _buildTicketRow('WhatsApp', booking?.customerPhone ?? '-'),
                   _buildTicketRow(
@@ -167,13 +163,13 @@ class BookingSuccessScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white70)),
+          Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textInverse.withValues(alpha: 0.7))),
           const SizedBox(width: 12),
           Flexible(
             child: Text(
               value,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: isHighlighted ? AppColors.primary : Colors.white,
+                color: isHighlighted ? AppColors.primary : AppColors.textInverse,
                 fontWeight: isHighlighted ? FontWeight.w800 : FontWeight.w600,
               ),
               textAlign: TextAlign.end,

@@ -140,7 +140,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                       children: [
                         Text(
                           _booking!.bookingTicket ?? '-',
-                          style: AppTextStyles.mono.copyWith(color: AppColors.primary, fontSize: 15),
+                          style: AppTextStyles.monoLarge.copyWith(color: AppColors.primary),
                         ),
                         BorderlessStatusTag.success(_booking!.status.toUpperCase()),
                       ],
@@ -149,7 +149,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.textInverse,
                         borderRadius: AppRadius.squircleRadius,
                       ),
                       child: QrImageView(
@@ -157,7 +157,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                         size: 120,
                       ),
                     ),
-                    const Divider(height: 24, color: Colors.white24),
+                    Divider(height: 24, color: AppColors.textInverse.withValues(alpha: 0.24)),
                     _row('Pelanggan', _booking!.customerName),
                     _row('Kendaraan', '${_booking!.vehicleModel} (${_booking!.vehiclePlat})'),
                     _row('Jadwal', '${_booking!.bookingDate}, ${_booking!.hour} WIB'),
@@ -188,13 +188,13 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(k, style: AppTextStyles.bodySmall.copyWith(color: Colors.white70)),
+          Text(k, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textInverse.withValues(alpha: 0.7))),
           const SizedBox(width: 12),
           Flexible(
             child: Text(
               v,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: highlight ? AppColors.primary : Colors.white,
+                color: highlight ? AppColors.primary : AppColors.textInverse,
                 fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.end,

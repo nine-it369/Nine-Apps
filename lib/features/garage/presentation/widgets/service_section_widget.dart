@@ -105,7 +105,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                           ),
                           Text(
                             'Klaim harga promo dengan syarat ulasan Google & IG',
-                            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
+                            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                           ),
                         ],
                       ),
@@ -197,7 +197,6 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
             style: AppTextStyles.bodySmall.copyWith(
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
-              fontSize: 11,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -245,7 +244,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Text(pkg.name, style: AppTextStyles.h3.copyWith(fontSize: 15)),
+                              child: Text(pkg.name, style: AppTextStyles.titleMedium),
                             ),
                             const SizedBox(width: 6),
                             BorderlessStatusTag.info('PAKET'),
@@ -255,7 +254,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                           const SizedBox(height: 4),
                           Text(
                             pkg.description,
-                            style: AppTextStyles.bodyMedium.copyWith(fontSize: 12),
+                            style: AppTextStyles.bodyCompact,
                           ),
                         ],
                         if (pkg.benefits.isNotEmpty) ...[
@@ -389,7 +388,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
-                          child: Text(service.name, style: AppTextStyles.h3.copyWith(fontSize: 15)),
+                          child: Text(service.name, style: AppTextStyles.titleMedium),
                         ),
                         const SizedBox(width: 6),
                         BorderlessStatusTag.success('${service.warrantyMonths} Bln Garansi'),
@@ -398,7 +397,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                     const SizedBox(height: 4),
                     Text(
                       service.shortDesc,
-                      style: AppTextStyles.bodyMedium.copyWith(fontSize: 12),
+                      style: AppTextStyles.bodyCompact,
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -473,7 +472,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Text(variant.displayName, style: AppTextStyles.h3.copyWith(fontSize: 15)),
+                              child: Text(variant.displayName, style: AppTextStyles.titleMedium),
                             ),
                             const SizedBox(width: 6),
                             if (isOutOfStock)
@@ -484,7 +483,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                         ),
                         if (variant.subtitle != null && variant.subtitle!.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text(variant.subtitle!, style: AppTextStyles.bodyMedium.copyWith(fontSize: 12)),
+                          Text(variant.subtitle!, style: AppTextStyles.bodyCompact),
                         ],
                         const SizedBox(height: 8),
                         Row(

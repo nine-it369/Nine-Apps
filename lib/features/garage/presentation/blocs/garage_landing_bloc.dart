@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/booking_entity.dart';
-import '../../domain/entities/booking_history_page_entity.dart';
 import '../../domain/entities/garage_category_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/variant_entity.dart';
@@ -61,7 +60,7 @@ class GarageLandingBloc extends Bloc<GarageLandingEvent, GarageLandingState> {
     final bookingsFailure = bookingsRes.fold<Failure?>((f) => f, (_) => null);
     final bookings = bookingsRes.fold(
       (_) => const <BookingEntity>[],
-      (BookingHistoryPageEntity page) => page.items,
+      (page) => page.items,
     );
     final requiresLogin = bookingsFailure?.code == 401;
 

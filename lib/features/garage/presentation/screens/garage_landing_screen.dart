@@ -355,9 +355,8 @@ class _ActiveBookingsSection extends StatelessWidget {
     final latest = bookings.first;
     final ticket = latest.bookingTicket ?? '';
     final status = latest.bookingStatus;
-    final title = latest.workshopName?.isNotEmpty == true
-        ? latest.workshopName!
-        : 'Reservasi Nine Garage';
+    final workshop = latest.workshopName ?? '';
+    final title = workshop.isNotEmpty ? workshop : 'Reservasi Nine Garage';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

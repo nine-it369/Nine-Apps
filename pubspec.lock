@@ -416,9 +416,11 @@ packages:
   nine_ui_app:
     dependency: "direct main"
     description:
-      path: "D:/nine ui apps"
-      relative: false
-    source: path
+      path: "."
+      ref: b405b4fd9885c37592192abd2ba7edc9e1f74390
+      resolved-ref: b405b4fd9885c37592192abd2ba7edc9e1f74390
+      url: "https://github.com/nine-it369/Nine-Apps-ui.git"
+    source: git
     version: "1.0.0+1"
   objective_c:
     dependency: transitive

@@ -38,7 +38,7 @@ class GarageStatusHelper {
 
 /// Booking & E-SPK detail sheet. Shows the history item immediately and swaps
 /// in the full detail from `GET /customers/me/bookings/:ticket`.
-/// Requires a [BookingDetailBloc] above [context].
+/// Requires a [BookingDetailBloc] above the given `context`.
 class BookingDetailModal {
   BookingDetailModal._();
 

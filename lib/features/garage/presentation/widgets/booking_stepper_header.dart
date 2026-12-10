@@ -43,7 +43,7 @@ class BookingStepperHeader extends StatelessWidget {
           } else if (isPassed) {
             bgColor = AppColors.obsidian;
             borderColor = AppColors.obsidian;
-            fgColor = Colors.white;
+            fgColor = AppColors.textInverse;
           }
 
           return Expanded(
@@ -78,7 +78,7 @@ class BookingStepperHeader extends StatelessWidget {
                         ),
                         child: Center(
                           child: isPassed
-                              ? const Icon(Icons.check_rounded, size: 17, color: Colors.white)
+                              ? const Icon(Icons.check_rounded, size: 17, color: AppColors.textInverse)
                               : Icon(
                                   _steps[stepIdx]['icon'] as IconData,
                                   size: 16,
@@ -102,10 +102,9 @@ class BookingStepperHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppTextStyles.caption.copyWith(
                       fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
                       color: isCurrent ? AppColors.textPrimary : AppColors.textMuted,
-                      fontSize: 10,
                     ),
                   ),
                 ],

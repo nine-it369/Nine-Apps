@@ -45,8 +45,12 @@ dependencies:
   qr_flutter: ^4.1.0
   flutter_tabler_icons: ^1.43.0
 
+  # Pinned for reproducible builds (docs/review-fase-3.md F3-06). For local library
+  # development copy pubspec_overrides.yaml.example to pubspec_overrides.yaml (gitignored).
   nine_ui_app:
-    path: "D:/nine ui apps"
+    git:
+      url: https://github.com/nine-it369/Nine-Apps-ui.git
+      ref: b405b4fd9885c37592192abd2ba7edc9e1f74390
   flutter_secure_storage: ^11.2.0
 
 dev_dependencies:

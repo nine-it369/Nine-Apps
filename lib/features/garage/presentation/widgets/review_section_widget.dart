@@ -38,13 +38,10 @@ class ReviewSectionWidget extends StatefulWidget {
 
 class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
   final _voucherController = TextEditingController();
-  final _signatureController = NineSignatureController();
-  bool _signatureLocked = false;
 
   @override
   void dispose() {
     _voucherController.dispose();
-    _signatureController.dispose();
     super.dispose();
   }
 
@@ -449,7 +446,7 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                       children: state.availableVouchers.map((v) {
                         return ActionChip(
                           avatar: const Icon(Icons.confirmation_number_outlined, size: 16),
-                          label: Text(v.code, style: AppTextStyles.mono.copyWith(fontSize: 11)),
+                          label: Text(v.code, style: AppTextStyles.mono),
                           onPressed: state.isValidatingVoucher ? null : () => widget.onApplyVoucher(v),
                         );
                       }).toList(),
@@ -486,15 +483,8 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
 
           const SizedBox(height: 12),
 
-          // Card 7: Digital E-SPK Customer Signature Pad (NineSignaturePad)
-          _EspkSignatureCard(
-            controller: _signatureController,
-            customerName: state.customerName,
-            isLocked: _signatureLocked,
-            onToggleLock: () => setState(() => _signatureLocked = !_signatureLocked),
-          ),
-
-          const SizedBox(height: 12),
+          // E-SPK customer signature is hidden until the backend can persist it
+          // (docs/review-fase-3.md F3-04); git history keeps the NineSignaturePad card.
 
           // Total Price Card (Obsidian)
           BentoCard(
@@ -508,7 +498,7 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                     '- ${CurrencyFormatter.format(state.voucherDiscount)}',
                     highlightColor: AppColors.primary,
                   ),
-                const Divider(height: 16, color: Colors.white24),
+                Divider(height: 16, color: AppColors.textInverse.withValues(alpha: 0.24)),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -565,11 +555,11 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: Colors.white70)),
+          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textInverse.withValues(alpha: 0.7))),
           Text(
             value,
             style: AppTextStyles.bodyLarge.copyWith(
-              color: highlightColor ?? Colors.white,
+              color: highlightColor ?? AppColors.textInverse,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -579,84 +569,3 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
   }
 }
 
-class _EspkSignatureCard extends StatelessWidget {
-  final NineSignatureController controller;
-  final String customerName;
-  final bool isLocked;
-  final VoidCallback onToggleLock;
-
-  const _EspkSignatureCard({
-    required this.controller,
-    required this.customerName,
-    required this.isLocked,
-    required this.onToggleLock,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final hasSignature = controller.hasSignature;
-        return NineCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Tanda Tangan Persetujuan E-SPK',
-                      style: AppTextStyles.h3,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: NineStatusPill(
-                      label: isLocked
-                          ? 'Terkunci'
-                          : (hasSignature ? 'Siap' : 'Opsional'),
-                      tone: isLocked
-                          ? NineTone.success
-                          : (hasSignature ? NineTone.green : NineTone.neutral),
-                      surface: NineStatusSurface.soft,
-                      borderless: true,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              NineSignaturePad(
-                controller: controller,
-                height: 140,
-                readOnly: isLocked,
-                placeholder: customerName.trim().isNotEmpty
-                    ? 'Tanda tangan digital $customerName di sini'
-                    : 'Tanda tangan digital pelanggan di sini',
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Dengan menerbitkan E-SPK, Anda menyetujui syarat garansi instalasi resmi Nine Garage.',
-                      style: AppTextStyles.caption,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  NineButton.secondary(
-                    text: isLocked ? 'Buka Kunci' : 'Kunci TTD',
-                    size: NineSize.sm,
-                    disabled: !hasSignature,
-                    onPressed: onToggleLock,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}

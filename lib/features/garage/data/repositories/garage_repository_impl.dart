@@ -247,7 +247,7 @@ class GarageRepositoryImpl implements IGarageRepository {
 
   @override
   Future<Either<Failure, List<GarageCategoryEntity>>> getCategories() => _guard(
-        () => remoteDataSource.getCategories(),
+        remoteDataSource.getCategories,
         'Gagal memuat kategori produk bengkel.',
       );
 

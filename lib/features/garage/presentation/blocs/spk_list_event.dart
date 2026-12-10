@@ -13,7 +13,7 @@ class LoadSpkListEvent extends SpkListEvent {
   const LoadSpkListEvent();
 }
 
-/// Loads the next backend page (fixed page size) when [SpkListState.hasMore].
+/// Loads the next backend page (fixed page size) when `SpkListState.hasMore`.
 class LoadMoreSpkListEvent extends SpkListEvent {
   const LoadMoreSpkListEvent();
 }

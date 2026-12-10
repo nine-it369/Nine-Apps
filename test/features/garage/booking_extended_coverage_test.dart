@@ -8,6 +8,8 @@ import 'package:nine_apps/core/usecase/usecase.dart';
 import 'package:nine_apps/features/garage/data/datasources/garage_sse_datasource.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_availability_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/booking_history_page_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/garage_category_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/package_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/regency_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/service_entity.dart';
@@ -301,10 +303,18 @@ class _ConfigurableGarageRepository implements IGarageRepository {
   }
 
   @override
-  Future<Either<Failure, List<BookingEntity>>> getCustomerBookings() async {
+  Future<Either<Failure, BookingHistoryPageEntity>> getCustomerBookings({int page = 1}) async {
     if (failLookup) return Either.left(const ServerFailure('Gagal memuat SPK'));
-    return Either.right(const []);
+    return Either.right(const BookingHistoryPageEntity(items: [], page: 1, totalPage: 1));
   }
+
+  @override
+  Future<Either<Failure, BookingEntity>> getCustomerBookingDetail(String ticket) async =>
+      Either.left(const ServerFailure('Detail tidak tersedia'));
+
+  @override
+  Future<Either<Failure, List<GarageCategoryEntity>>> getCategories() async =>
+      Either.right(const []);
 }
 
 BookingBloc _createBloc(_ConfigurableGarageRepository repo, _ControllableSseDataSource sse) {

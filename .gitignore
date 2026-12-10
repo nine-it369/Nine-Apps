@@ -112,3 +112,6 @@ nul
 *.tar.gz
 *.7z
 *.rar
+
+# Local-only dependency overrides (see pubspec_overrides.yaml.example)
+pubspec_overrides.yaml

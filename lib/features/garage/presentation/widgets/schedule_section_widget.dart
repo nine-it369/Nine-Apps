@@ -92,7 +92,7 @@ class ScheduleSectionWidget extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(ws.name, style: AppTextStyles.h3.copyWith(fontSize: 14)),
+                                child: Text(ws.name, style: AppTextStyles.titleMedium),
                               ),
                               BorderlessStatusTag.info(ws.code),
                             ],
@@ -150,24 +150,23 @@ class ScheduleSectionWidget extends StatelessWidget {
                       children: [
                         Text(
                           _getDayName(date.weekday),
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: isSelected ? Colors.white70 : AppColors.textMuted,
-                            fontSize: 10,
+                          style: AppTextStyles.caption.copyWith(
+                            color: isSelected
+                                ? AppColors.textInverse.withValues(alpha: 0.7)
+                                : AppColors.textMuted,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${date.day}',
                           style: AppTextStyles.h3.copyWith(
-                            color: isSelected ? Colors.white : AppColors.textPrimary,
-                            fontSize: 16,
+                            color: isSelected ? AppColors.textInverse : AppColors.textPrimary,
                           ),
                         ),
                         Text(
                           _getMonthName(date.month),
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: AppTextStyles.caption.copyWith(
                             color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                            fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -339,16 +338,14 @@ class ScheduleSectionWidget extends StatelessWidget {
                         if (isAvailable)
                           Text(
                             'Sisa ${slot.remainingCapacity} pit',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              fontSize: 9,
+                            style: AppTextStyles.caption.copyWith(
                               color: isSelected ? AppColors.textPrimary : AppColors.primaryDark,
                             ),
                           )
                         else
                           Text(
                             slot.status == 'locked' ? 'Ditahan' : 'Penuh',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              fontSize: 9,
+                            style: AppTextStyles.caption.copyWith(
                               color: AppColors.danger,
                             ),
                           ),

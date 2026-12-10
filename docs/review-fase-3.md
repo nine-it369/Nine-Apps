@@ -20,7 +20,8 @@
 | Quality Gate "Nine Gate" | ✅ **OK** |
 | Kontrak backend | 🟡 Endpoint benar, tetapi modal detail memakai data list yang tidak lengkap (F3-02), dan paginasi tidak sesuai (F3-09) |
 | Kepatuhan Agents.md / style-guide | ❌ 6 temuan Major |
-| **Status** | 🟡 **Lolos gate otomatis, belum lolos review manual** |
+| Status awal | 🟡 Lolos gate otomatis, belum lolos review manual |
+| **Status setelah perbaikan** | ✅ **Lolos** (lihat Bagian 6) |
 
 ---
 
@@ -171,3 +172,52 @@ Severity: **Blocker** · **Major** (melanggar Agents.md / Clean Architecture / d
 | 5 | F3-12..F3-14 | Rapikan rencana, Sonar smell, tambah test untuk menaikkan coverage garage ≥ 80% |
 
 Target: `flutter analyze` 0 issue, test 100% lulus, coverage garage ≥ 80%, Nine Gate OK, 0 isu baru di kode baru.
+
+---
+
+## 6. Hasil Perbaikan (10 Des 2026, 17:35)
+
+Keputusan §4 yang dijalankan:
+1. tanda tangan E-SPK **disembunyikan**;
+2. **JetBrains Mono dibundel** sesuai style-guide;
+3. library di-commit oleh tim (`b405b4f`), lalu dependency **dipin ke commit git**;
+4. Flash Sale & teknisi standby **ditandai ditunda** di rencana.
+
+### 6.1 Status per temuan
+
+| Temuan | Status | Perubahan |
+|---|---|---|
+| F3-01 status | ✅ | `domain/entities/booking_status.dart`: `BookingStatus.fromRaw` untuk semua status backend (`pending`, `confirmed`, `checked_in`, `in_progress`, `completed`, `cancelled`, `no_show`) + aturan domain `isActive` / `isReschedulable`. `BookingEntity.bookingStatus`. `SpkListBloc`, `GarageLandingBloc`, dan `GarageStatusHelper` memakai `switch` exhaustif pada enum. `no_show` → "Tidak Hadir" (danger), tidak lagi dianggap aktif. Tab baru **Dibatalkan** |
+| F3-02 detail tidak lengkap | ✅ | `GET /customers/me/bookings/:ticket` → `GetCustomerBookingDetailUseCase` + `BookingDetailBloc` (disediakan router untuk `/garage` & `/garage/spk`). Modal langsung tampil dengan data list, lalu diganti detail lengkap (pelanggan, layanan & produk, subtotal, diskon). Error detail tampil ramah. Fallback fiktif `DRAFT-SPK`, `Nine Garage Resmi`, dan `Cabang Resmi Nine` dihapus |
+| F3-03 ubah jadwal | ✅ | Aksi hanya muncul bila `isReschedulable` (pending/confirmed) |
+| F3-04 tanda tangan | ✅ (disembunyikan) | Kartu `NineSignaturePad` dihapus dari `ReviewSectionWidget` sampai backend punya endpoint. Dicatat ditunda di rencana |
+| F3-05 font mono | ✅ | `assets/fonts/JetBrainsMono-{Regular,Medium,SemiBold,Bold}.ttf` (OFL 1.1, file asli dari JetBrains Mono) + `fonts:` di `pubspec.yaml`. `AppTextStyles.mono` (12/600) dan `monoLarge` (16/700) = JetBrains Mono + `tnum`. UI tetap Plus Jakarta Sans `packages/nine_ui_app/...` |
+| F3-06 library | ✅ | Library di-commit dan di-push tim (`b405b4f`). `pubspec.yaml` → `git: {url: Nine-Apps-ui.git, ref: b405b4f…}` (`pubspec.lock` `source: git`). Pengembangan lokal memakai `pubspec_overrides.yaml.example` (file override di-gitignore) |
+| F3-07 request berurutan | ✅ | 6 request landing dijalankan paralel lewat record `.wait` |
+| F3-08 kategori tebakan | ✅ | `GET /categories` → `GetGarageCategoriesUseCase`. Chip kategori dari backend dan filter memakai `VariantEntity.categoryId` (O(n)). Konstanta kata kunci dihapus |
+| F3-09 paginasi | ✅ | `BookingHistoryPageEntity` dari `{data, meta}` (`response.Paginated`). `SpkListBloc` + `LoadMoreSpkListEvent` dan tombol "Muat Riwayat Sebelumnya". Test memakai bentuk payload backend asli |
+| F3-10 kegagalan parsial | ✅ | 401 pada riwayat → kartu "Masuk untuk melihat booking & E-SPK Anda." (tanpa notifikasi error). Kegagalan lain → SnackBar "Sebagian informasi bengkel belum dapat dimuat." + aksi **Coba Lagi**. SPK list: error load-more → SnackBar |
+| F3-11 warna & font | ✅ | `lib/features/garage`: **0** `Colors.white/black`, **0** `fontSize:` literal. Token baru: `AppColors.scrim`, `AppTextStyles.bodyCompact`, `monoLarge`. Filter pill dijadikan satu widget `GarageFilterPill` (DRY) |
+| F3-12 lingkup | ✅ | `implementation_plan.md`: Flash Sale, teknisi standby (backend `availability` hanya mengirim `hour`, `status`, `remaining_capacity`), dan tanda tangan E-SPK ditandai `[ ] Ditunda` dengan alasan. Klaim tipografi diperbaiki |
+| F3-13 smell | ✅ | 0 isu di kode baru |
+| F3-14 coverage | ✅ | Modul garage **82,0%** (sebelumnya 79,7%). Test dialog baru |
+
+### 6.2 Bug tambahan yang ditemukan saat menambah test
+- `SlotConflictSheet` dan `PromoTermsDialog` **overflow di 360×640** (21 px dan 7 px, Agents §3.5). Keduanya sekarang bisa di-scroll (`SingleChildScrollView`; sheet `isScrollControlled`).
+- Commit library `b405b4f` **menghapus `NineTypography.fontPackage` dan `package:`** dari token font library. Aplikasi tidak lagi bergantung pada simbol itu (`AppTextStyles` memakai konstanta paket sendiri). **Catatan untuk library:** token `NineTypography` tanpa `package: 'nine_ui_app'` membuat komponen library di aplikasi tidak memakai Plus Jakarta Sans yang dibundel. Perlu diperbaiki di repo library.
+
+### 6.3 Verifikasi
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `flutter analyze` | ✅ No issues found |
+| `flutter test` | ✅ **158/158** lulus |
+| Coverage | ✅ keseluruhan **83,9%** · garage **82,0%** · new code **87,2%** |
+| SonarQube | ✅ 0 bug · 0 vulnerability · 0 hotspot · duplikasi 0,0% · rating A/A/A · **0 isu di kode baru** · total smell 440 |
+| Quality Gate "Nine Gate" | ✅ **OK** |
+
+### 6.4 Sisa
+- **Lisensi font:** `assets/fonts/JetBrainsMono-LICENSE.md` mencatat lisensi OFL 1.1. Teks lengkap `OFL.txt` dari repo upstream wajib ditambahkan sebelum build rilis.
+- **E2E ke backend + audit `nine_try_db`** (Agents §3.4/§3.6) untuk riwayat & detail booking belum dijalankan (perlu akun uji dengan booking).
+- `booking_stepper_screen.dart` (42,5%) dan `garage_sse_datasource.dart` (1,5%) masih rendah. Modul secara keseluruhan sudah ≥ 80%.
+- Endpoint tanda tangan E-SPK, flash sale bengkel, dan data teknisi per slot perlu diminta ke tim backend.
