@@ -32,12 +32,56 @@ class InputValidators {
     return null;
   }
 
-  static String? email(String? value) {
+  static String? email(String? value, {bool required = false}) {
     if (value == null || value.trim().isEmpty) {
-      return null; // Opsional jika no WhatsApp terisi
+      return required ? 'Alamat email wajib diisi' : null;
     }
     if (!_emailRegex.hasMatch(value.trim())) {
       return 'Format email tidak valid';
+    }
+    return null;
+  }
+
+  static String? phoneOrEmail(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Nomor handphone atau email wajib diisi';
+    }
+    final trimmed = value.trim();
+    if (trimmed.contains('@')) {
+      return email(trimmed, required: true);
+    }
+    return phone(trimmed);
+  }
+
+  static String? password(String? value, {int minLength = 8}) {
+    if (value == null || value.isEmpty) {
+      return 'Kata sandi wajib diisi';
+    }
+    if (value.length < minLength) {
+      return 'Kata sandi minimal $minLength karakter';
+    }
+    return null;
+  }
+
+  static int passwordStrengthScore(String password) {
+    if (password.isEmpty) return 0;
+    int score = 0;
+    if (password.length >= 6) score++;
+    if (password.length >= 8 && RegExp(r'[A-Z]').hasMatch(password)) score++;
+    if (RegExp(r'[0-9]').hasMatch(password)) score++;
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(password) || password.length >= 12) {
+      score++;
+    }
+    return score.clamp(1, 4);
+  }
+
+  static String? otpCode(String? value, {int length = 6}) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Kode OTP wajib diisi';
+    }
+    final digits = value.replaceAll(_phoneCleanRegex, '');
+    if (digits.length != length) {
+      return 'Masukkan $length digit kode OTP';
     }
     return null;
   }

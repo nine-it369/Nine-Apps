@@ -39,15 +39,15 @@ Saat bertindak sebagai AI Assistant atau Developer pada repositori ini, Anda ada
 
 Agen AI wajib mengacu pada 5 berkas spesifikasi pendamping yang telah dibakukan:
 
-1. 🎨 **[style-guide.md](file:///d:/Nine%20Apps/style-guide.md):**  
+1. 🎨 **[style-guide.md](./style-guide.md):**  
    Standar Apple HIG, Grid 8-Point Universal, radius konsentris squircle ($R_{\text{outer}} = R_{\text{inner}} + \text{Padding}$), palet warna resmi (`#8DC63F`, `#141518`, `#FAFAFB`), tipografi ganda (*Plus Jakarta Sans* untuk UI & *JetBrains Mono* untuk telemetri/SPK), tombol minimal 48px, dan lencana status borderless pastel.
-2. 🏛️ **[architecture.md](file:///d:/Nine%20Apps/architecture.md):**  
+2. 🏛️ **[architecture.md](./architecture.md):**  
    Model C4 lengkap (Context, Container, Component, Deployment), topologi multi-tier data cluster Docker & K8s, arsitektur feature-first klien Flutter, komunikasi jaringan Dio ber-interceptor (Auth, Idempotency UUIDv4, Error Normalizer), serta integrasi hardware IoT (BLE 5.2, WebRTC WHEP, MapLibre OSM).
-3. 🔄 **[business-flow.md](file:///d:/Nine%20Apps/business-flow.md):**  
+3. 🔄 **[business-flow.md](./business-flow.md):**  
    Alur bisnis utama dan diagram sekuensial interaksi aktor $\rightarrow$ BLoC $\rightarrow$ UseCase $\rightarrow$ API $\rightarrow$ Redis Lock $\rightarrow$ PostgreSQL $\rightarrow$ WhatsApp bot. Spesifikasi siklus hidup status tiket SPK (`DRAFT` $\rightarrow$ `SLOT_LOCKED` $\rightarrow$ `CONFIRMED` $\rightarrow$ `CHECKED_IN` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED`).
-4. 🗄️ **[database-schema.md](file:///d:/Nine%20Apps/database-schema.md):**  
+4. 🗄️ **[database-schema.md](./database-schema.md):**  
    Diagram ERD 106 tabel relasional basis data lokal `nine_try_db` (PostgreSQL 17.8), kamus data terperinci untuk tabel `bookings`, `workshops`, `services`, `schedule_locks`, `vehicles`, `customers`, `products`, indeks performa B-Tree, dan query audit SQL pasca-testing.
-5. 🧩 **[code-layering.md](file:///d:/Nine%20Apps/code-layering.md):**  
+5. 🧩 **[code-layering.md](./code-layering.md):**  
    Kontrak kode ketat antar lapisan (Controller/BLoC $\rightarrow$ UseCase $\rightarrow$ Domain Entity & Repository Interface $\rightarrow$ Repository Impl & DataSource $\rightarrow$ ApiClient). Aturan isolasi domain murni dan normalisasi error teknis menjadi pesan ramah non-teknis.
 
 ---
@@ -118,6 +118,7 @@ Agen AI wajib mengacu pada 5 berkas spesifikasi pendamping yang telah dibakukan:
 * **Optimalisasi Waktu & Memori:**
   - Kompleksitas waktu (*Time Complexity*) fungsi filtering katalog dan pencarian kendaraan dibatasi maksimal $O(n)$ atau $O(n \log n)$ pada dataset besar.
   - Memantau penggunaan memori RAM dan utilisasi CPU pada perangkat bergerak agar aplikasi stabil di 60 – 120 FPS tanpa lag atau kebocoran memori (*memory leak*).
+  - Pastikan kode menganut konsep DRY, KISS, SOLID dan Clean Architecture
 
 ### 3.11. Dokumentasi Testing & Pelacakan Masalah
 * **Pencatatan Audit Berkala:**
@@ -148,3 +149,4 @@ Verification Command:
 - flutter test
 - docker exec ... psql audit
 ```
+

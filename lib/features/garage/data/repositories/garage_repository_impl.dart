@@ -1,8 +1,6 @@
-import 'package:dio/dio.dart';
-import '../../../../core/errors/exceptions.dart';
+import '../../../../core/errors/failure_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../../../../core/utils/error_sanitizer.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/package_entity.dart';
@@ -20,33 +18,13 @@ class GarageRepositoryImpl implements IGarageRepository {
 
   GarageRepositoryImpl(this.remoteDataSource);
 
-  Failure _mapExceptionToFailure(Object error) {
-    if (error is DioException) {
-      final inner = error.error;
-      if (inner is NetworkException) {
-        return NetworkFailure(inner.message);
-      }
-      if (inner is ServerException) {
-        return ServerFailure(inner.message, inner.statusCode);
-      }
-      return ServerFailure(ErrorSanitizer.sanitize(error.message));
-    }
-    if (error is NetworkException) {
-      return NetworkFailure(error.message);
-    }
-    if (error is ServerException) {
-      return ServerFailure(error.message, error.statusCode);
-    }
-    return ServerFailure(ErrorSanitizer.sanitize(error));
-  }
-
   @override
   Future<Either<Failure, List<WorkshopEntity>>> getWorkshops() async {
     try {
       final result = await remoteDataSource.getWorkshops();
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -56,7 +34,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       final result = await remoteDataSource.getServices(vehicleType: vehicleType);
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -66,7 +44,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       final result = await remoteDataSource.getPackages();
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -92,7 +70,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       );
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -102,7 +80,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       final result = await remoteDataSource.searchRegencies(query);
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -120,7 +98,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       );
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -148,7 +126,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       );
       return Either.right(null);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -170,7 +148,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       );
       return Either.right(null);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -188,7 +166,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       );
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -216,7 +194,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       );
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -227,7 +205,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       final result = await remoteDataSource.submitBooking(model);
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -238,7 +216,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       final result = await remoteDataSource.updateBooking(ticket, model);
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 
@@ -248,7 +226,7 @@ class GarageRepositoryImpl implements IGarageRepository {
       final result = await remoteDataSource.getBookingByTicket(ticket);
       return Either.right(result);
     } catch (e) {
-      return Either.left(_mapExceptionToFailure(e));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 }

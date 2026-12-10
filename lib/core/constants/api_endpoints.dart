@@ -20,8 +20,24 @@ class ApiEndpoints {
   static const String customerBookings = '/customers/me/bookings';
   static const String workOrders = '/workorders';
 
+  // Mall Core Endpoints (Port 8081 /api/v1)
+  static const String mallCarousels = '/carousels';
+  static const String mallCategories = '/categories';
+  static const String mallWarehouses = '/warehouses';
+  static const String mallCart = '/cart';
+  static const String mallCheckout = '/checkout';
+  static const String mallOrders = '/orders';
+  static const String mallPaymentStatus = '/payments/status';
+
   // Customer & Auth
   static const String loginOtp = '/auth/login';
+  static const String requestOtp = '/auth/otp/request';
+  static const String verifyOtp = '/auth/otp/verify';
+  static const String loginGoogle = '/auth/google';
   static const String register = '/auth/register';
+  static const String forgotPassword = '/auth/forgot-password';
   static const String customerProfile = '/customers/me';
+  static const String customerAddresses = '/customers/me/addresses';
+  static const String customerVouchers = '/customers/me/vouchers';
+  static const String customerVehicles = '/customers/me/vehicles';
 }

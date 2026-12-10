@@ -1,104 +1,131 @@
+/// Converts raw technical error text into friendly, non-technical Indonesian
+/// messages (Agents.md §3.8). Rules are table-driven so new cases are added
+/// as data, not as more branches.
 class ErrorSanitizer {
   ErrorSanitizer._();
 
   static const String defaultFallback =
       'Terjadi kendala pada sistem. Silakan coba beberapa saat lagi.';
 
+  static const List<String> _technicalKeywords = [
+    'dioexception',
+    'socketexception',
+    'platformexception',
+    'failed host lookup',
+    'econnrefused',
+    'connection refused',
+    'err_connection',
+    'internal server error',
+    'bad gateway',
+    'service unavailable',
+    'gateway timeout',
+    'panic:',
+    'runtime error:',
+    'nil pointer',
+    'null check operator',
+    'bad state:',
+    'nosuchmethoderror',
+    'sql:',
+    'pq:',
+    'sqlstate',
+    'duplicate key value',
+    'violates unique constraint',
+    'violates foreign key',
+    'relation does not exist',
+    'column does not exist',
+    'status code 5',
+    'status code 4',
+    'stack trace',
+    'xmlhttprequest',
+    'object object',
+  ];
+
+  /// Matches Dart/platform type prefixes such as `Exception:`, `StateError:`,
+  /// `FormatException:` or `PlatformException(`.
+  static final RegExp _typedErrorPrefix =
+      RegExp(r'^\w*(exception|error)\s*[:(]', caseSensitive: false);
+
+  static final List<_Rule> _rules = [
+    _Rule(
+      (m) =>
+          m.contains('already have a booking with the same') ||
+          (m.contains('booking') && m.contains('at this time')),
+      'Anda sudah memiliki jadwal reservasi aktif untuk layanan yang sama pada jam ini. Silakan pilih waktu lain.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const [
+        'already booked',
+        'is locked',
+        'held by another user',
+        'capacity is full',
+      ]),
+      'Slot jam kedatangan ini baru saja dipesan atau sedang penuh. Silakan pilih jam atau tanggal lain.',
+    ),
+    _Rule(
+      (m) => m.contains('no available technicians'),
+      'Kapasitas mekanik pada jam tersebut sedang penuh. Silakan pilih waktu kedatangan lain.',
+    ),
+    _Rule(
+      (m) => m.contains('cannot book for a past date'),
+      'Tanggal kedatangan tidak boleh di masa lalu. Silakan pilih tanggal hari ini atau mendatang.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const [
+        'connection',
+        'network',
+        'econnrefused',
+        'socket',
+        'xmlhttprequest',
+      ]),
+      'Tidak dapat terhubung ke sistem. Pastikan koneksi internet Anda aktif, lalu coba lagi.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const ['timeout', 'timed out', '504']),
+      'Sistem membutuhkan waktu terlalu lama untuk merespons. Silakan coba lagi.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const ['unauthorized', '401']),
+      'Sesi akun Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.',
+    ),
+    _Rule(
+      (m) => _containsAny(m, const ['not found', 'tidak ditemukan']),
+      'Data yang Anda cari tidak ditemukan atau telah diperbarui.',
+    ),
+    _Rule(
+      (m) => m.startsWith('cannot allocate schedule'),
+      'Jadwal bengkel belum tersedia untuk durasi pengerjaan tersebut. Silakan pilih jam lebih awal.',
+    ),
+  ];
+
   static bool isTechnicalError(String? msg) {
     if (msg == null || msg.trim().isEmpty) return true;
     final lower = msg.toLowerCase().trim();
 
-    if (lower.startsWith('{') || lower.startsWith('[') || lower.contains('object object')) {
-      return true;
-    }
-
-    const technicalKeywords = [
-      'dioexception',
-      'socketexception',
-      'failed host lookup',
-      'econnrefused',
-      'connection refused',
-      'err_connection',
-      'internal server error',
-      'bad gateway',
-      'service unavailable',
-      'gateway timeout',
-      'panic:',
-      'runtime error:',
-      'nil pointer',
-      'sql:',
-      'pq:',
-      'sqlstate',
-      'duplicate key value',
-      'violates unique constraint',
-      'violates foreign key',
-      'relation does not exist',
-      'column does not exist',
-      'status code 5',
-      'status code 4',
-      'stack trace',
-      'xmlhttprequest',
-    ];
-
-    return technicalKeywords.any(lower.contains);
+    return lower.startsWith('{') ||
+        lower.startsWith('[') ||
+        _typedErrorPrefix.hasMatch(lower) ||
+        _containsAny(lower, _technicalKeywords);
   }
 
   static String sanitize(dynamic error, {String fallback = defaultFallback}) {
-    if (error == null) return fallback;
-    final raw = error.toString().trim();
+    final raw = error?.toString().trim() ?? '';
     if (raw.isEmpty) return fallback;
 
     final lower = raw.toLowerCase();
-
-    if (lower.contains('already have a booking with the same') ||
-        (lower.contains('booking') && lower.contains('at this time'))) {
-      return 'Anda sudah memiliki jadwal reservasi aktif untuk layanan yang sama pada jam ini. Silakan pilih waktu lain.';
+    for (final rule in _rules) {
+      if (rule.matches(lower)) return rule.message;
     }
 
-    if (lower.contains('already booked') ||
-        lower.contains('is locked') ||
-        lower.contains('held by another user') ||
-        lower.contains('capacity is full')) {
-      return 'Slot jam kedatangan ini baru saja dipesan atau sedang penuh. Silakan pilih jam atau tanggal lain.';
-    }
-
-    if (lower.contains('no available technicians')) {
-      return 'Kapasitas mekanik pada jam tersebut sedang penuh. Silakan pilih waktu kedatangan lain.';
-    }
-
-    if (lower.contains('cannot book for a past date')) {
-      return 'Tanggal kedatangan tidak boleh di masa lalu. Silakan pilih tanggal hari ini atau mendatang.';
-    }
-
-    if (lower.contains('connection') ||
-        lower.contains('network') ||
-        lower.contains('econnrefused') ||
-        lower.contains('socket') ||
-        lower.contains('xmlhttprequest')) {
-      return 'Tidak dapat terhubung ke sistem. Pastikan koneksi internet Anda aktif, lalu coba lagi.';
-    }
-
-    if (lower.contains('timeout') || lower.contains('timed out') || lower.contains('504')) {
-      return 'Sistem membutuhkan waktu terlalu lama untuk merespons. Silakan coba lagi.';
-    }
-
-    if (lower.contains('unauthorized') || lower.contains('401')) {
-      return 'Sesi akun Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.';
-    }
-
-    if (lower.contains('not found') || lower.contains('tidak ditemukan')) {
-      return 'Data yang Anda cari tidak ditemukan atau telah diperbarui.';
-    }
-
-    if (isTechnicalError(raw)) {
-      return fallback;
-    }
-
-    // Humanize remaining English backend validation hints if any
-    if (lower.startsWith('cannot allocate schedule')) {
-      return 'Jadwal bengkel belum tersedia untuk durasi pengerjaan tersebut. Silakan pilih jam lebih awal.';
-    }
-
-    return raw;
+    return isTechnicalError(raw) ? fallback : raw;
   }
+
+  static bool _containsAny(String text, List<String> patterns) =>
+      patterns.any(text.contains);
+}
+
+class _Rule {
+  final bool Function(String lowerMessage) matches;
+  final String message;
+
+  const _Rule(this.matches, this.message);
 }

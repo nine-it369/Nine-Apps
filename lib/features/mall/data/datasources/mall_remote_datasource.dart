@@ -21,7 +21,7 @@ class MallRemoteDataSourceImpl implements IMallRemoteDataSource {
 
   @override
   Future<List<MallCarouselModel>> getCarousels() async {
-    final response = await apiClient.get('/carousels');
+    final response = await apiClient.get(ApiEndpoints.mallCarousels);
     if (response.statusCode == 200 && response.data != null) {
       final raw = response.data['data'] as List<dynamic>? ?? [];
       return raw.map((e) => MallCarouselModel.fromJson(e as Map<String, dynamic>)).toList();
@@ -31,7 +31,7 @@ class MallRemoteDataSourceImpl implements IMallRemoteDataSource {
 
   @override
   Future<List<MallCategoryModel>> getCategories() async {
-    final response = await apiClient.get('/categories');
+    final response = await apiClient.get(ApiEndpoints.mallCategories);
     if (response.statusCode == 200 && response.data != null) {
       final raw = response.data['data'] as List<dynamic>? ?? [];
       return raw.map((e) => MallCategoryModel.fromJson(e as Map<String, dynamic>)).toList();

@@ -107,103 +107,116 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         // Clickable Device Pill -> Opens Device Manager Sheet (BLE Scanner / Switcher)
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            showDeviceManagerSheet(context, bloc);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF141519).withAlpha(220),
-                              borderRadius: BorderRadius.circular(14.0),
-                              border: Border.all(color: Colors.white.withAlpha(35)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7.0,
-                                  height: 7.0,
-                                  decoration: BoxDecoration(
-                                    color: device.isConnected ? AppColors.primary : AppColors.warning,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6.0),
-                                Text(
-                                  device.id,
-                                  style: AppTextStyles.mono.copyWith(
-                                    fontSize: 11.0,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 5.0),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 1.5),
-                                  decoration: BoxDecoration(
-                                    color: device.isNineSpecific
-                                        ? AppColors.primary.withAlpha(45)
-                                        : const Color(0xFF00AEEF).withAlpha(40),
-                                    borderRadius: BorderRadius.circular(5.0),
-                                    border: Border.all(
-                                      color: device.isNineSpecific
-                                          ? AppColors.primary
-                                          : const Color(0xFF00AEEF),
-                                      width: 0.8,
+                        Flexible(
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              showDeviceManagerSheet(context, bloc);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
+                              decoration: BoxDecoration(
+                                color: AppColors.obsidianSurface.withAlpha(220),
+                                borderRadius: BorderRadius.circular(14.0),
+                                border: Border.all(color: Colors.white.withAlpha(35)),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 7.0,
+                                      height: 7.0,
+                                      decoration: BoxDecoration(
+                                        color: device.isConnected ? AppColors.primary : AppColors.warning,
+                                        shape: BoxShape.circle,
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    device.isNineSpecific ? 'Khusus Nine' : 'Universal',
-                                    style: TextStyle(
-                                      fontSize: 9.0,
-                                      fontWeight: FontWeight.bold,
-                                      color: device.isNineSpecific
-                                          ? AppColors.primary
-                                          : const Color(0xFF38BDF8),
+                                    const SizedBox(width: 6.0),
+                                    Text(
+                                      device.id,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.mono.copyWith(
+                                        fontSize: 11.0,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 5.0),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: device.isNineSpecific
+                                            ? AppColors.primary.withAlpha(45)
+                                            : AppColors.info.withAlpha(45),
+                                        borderRadius: BorderRadius.circular(5.0),
+                                        border: Border.all(
+                                          color: device.isNineSpecific
+                                              ? AppColors.primary
+                                              : AppColors.info,
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        device.isNineSpecific ? 'Khusus Nine' : 'Universal',
+                                        style: TextStyle(
+                                          fontSize: 9.0,
+                                          fontWeight: FontWeight.bold,
+                                          color: device.isNineSpecific
+                                              ? AppColors.primary
+                                              : AppColors.infoBg,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4.0),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 16.0,
+                                      color: Colors.white70,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 4.0),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 16.0,
-                                  color: Colors.white70,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-
+                        const SizedBox(width: 8.0),
                         // "Buka Studio" Button -> Opens Full Smart Lamp Studio (SCR-21)
-                        GestureDetector(
-                          onTap: () => context.push(RouteNames.smartLampStudio),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(20),
-                              borderRadius: BorderRadius.circular(14.0),
-                              border: Border.all(color: Colors.white.withAlpha(30)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Buka Studio',
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
+                        Flexible(
+                          flex: 0,
+                          child: GestureDetector(
+                            onTap: () => context.push(RouteNames.smartLampStudio),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withAlpha(20),
+                                borderRadius: BorderRadius.circular(14.0),
+                                border: Border.all(color: Colors.white.withAlpha(30)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Buka Studio',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4.0),
+                                  const Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    size: 10.0,
                                     color: Colors.white70,
                                   ),
-                                ),
-                                const SizedBox(width: 4.0),
-                                const Icon(
-                                  Icons.arrow_forward_ios_rounded,
-                                  size: 10.0,
-                                  color: Colors.white70,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -247,6 +260,8 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                 alignment: Alignment.center,
                                 child: Text(
                                   '⚡ Khusus Nine (Matrix)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
@@ -280,6 +295,8 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                 alignment: Alignment.center,
                                 child: Text(
                                   '🌐 Lampu Universal',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
@@ -296,10 +313,12 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                     const SizedBox(height: 14.0),
 
                     // Center Stage: Swatches (Left) + HSV Color Wheel (Center) + Dimmer (Right)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
                         // Left: Tactile Quick Swatch Rail
                         NineColorSwatchRail(
                           colors: const [
@@ -360,24 +379,28 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                         ),
                       ],
                     ),
+                    ),
 
                     const SizedBox(height: 12.0),
 
                     // Interactive Status Pill
                     Center(
-                      child: NineHudStatusPill(
-                        hexCode: hexCode,
-                        color: activeColor,
-                        modeName: lamp.activeMode == SmartLampMode.runningText
-                            ? lamp.runningText
-                            : lamp.activeMode.label,
-                        onTap: () {
-                          if (lamp.activeMode == SmartLampMode.runningText) {
-                            showRunningTextEditorSheet(context, bloc);
-                          } else {
-                            showColorPickerSheet(context, bloc);
-                          }
-                        },
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: NineHudStatusPill(
+                          hexCode: hexCode,
+                          color: activeColor,
+                          modeName: lamp.activeMode == SmartLampMode.runningText
+                              ? lamp.runningText
+                              : lamp.activeMode.label,
+                          onTap: () {
+                            if (lamp.activeMode == SmartLampMode.runningText) {
+                              showRunningTextEditorSheet(context, bloc);
+                            } else {
+                              showColorPickerSheet(context, bloc);
+                            }
+                          },
+                        ),
                       ),
                     ),
 
@@ -425,52 +448,60 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                           ),
                         ),
 
+                        const SizedBox(width: 10.0),
+
                         // Mode Selector Button
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            if (device.isUniversal) {
-                              showColorPickerSheet(context, bloc);
-                            } else {
-                              showStoplampModeSheet(context, bloc);
-                            }
-                          },
-                          child: Container(
-                            height: 44.0,
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                            decoration: BoxDecoration(
-                              color: device.isUniversal ? const Color(0xFF00AEEF) : AppColors.primary,
-                              borderRadius: BorderRadius.circular(14.0),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: device.isUniversal
-                                      ? const Color(0x4D00AEEF)
-                                      : const Color(0x4D8DC63F),
-                                  blurRadius: 16.0,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  device.isUniversal ? Icons.palette_rounded : Icons.tune_rounded,
-                                  size: 18.0,
-                                  color: AppColors.obsidian,
-                                ),
-                                const SizedBox(width: 8.0),
-                                Text(
-                                  device.isUniversal
-                                      ? 'Mode: Universal RGB'
-                                      : 'Mode: ${lamp.activeMode.label}',
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    fontSize: 12.0,
-                                    fontWeight: FontWeight.bold,
+                        Flexible(
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              if (device.isUniversal) {
+                                showColorPickerSheet(context, bloc);
+                              } else {
+                                showStoplampModeSheet(context, bloc);
+                              }
+                            },
+                            child: Container(
+                              height: 44.0,
+                              padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                              decoration: BoxDecoration(
+                                color: device.isUniversal ? AppColors.info : AppColors.primary,
+                                borderRadius: BorderRadius.circular(14.0),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: device.isUniversal
+                                        ? AppColors.info.withAlpha(77)
+                                        : AppColors.primary.withAlpha(77),
+                                    blurRadius: 16.0,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    device.isUniversal ? Icons.palette_rounded : Icons.tune_rounded,
+                                    size: 18.0,
                                     color: AppColors.obsidian,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8.0),
+                                  Flexible(
+                                    child: Text(
+                                      device.isUniversal
+                                          ? 'Mode: Universal RGB'
+                                          : 'Mode: ${lamp.activeMode.label}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.bodyMedium.copyWith(
+                                        fontSize: 12.0,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.obsidian,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

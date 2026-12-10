@@ -13,6 +13,26 @@ abstract class IAuthRemoteDataSource {
     required String name,
     required String phone,
     required String password,
+    String? email,
+  });
+
+  Future<String> requestWhatsAppOtp({
+    required String phone,
+  });
+
+  Future<Map<String, dynamic>> verifyWhatsAppOtp({
+    required String phone,
+    required String otpCode,
+  });
+
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String email,
+    required String displayName,
+  });
+
+  Future<String> requestPasswordReset({
+    required String identifier,
+    required String channel,
   });
 
   Future<UserModel> getCurrentUser();
@@ -48,14 +68,20 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
     required String name,
     required String phone,
     required String password,
+    String? email,
   }) async {
+    final payload = <String, dynamic>{
+      'customer_name': name,
+      'customer_phone': phone,
+      'password': password,
+    };
+    if (email != null && email.trim().isNotEmpty) {
+      payload['customer_email'] = email.trim();
+    }
+
     final response = await apiClient.post(
       ApiEndpoints.register,
-      data: {
-        'customer_name': name,
-        'customer_phone': phone,
-        'password': password,
-      },
+      data: payload,
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
@@ -63,6 +89,76 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
       return data;
     }
     throw const ServerException(message: 'Gagal melakukan pendaftaran akun.');
+  }
+
+  @override
+  Future<String> requestWhatsAppOtp({
+    required String phone,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.requestOtp,
+      data: {'customer_phone': phone},
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final msg = response.data?['message'] as String?;
+      return msg ?? 'Kode OTP WhatsApp telah dikirim.';
+    }
+    throw const ServerException(message: 'Gagal mengirim kode OTP WhatsApp.');
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyWhatsAppOtp({
+    required String phone,
+    required String otpCode,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.verifyOtp,
+      data: {
+        'customer_phone': phone,
+        'otp_code': otpCode,
+      },
+    );
+    if (response.statusCode == 200 && response.data != null) {
+      return response.data['data'] as Map<String, dynamic>? ?? {};
+    }
+    throw const ServerException(message: 'Kode OTP tidak valid atau telah kedaluwarsa.');
+  }
+
+  @override
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String email,
+    required String displayName,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.loginGoogle,
+      data: {
+        'email': email,
+        'name': displayName,
+      },
+    );
+    if (response.statusCode == 200 && response.data != null) {
+      return response.data['data'] as Map<String, dynamic>? ?? {};
+    }
+    throw const ServerException(message: 'Gagal masuk dengan akun Google.');
+  }
+
+  @override
+  Future<String> requestPasswordReset({
+    required String identifier,
+    required String channel,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.forgotPassword,
+      data: {
+        'identifier': identifier,
+        'channel': channel,
+      },
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final msg = response.data?['message'] as String?;
+      return msg ?? 'Tautan reset password telah dikirim.';
+    }
+    throw const ServerException(message: 'Gagal mengirim instruksi reset password.');
   }
 
   @override

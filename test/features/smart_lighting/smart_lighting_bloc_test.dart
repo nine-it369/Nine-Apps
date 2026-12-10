@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nine_apps/core/di/injection.dart';
-import 'package:nine_apps/features/garage/presentation/screens/accessories_screen.dart';
+import 'package:nine_apps/features/accessories/data/datasources/accessories_data_source.dart';
+import 'package:nine_apps/features/accessories/data/repositories/accessories_repository_impl.dart';
+import 'package:nine_apps/features/accessories/domain/usecases/get_accessory_hub_summary_usecase.dart';
+import 'package:nine_apps/features/accessories/presentation/blocs/accessories_bloc.dart';
+import 'package:nine_apps/features/accessories/presentation/blocs/accessories_event.dart';
+import 'package:nine_apps/features/accessories/presentation/screens/accessories_screen.dart';
 import 'package:nine_apps/features/smart_lighting/data/datasources/led_ble_datasource.dart';
 import 'package:nine_apps/features/smart_lighting/data/repositories/smart_lighting_repository_impl.dart';
 import 'package:nine_apps/features/smart_lighting/domain/entities/led_device_entity.dart';
@@ -172,7 +176,7 @@ void main() {
       await tester.tap(find.text('Warna Solid').first);
       await tester.pumpAndSettle();
       expect(find.text('Color Wheel Picker'), findsOneWidget);
-      await tester.tap(find.text('Devil'));
+      await tester.tap(find.text('Merah'));
       await tester.pump();
       await tester.ensureVisible(find.text('Terapkan Warna ke Smart LED'));
       await tester.tap(find.text('Terapkan Warna ke Smart LED'));
@@ -289,13 +293,24 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      if (!sl.isRegistered<SmartLightingBloc>()) {
-        sl.registerFactory<SmartLightingBloc>(() => _createTestBloc());
-      }
+      final lightingBloc = _createTestBloc();
+      final accessoriesBloc = AccessoriesBloc(
+        getAccessoryHubSummaryUseCase: GetAccessoryHubSummaryUseCase(
+          AccessoriesRepositoryImpl(AccessoriesDemoDataSource()),
+        ),
+      )..add(const LoadAccessoriesHubEvent());
+      addTearDown(lightingBloc.close);
+      addTearDown(accessoriesBloc.close);
 
       await tester.pumpWidget(
-        const MaterialApp(
-          home: AccessoriesScreen(),
+        MaterialApp(
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: lightingBloc),
+              BlocProvider.value(value: accessoriesBloc),
+            ],
+            child: const AccessoriesScreen(),
+          ),
         ),
       );
       await tester.pump(const Duration(milliseconds: 250));

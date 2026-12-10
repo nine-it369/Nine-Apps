@@ -1,8 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
+import '../../features/accessories/presentation/blocs/accessories_event.dart';
+import '../../features/accessories/presentation/screens/accessories_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/garage/domain/entities/booking_entity.dart';
-import '../../features/garage/presentation/screens/accessories_screen.dart';
 import '../../features/garage/presentation/screens/booking_stepper_screen.dart';
 import '../../features/garage/presentation/screens/booking_success_screen.dart';
 import '../../features/garage/presentation/screens/garage_landing_screen.dart';
@@ -56,7 +60,10 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.accessories,
                 name: 'accessories',
-                builder: (context, state) => const AccessoriesScreen(),
+                builder: (context, state) => BlocProvider<AccessoriesBloc>(
+                  create: (_) => sl<AccessoriesBloc>()..add(const LoadAccessoriesHubEvent()),
+                  child: const AccessoriesScreen(),
+                ),
               ),
             ],
           ),
@@ -175,6 +182,16 @@ class AppRouter {
         path: RouteNames.login,
         name: 'login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.register,
+        name: 'register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.forgotPassword,
+        name: 'forgotPassword',
+        builder: (context, state) => const ForgotPasswordScreen(),
       ),
     ],
   );

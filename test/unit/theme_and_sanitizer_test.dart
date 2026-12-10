@@ -1,0 +1,149 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:nine_apps/core/errors/exceptions.dart';
+import 'package:nine_apps/core/theme/app_colors.dart';
+import 'package:nine_apps/core/theme/app_theme.dart';
+import 'package:nine_apps/core/utils/error_sanitizer.dart';
+import 'package:nine_apps/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:nine_apps/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:nine_apps/features/auth/data/models/user_model.dart';
+import 'package:nine_apps/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:nine_apps/features/mall/data/datasources/mall_remote_datasource.dart';
+import 'package:nine_apps/features/mall/data/models/mall_models.dart';
+import 'package:nine_apps/features/mall/data/repositories/mall_repository_impl.dart';
+import 'package:nine_ui_app/nine_ui.dart';
+
+class _FailingAuthRemoteDataSource implements IAuthRemoteDataSource {
+  @override
+  Future<UserModel> getCurrentUser() =>
+      throw const ServerException(message: 'SQLSTATE[23505] unique violation', statusCode: 500);
+
+  @override
+  Future<Map<String, dynamic>> login({required String phone, required String password}) =>
+      throw const NetworkException('SocketException: Connection refused');
+
+  @override
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String phone,
+    required String password,
+    String? email,
+  }) =>
+      throw const ServerException(message: 'DioException [bad response]: status code 500', statusCode: 500);
+
+  @override
+  Future<String> requestWhatsAppOtp({required String phone}) =>
+      throw const NetworkException('SocketException: Connection refused');
+
+  @override
+  Future<Map<String, dynamic>> verifyWhatsAppOtp({required String phone, required String otpCode}) =>
+      throw const ServerException(message: 'SQLSTATE[42P01] undefined table', statusCode: 400);
+
+  @override
+  Future<Map<String, dynamic>> loginWithGoogle({required String email, required String displayName}) =>
+      throw const ServerException(message: 'DioException: bad gateway', statusCode: 401);
+
+  @override
+  Future<String> requestPasswordReset({required String identifier, required String channel}) =>
+      throw const ServerException(message: 'panic: nil pointer dereference', statusCode: 400);
+}
+
+class _MemoryAuthLocalDataSource implements IAuthLocalDataSource {
+  String? _token;
+  UserModel? _user;
+  bool _remember = true;
+
+  @override
+  Future<void> clearSession() async {
+    _token = null;
+    _user = null;
+  }
+
+  @override
+  UserModel? getCachedUser() => _user;
+
+  @override
+  bool getRememberDevice() => _remember;
+
+  @override
+  String? getToken() => _token;
+
+  @override
+  Future<void> saveCachedUser(UserModel user) async => _user = user;
+
+  @override
+  Future<void> saveToken(String token) async => _token = token;
+
+  @override
+  Future<void> setRememberDevice(bool remember) async => _remember = remember;
+}
+
+class _FailingMallRemoteDataSource implements IMallRemoteDataSource {
+  @override
+  Future<List<MallCarouselModel>> getCarousels() => throw Exception('DioException');
+
+  @override
+  Future<List<MallCategoryModel>> getCategories() => throw Exception('DioException');
+
+  @override
+  Future<List<MallProductModel>> getVariants({
+    int? categoryId,
+    String? search,
+    int limit = 20,
+    int page = 1,
+  }) =>
+      throw const ServerException(message: 'pq: relation "variants" does not exist', statusCode: 500);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  group('Fase 0 Foundation — AppTheme & NineThemeData Unification', () {
+    test('AppTheme.lightTheme registers NineThemeData with Agents.md HIG tokens', () {
+      final theme = AppTheme.lightTheme;
+      final ext = theme.extension<NineThemeData>();
+
+      expect(ext, isNotNull);
+      expect(theme.scaffoldBackgroundColor, AppColors.canvas);
+      expect(ext!.canvas, AppColors.canvas);
+      expect(ext.obsidian, AppColors.obsidian);
+      expect(ext.obsidianSurface, AppColors.obsidianSurface);
+      expect(ext.primary, AppColors.primary);
+      expect(ext.prefersBorderlessTags, isTrue);
+    });
+  });
+
+  group('Fase 0 Foundation — ErrorSanitizer Repository Guardrails', () {
+    test('AuthRepositoryImpl never leaks raw SocketException or DioException messages', () async {
+      final repo = AuthRepositoryImpl(
+        remoteDataSource: _FailingAuthRemoteDataSource(),
+        localDataSource: _MemoryAuthLocalDataSource(),
+      );
+
+      final loginRes = await repo.login(phone: '08123456789', password: 'secret');
+      expect(loginRes.isLeft, isTrue);
+      final loginMsg = loginRes.fold((f) => f.message, (_) => '');
+      expect(ErrorSanitizer.isTechnicalError(loginMsg), isFalse);
+
+      final regRes = await repo.register(
+        name: 'Aditya',
+        phone: '08123456789',
+        password: 'secret',
+      );
+      expect(regRes.isLeft, isTrue);
+      final regMsg = regRes.fold((f) => f.message, (_) => '');
+      expect(ErrorSanitizer.isTechnicalError(regMsg), isFalse);
+    });
+
+    test('MallRepositoryImpl sanitizes SQL/PQ exceptions on getVariants', () async {
+      final repo = MallRepositoryImpl(_FailingMallRemoteDataSource());
+      final res = await repo.getVariants();
+
+      expect(res.isLeft, isTrue);
+      final msg = res.fold((f) => f.message, (_) => '');
+      expect(msg.toLowerCase().contains('pq:'), isFalse);
+      expect(ErrorSanitizer.isTechnicalError(msg), isFalse);
+    });
+  });
+}

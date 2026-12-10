@@ -1,4 +1,4 @@
-import '../../../../core/errors/exceptions.dart';
+import '../../../../core/errors/failure_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/mall_entities.dart';
@@ -15,7 +15,7 @@ class MallRepositoryImpl implements IMallRepository {
     try {
       final result = await remoteDataSource.getCarousels();
       return Either.right(result);
-    } catch (e) {
+    } catch (_) {
       // Fallback with official Directus asset banner
       return Either.right([
         const MallCarouselEntity(
@@ -31,7 +31,7 @@ class MallRepositoryImpl implements IMallRepository {
     try {
       final result = await remoteDataSource.getCategories();
       return Either.right(result);
-    } catch (e) {
+    } catch (_) {
       return Either.right([
         const MallCategoryEntity(id: 1, name: 'Headlight', slug: 'headlight'),
         const MallCategoryEntity(id: 2, name: 'Shooting Light', slug: 'shooting_light'),
@@ -57,10 +57,7 @@ class MallRepositoryImpl implements IMallRepository {
       );
       return Either.right(result);
     } catch (e) {
-      if (e is ServerException) {
-        return Either.left(ServerFailure(e.message, e.statusCode));
-      }
-      return Either.left(ServerFailure(e.toString()));
+      return Either.left(mapExceptionToFailure(e));
     }
   }
 }

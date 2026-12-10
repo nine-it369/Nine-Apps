@@ -34,6 +34,7 @@ import '../../features/auth/domain/repositories/i_auth_repository.dart';
 import '../../features/auth/domain/usecases/auth_usecases.dart';
 import '../../features/auth/presentation/blocs/auth_bloc.dart';
 import '../../features/auth/presentation/blocs/auth_event.dart';
+import '../../features/profile/data/datasources/profile_demo_datasource.dart';
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
 import '../../features/profile/domain/repositories/i_profile_repository.dart';
@@ -45,6 +46,11 @@ import '../../features/mall/data/repositories/mall_repository_impl.dart';
 import '../../features/mall/domain/repositories/i_mall_repository.dart';
 import '../../features/mall/domain/usecases/mall_usecases.dart';
 import '../../features/mall/presentation/blocs/mall_bloc.dart';
+import '../../features/accessories/data/datasources/accessories_data_source.dart';
+import '../../features/accessories/data/repositories/accessories_repository_impl.dart';
+import '../../features/accessories/domain/repositories/i_accessories_repository.dart';
+import '../../features/accessories/domain/usecases/get_accessory_hub_summary_usecase.dart';
+import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_event.dart';
 
 final sl = GetIt.instance;
@@ -85,6 +91,9 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<IMallRemoteDataSource>(
     () => MallRemoteDataSourceImpl(sl<ApiClient>(instanceName: 'mallApiClient')),
   );
+  sl.registerLazySingleton<IAccessoriesDataSource>(
+    () => AccessoriesDemoDataSource(),
+  );
 
   // 3. Repositories
   sl.registerLazySingleton<IGarageRepository>(
@@ -100,10 +109,17 @@ Future<void> configureDependencies() async {
     ),
   );
   sl.registerLazySingleton<IProfileRepository>(
-    () => ProfileRepositoryImpl(sl<IProfileRemoteDataSource>()),
+    () => ProfileRepositoryImpl(
+      sl<IProfileRemoteDataSource>(),
+      // Demo fallback only for local development (Agents.md: no silent fakes in staging/prod).
+      demoDataSource: EnvConfig.current.isDev ? const ProfileDemoDataSource() : null,
+    ),
   );
   sl.registerLazySingleton<IMallRepository>(
     () => MallRepositoryImpl(sl<IMallRemoteDataSource>()),
+  );
+  sl.registerLazySingleton<IAccessoriesRepository>(
+    () => AccessoriesRepositoryImpl(sl<IAccessoriesDataSource>()),
   );
 
   // 4. Use Cases - Garage
@@ -177,6 +193,18 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<RegisterUseCase>(
     () => RegisterUseCase(sl<IAuthRepository>()),
   );
+  sl.registerLazySingleton<RequestWhatsAppOtpUseCase>(
+    () => RequestWhatsAppOtpUseCase(sl<IAuthRepository>()),
+  );
+  sl.registerLazySingleton<VerifyWhatsAppOtpUseCase>(
+    () => VerifyWhatsAppOtpUseCase(sl<IAuthRepository>()),
+  );
+  sl.registerLazySingleton<LoginWithGoogleUseCase>(
+    () => LoginWithGoogleUseCase(sl<IAuthRepository>()),
+  );
+  sl.registerLazySingleton<RequestPasswordResetUseCase>(
+    () => RequestPasswordResetUseCase(sl<IAuthRepository>()),
+  );
   sl.registerLazySingleton<GetCurrentUserUseCase>(
     () => GetCurrentUserUseCase(sl<IAuthRepository>()),
   );
@@ -207,6 +235,11 @@ Future<void> configureDependencies() async {
   // 4e. Use Cases - Mall
   sl.registerLazySingleton<GetMallHomeDataUseCase>(
     () => GetMallHomeDataUseCase(sl<IMallRepository>()),
+  );
+
+  // 4f. Use Cases - Accessories Hub
+  sl.registerLazySingleton<GetAccessoryHubSummaryUseCase>(
+    () => GetAccessoryHubSummaryUseCase(sl<IAccessoriesRepository>()),
   );
 
   // 5. BLoCs
@@ -245,6 +278,10 @@ Future<void> configureDependencies() async {
     () => AuthBloc(
       loginUseCase: sl<LoginUseCase>(),
       registerUseCase: sl<RegisterUseCase>(),
+      requestWhatsAppOtpUseCase: sl<RequestWhatsAppOtpUseCase>(),
+      verifyWhatsAppOtpUseCase: sl<VerifyWhatsAppOtpUseCase>(),
+      loginWithGoogleUseCase: sl<LoginWithGoogleUseCase>(),
+      requestPasswordResetUseCase: sl<RequestPasswordResetUseCase>(),
       getCurrentUserUseCase: sl<GetCurrentUserUseCase>(),
       logoutUseCase: sl<LogoutUseCase>(),
     )..add(const CheckAuthSessionEvent()),
@@ -266,5 +303,11 @@ Future<void> configureDependencies() async {
       getMallHomeDataUseCase: sl<GetMallHomeDataUseCase>(),
       repository: sl<IMallRepository>(),
     )..add(const InitMallEvent()),
+  );
+
+  sl.registerFactory<AccessoriesBloc>(
+    () => AccessoriesBloc(
+      getAccessoryHubSummaryUseCase: sl<GetAccessoryHubSummaryUseCase>(),
+    ),
   );
 }

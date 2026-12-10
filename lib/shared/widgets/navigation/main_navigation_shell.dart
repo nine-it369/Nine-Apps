@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Master 4-Tab Navigation Shell
 /// Houses the Floating Bottom Dock corresponding to D:\Q4 Planning\design\index.html (lines 362-396)
@@ -56,7 +57,7 @@ class MainNavigationShell extends StatelessWidget {
     final activeId = _branchIds[navigationShell.currentIndex.clamp(0, _branchIds.length - 1)];
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.canvas,
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [

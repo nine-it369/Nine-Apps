@@ -1,5 +1,6 @@
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../../../../core/errors/failure_mapper.dart';
 import '../../domain/entities/led_device_entity.dart';
 import '../../domain/entities/led_rgb_color.dart';
 import '../../domain/entities/smart_lamp_state_entity.dart';
@@ -19,7 +20,7 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       return Either.right(devices);
     } catch (e) {
       return Either.left(
-        const NetworkFailure('Gagal memindai perangkat Bluetooth LED. Pastikan Bluetooth aktif.'),
+        mapExceptionToFailure(e, fallback: 'Gagal memindai perangkat Bluetooth LED. Pastikan Bluetooth aktif.'),
       );
     }
   }
@@ -31,7 +32,7 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       return Either.right(device);
     } catch (e) {
       return Either.left(
-        const ServerFailure('Perangkat Smart LED gagal tersambung. Dekatkan ponsel ke modul lampu.'),
+        mapExceptionToFailure(e, fallback: 'Perangkat Smart LED gagal tersambung. Dekatkan ponsel ke modul lampu.'),
       );
     }
   }
@@ -42,8 +43,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       final packet = LedBleProtocolEncoder.encodePower(device, isOn);
       await bleDataSource.writePacket(device, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal mengirim perintah daya ke Smart LED.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal mengirim perintah daya ke Smart LED.'),
+      );
     }
   }
 
@@ -57,8 +60,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       final packet = LedBleProtocolEncoder.encodeColor(device, color, brightness);
       await bleDataSource.writePacket(device, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal mengubah warna pada modul Smart LED.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal mengubah warna pada modul Smart LED.'),
+      );
     }
   }
 
@@ -71,8 +76,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       final packet = LedBleProtocolEncoder.encodeMode(device, mode);
       await bleDataSource.writePacket(device, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal mengganti mode pencahayaan.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal mengganti mode pencahayaan.'),
+      );
     }
   }
 
@@ -86,8 +93,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       final packet = LedBleProtocolEncoder.encodeRunningText(text, speedMs);
       await bleDataSource.writePacket(device, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal mengirim teks berjalan ke panel LED.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal mengirim teks berjalan ke panel LED.'),
+      );
     }
   }
 
@@ -101,8 +110,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       final packet = LedBleProtocolEncoder.encodeSetting(device, settingId, value);
       await bleDataSource.writePacket(device, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal menyimpan pengaturan ke kontroler LED.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal menyimpan pengaturan ke kontroler LED.'),
+      );
     }
   }
 
@@ -121,8 +132,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       );
       await bleDataSource.writePacket(calibratedDevice, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal mengkalibrasi urutan kabel RGB.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal mengkalibrasi urutan kabel RGB.'),
+      );
     }
   }
 
@@ -136,8 +149,10 @@ class SmartLightingRepositoryImpl implements ISmartLightingRepository {
       final packet = LedBleProtocolEncoder.encodeIcChipConfig(device, chipType, pixelCount);
       await bleDataSource.writePacket(device, packet);
       return Either.right(LedBleProtocolEncoder.toHexString(packet));
-    } catch (_) {
-      return Either.left(const ServerFailure('Gagal menyimpan konfigurasi IC Driver LED.'));
+    } catch (e) {
+      return Either.left(
+        mapExceptionToFailure(e, fallback: 'Gagal menyimpan konfigurasi IC Driver LED.'),
+      );
     }
   }
 }

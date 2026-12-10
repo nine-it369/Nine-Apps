@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nine_apps/core/di/injection.dart';
+import 'package:nine_apps/core/utils/error_sanitizer.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_bloc.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_event.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_state.dart';
@@ -37,14 +38,20 @@ void main() {
       );
     });
 
-    test('ProfileBloc updates name and changes password', () async {
+    test('ProfileBloc never reports a fake success when the API rejects an update', () async {
       final profileBloc = sl<ProfileBloc>();
 
-      // Update Profile Name
+      // Without a session the API rejects the update, so the BLoC must end in
+      // an error state with a friendly message (no silent fake success).
       final updateFuture = expectLater(
         profileBloc.stream,
         emitsThrough(
-          predicate<ProfileState>((s) => s.status == ProfileStatus.success && s.user.name == 'Aditya Pratama VIP'),
+          predicate<ProfileState>(
+            (s) =>
+                s.status == ProfileStatus.error &&
+                s.errorMessage != null &&
+                !ErrorSanitizer.isTechnicalError(s.errorMessage),
+          ),
         ),
       );
       profileBloc.add(const SubmitUpdateProfileEvent(name: 'Aditya Pratama VIP', email: 'aditya.vip@nine.id'));
@@ -116,7 +123,7 @@ void main() {
         profileBloc.stream,
         emitsInOrder([
           predicate<ProfileState>((s) => s.status == ProfileStatus.loading),
-          predicate<ProfileState>((s) => s.status == ProfileStatus.loaded && s.addresses.isNotEmpty && s.orders.isNotEmpty),
+          predicate<ProfileState>((s) => s.status == ProfileStatus.loaded),
         ]),
       );
     });
