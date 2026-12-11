@@ -28,7 +28,8 @@
 | Quality Gate "Nine Gate" | ❌ **ERROR**: `new_reliability_rating` = D (4), `new_coverage` = 66,5% |
 | Kontrak backend | ❌ 4 endpoint/payload tidak cocok, sehingga **checkout & pembayaran tidak bisa berjalan end-to-end** (F4-01..F4-04) |
 | Keamanan / kejujuran data | ❌ **2 Blocker**: QR pembayaran palsu (F4-05, F4-06) |
-| **Status** | ❌ **Belum lolos**. Gate merah dan review manual menemukan Blocker |
+| Status awal | ❌ Belum lolos (gate merah + Blocker) |
+| **Status setelah perbaikan** | ✅ **Lolos** (lihat Bagian 6) |
 
 ---
 
@@ -188,3 +189,51 @@ Severity: **Blocker** (uang/keamanan/data palsu ke user) · **Major** (fitur tid
 | 5 | F4-09, F4-13, F4-14 | Test tanpa jaringan nyata, perbaiki Bug/Critical Sonar, coverage mall ≥ 80%, perbarui rencana |
 
 **Target:** `flutter analyze` 0 issue, test 100% lulus & deterministik, coverage mall ≥ 80%, Nine Gate **OK**, 0 Bug, dan E2E checkout → pembayaran terverifikasi di `nine-mall-dev` + audit tabel `orders`/`payments` (Agents §3.4/§3.6).
+
+---
+
+## 6. Hasil Perbaikan (11 Des 2026, 11:17)
+
+Keputusan §4:
+1. harga & kurir dari **`POST /orders/preview`** (`shipping.available_services`), sama seperti web;
+2. opsi *pickup/pasang di bengkel* & *packing kayu* **hanya tampil bila backend menyediakannya**, sehingga saat ini tidak tampil;
+3. metode bayar dari **`GET /payment-methods`**.
+
+### 6.1 Status per temuan
+
+| Temuan | Status | Perubahan |
+|---|---|---|
+| F4-01 gudang 404 | ✅ | `mallWarehouses = '/address/warehouses'` |
+| F4-02 status bayar 404 | ✅ | `GET /payments/:orderNumber` (`PaymentCoreResponse`) lewat `GetMallPaymentUseCase` |
+| F4-03 payload order | ✅ | `POST /orders`: `address_id`, `warehouse_id`, `courier_code`, `service_type`, `payment_method` (slug), `use_koin`/`koin_used`, `variant_items: [{variant_id, qty}]`. Tanpa harga dari klien |
+| F4-04 payload payment | ✅ | `POST /payments/create {orderNumber, paymentMethod}` (camelCase, slug). `data.payment` dari `POST /orders` dipakai bila ada. Tanpa instruksi → `Failure` jujur *"Pesanan … dibuat, tetapi instruksi pembayaran belum tersedia"* |
+| F4-05 QR palsu | ✅ | `MallPaymentSessionEntity` baru: `qrImageUrl` (gambar Midtrans), `vaNumber`/`vaBank`, `paymentCode`, `expiresAt?` (tidak pernah dikarang), dan `hasInstructions`. Layar menampilkan gambar QR asli, nomor VA, atau kode bayar. Tanpa instruksi → `NineErrorState` + coba lagi. Label "QRIS STANDAR NASIONAL" dan `QrImageView` rekaan dihapus. Router tidak lagi membuat sesi default |
+| F4-06 "Bayar Sekarang" palsu | ✅ | Hanya mengirim nomor order. Layar bayar memuat instruksi asli. Countdown 24 jam rekaan dihapus ("Menunggu pembayaran") |
+| F4-07 harga di klien | ✅ | `MallCheckoutBloc` baru (SRP; `MallBloc` kini hanya katalog, keranjang, lacak resi). `PreviewMallOrderUseCase` dipanggil ulang saat ganti kurir / N-Coins (*latest-wins*). `koin_used` dibatasi `max_koin_allowed`. Rincian tagihan = `subtotal`, `product_discount`, `net_shipping_cost`, `packaging_fee`, `admin_fee`, `koin_discount`, `grand_total` dari backend. `stock_issues` tampil sebagai `NineAlert`. Toggle "+ Pasang di Bengkel" di keranjang dihapus (backend Mall tidak mendukung). Pemasangan tetap lewat CTA "Booking Pasang" ke Garage |
+| F4-08 pemetaan status | ✅ | `paid/settlement/capture/confirmed/shipped/delivered/completed` → paid · `expired/expire` → expired · `failed/deny/denied/cancel/canceled/cancelled/rejected/refunded` → failed |
+| F4-09 test flaky | ✅ | `auth_and_mall_integration_test.dart` memakai `_CannedAdapter` (Mall: JSON tetap, Garage: offline). 3× berturut-turut lulus |
+| F4-10 BLoC → data | ✅ | `IMallRepository.watchPaymentStatus` + `WatchMallPaymentUseCase`. Event SSE dipetakan di repository dan error menjadi `Failure`. `MallPaymentBloc` hanya bergantung pada UseCase |
+| F4-11 error ditelan | ✅ | `ProfileRemoteDataSource.getOrders/getAddresses` melempar exception. `ProfileState.ordersErrorMessage` → `NineErrorState` + retry di Riwayat Pesanan |
+| F4-12 SSE diam | ✅ | Token kosong / 401 / 403 / 5× reconnect gagal → error stream. Status *live* dimatikan dan pengguna diberi tahu, lalu fallback ke "Cek Status Pembayaran" |
+| F4-13 Sonar & coverage | ✅ | 0 Bug, 0 isu baru. Coverage mall **86,1%** |
+| F4-14 rencana | ✅ | `implementation_plan.md` Fase 4 diperbarui |
+
+### 6.2 Bug tambahan yang ditemukan saat menambah test
+- **SSE kehilangan error awal:** `subscribePayment` memakai broadcast stream dan langsung connect. Error "tanpa sesi" terkirim **sebelum** ada listener sehingga hilang, dan layar menunggu selamanya. Sekarang koneksi dibuka di `onListen`. Diuji dengan `HttpServer` loopback berformat SSE gin (`event:` / `data:`).
+- `Failure` kini `implements Exception` agar bisa dikirim lewat stream error (`only_throw_errors`).
+
+### 6.3 Verifikasi
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `flutter analyze` | ✅ No issues found |
+| `flutter test` | ✅ **183/183** lulus, deterministik (tanpa jaringan nyata) |
+| Coverage | ✅ keseluruhan **84,2%** · mall **86,1%** · new code **84,0%** |
+| SonarQube | ✅ 0 bug · 0 vulnerability · 0 hotspot terbuka (4 hotspot fixture test → SAFE) · duplikasi 0,0% · **0 isu di kode baru** |
+| Quality Gate "Nine Gate" | ✅ **OK** |
+| Test kontrak | Path & payload diverifikasi terhadap DTO Go: `PreviewOrderRequest`, `CreateOrderRequest`, `CreatePaymentCoreRequest`, `PaymentCoreResponse`, `PreviewOrderResponse`, `response.Paginated` |
+
+### 6.4 Sisa
+- **E2E nyata** checkout → pembayaran Midtrans sandbox → audit tabel `orders`/`payments` (Agents §3.4/§3.6) belum dijalankan. Perlu akun uji ber-alamat di `nine-mall-dev` dan kredensial sandbox Midtrans.
+- **Fitur yang ditunda karena belum ada dukungan backend:** packing kayu, ambil/pasang di bengkel dari Mall, dan pemasangan per item.
+- Coverage `core` 79,3% dan `profile` 74,7% masih di bawah 80% (bukan cakupan Fase 4; target Fase 6).
