@@ -22,13 +22,25 @@ import 'package:nine_apps/features/smart_lighting/domain/usecases/smart_lamp_com
 import 'package:nine_apps/features/smart_lighting/presentation/blocs/smart_lighting_bloc.dart';
 
 class _ThrowingAccessoriesDataSource implements IAccessoriesDataSource {
+  static const _err = ServerException(
+    message: 'DioException [connection error]: ECONNREFUSED 127.0.0.1:8080',
+    statusCode: 500,
+  );
+
   @override
-  Future<AccessoryHubSummaryModel> getAccessoryHubSummary({String? vehicleId}) {
-    throw const ServerException(
-      message: 'DioException [connection error]: ECONNREFUSED 127.0.0.1:8080',
-      statusCode: 500,
-    );
-  }
+  Future<AccessoryHubSummaryModel> getAccessoryHubSummary({String? vehicleId}) =>
+      Future.error(_err);
+
+  @override
+  Future<List<String>> getPairingVehicles() => Future.error(_err);
+
+  @override
+  Future<PairedAccessoryItemEntity> lookupPairingDevice({
+    required PairingDeviceKind kind,
+    required String imei,
+    required String vehicleName,
+  }) =>
+      Future.error(_err);
 }
 
 AccessoriesBloc _buildBloc(IAccessoriesDataSource source) => AccessoriesBloc(

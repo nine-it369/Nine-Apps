@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,10 +29,10 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
   int _activeSlideIndex = 0;
 
   static const List<Color> _railColors = [
-    Color(0xFFFFFFFF), // Putih 6000K
-    Color(0xFFFFB800), // Amber Sein
-    Color(0xFFED1C24), // Devil Red
-    Color(0xFF8DC63F), // Cyber Green
+    AppColors.textInverse, // Putih 6000K
+    AppColors.warning, // Amber Sein
+    AppColors.danger, // Devil Red
+    AppColors.primary, // Cyber Green
   ];
 
   static const List<String> _railTooltips = [
@@ -80,7 +81,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0E11),
+      backgroundColor: NineColors.stageDark,
       body: BlocConsumer<SmartLightingBloc, SmartLightingState>(
         listener: (context, state) {
           if (_textController.text != state.lampState.runningText) {
@@ -268,31 +269,33 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                           children: [
                             GestureDetector(
                               onTap: () {
-                                HapticFeedback.lightImpact();
+                                unawaited(HapticFeedback.lightImpact());
                                 context.read<SmartLightingBloc>().add(const ToggleLampPowerEvent());
                               },
                               child: Container(
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: const Color.fromRGBO(20, 21, 25, 0.72),
+                                  color: AppColors.obsidian.withValues(alpha: 0.72),
                                   borderRadius: AppRadius.squircleRadius,
                                   border: Border.all(
                                     color: lamp.isPowerOn
                                         ? AppColors.primary.withAlpha(160)
-                                        : Colors.white.withAlpha(45),
+                                        : AppColors.textInverse.withAlpha(45),
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.power_settings_new_rounded,
                                   size: 20,
-                                  color: lamp.isPowerOn ? AppColors.primary : Colors.white54,
+                                  color: lamp.isPowerOn
+                                      ? AppColors.primary
+                                      : AppColors.textInverse.withValues(alpha: 0.54),
                                 ),
                               ),
                             ),
                             GestureDetector(
                               onTap: () {
-                                HapticFeedback.lightImpact();
+                                unawaited(HapticFeedback.lightImpact());
                                 showStoplampModeSheet(context, context.read<SmartLightingBloc>());
                               },
                               child: Container(
@@ -301,11 +304,11 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   borderRadius: AppRadius.squircleRadius,
-                                  boxShadow: const [
+                                  boxShadow: [
                                     BoxShadow(
-                                      color: Color.fromRGBO(141, 198, 63, 0.35),
+                                      color: AppColors.primary.withValues(alpha: 0.35),
                                       blurRadius: 16,
-                                      offset: Offset(0, 6),
+                                      offset: const Offset(0, 6),
                                     ),
                                   ],
                                 ),
@@ -316,8 +319,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                                     const SizedBox(width: 8),
                                     Text(
                                       'Mode: ${lamp.activeMode.label}',
-                                      style: AppTextStyles.button.copyWith(
-                                        fontSize: 12,
+                                      style: AppTextStyles.labelMedium.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.textPrimary,
                                       ),
@@ -340,11 +342,11 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: AppRadius.modalRadius,
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
-                          color: Color.fromRGBO(0, 0, 0, 0.08),
+                          color: AppColors.obsidian.withValues(alpha: 0.08),
                           blurRadius: 20,
-                          offset: Offset(0, -4),
+                          offset: const Offset(0, -4),
                         ),
                       ],
                     ),
@@ -401,30 +403,34 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         GestureDetector(
-          onTap: () => Navigator.of(context).maybePop(),
+          onTap: () => unawaited(Navigator.of(context).maybePop()),
           child: Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color.fromRGBO(20, 21, 25, 0.68),
+              color: AppColors.obsidian.withValues(alpha: 0.68),
               borderRadius: AppRadius.squircleRadius,
-              border: Border.all(color: Colors.white.withAlpha(48)),
+              border: Border.all(color: AppColors.textInverse.withAlpha(48)),
             ),
-            child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 26),
+            child: const Icon(
+              Icons.chevron_left_rounded,
+              color: AppColors.textInverse,
+              size: 26,
+            ),
           ),
         ),
         GestureDetector(
           onTap: () {
-            HapticFeedback.lightImpact();
+            unawaited(HapticFeedback.lightImpact());
             showDeviceManagerSheet(context, context.read<SmartLightingBloc>());
           },
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: const Color.fromRGBO(20, 21, 25, 0.68),
+              color: AppColors.obsidian.withValues(alpha: 0.68),
               borderRadius: AppRadius.squircleRadius,
-              border: Border.all(color: Colors.white.withAlpha(48)),
+              border: Border.all(color: AppColors.textInverse.withAlpha(48)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -437,7 +443,9 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   children: [
                     Text(
                       device.id,
-                      style: AppTextStyles.h3.copyWith(fontSize: 11.5, color: Colors.white),
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: AppColors.textInverse,
+                      ),
                     ),
                     Row(
                       children: [
@@ -452,17 +460,19 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                         const SizedBox(width: 4),
                         Text(
                           '${device.isConnected ? "Online" : "Offline"} • BLE 5.2 • ${device.pinOrder.label}',
-                          style: AppTextStyles.mono.copyWith(fontSize: 9.5, color: Colors.white70),
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textInverse.withValues(alpha: 0.72),
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
                 const SizedBox(width: 8),
-                const Icon(
+                Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 18,
-                  color: Colors.white70,
+                  color: AppColors.textInverse.withValues(alpha: 0.72),
                 ),
               ],
             ),
@@ -535,7 +545,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   controller: _textController,
                   maxLength: 32,
                   textCapitalization: TextCapitalization.characters,
-                  style: AppTextStyles.mono.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  style: AppTextStyles.mono.copyWith(fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     counterText: '',
                     hintText: 'Ketik teks berjalan...',
@@ -552,7 +562,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  unawaited(HapticFeedback.lightImpact());
                   bloc.add(UpdateRunningTextEvent(_textController.text));
                 },
                 style: ElevatedButton.styleFrom(
@@ -563,7 +573,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.send_rounded, size: 16),
-                label: Text('Kirim', style: AppTextStyles.button.copyWith(fontSize: 12)),
+                label: Text('Kirim', style: AppTextStyles.labelMedium),
               ),
             ],
           ),
@@ -575,10 +585,10 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
             runSpacing: 6,
             children: ['NINE AUTOSERIES', 'JAGA JARAK AMAN', 'KEEP DISTANCE', 'HATI-HATI REM']
                 .map((preset) => ActionChip(
-                      label: Text(preset, style: AppTextStyles.mono.copyWith(fontSize: 10.5)),
+                      label: Text(preset, style: AppTextStyles.tabularXs),
                       backgroundColor: AppColors.surfaceMuted,
                       onPressed: () {
-                        HapticFeedback.lightImpact();
+                        unawaited(HapticFeedback.lightImpact());
                         _textController.text = preset;
                         bloc.add(UpdateRunningTextEvent(preset));
                       },
@@ -616,10 +626,10 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Warna Teks', style: AppTextStyles.h3.copyWith(fontSize: 12)),
+                          Text('Warna Teks', style: AppTextStyles.labelMedium),
                           Text(
                             lamp.color.toHex(),
-                            style: AppTextStyles.mono.copyWith(fontSize: 11, color: AppColors.primaryDark),
+                            style: AppTextStyles.tabularXs.copyWith(color: AppColors.primaryDark),
                           ),
                         ],
                       ),
@@ -641,7 +651,9 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                                 color: c,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: isSel ? AppColors.textPrimary : Colors.black26,
+                                  color: isSel
+                                      ? AppColors.textPrimary
+                                      : AppColors.border,
                                   width: isSel ? 2.0 : 1.0,
                                 ),
                               ),
@@ -669,10 +681,10 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
               icon: const Icon(Icons.grid_4x4_rounded, size: 18, color: AppColors.primaryDark),
               label: Text(
                 'Buka Editor Matriks DIY (7x4 Grid Pixel)',
-                style: AppTextStyles.h3.copyWith(fontSize: 12, color: AppColors.primaryDark),
+                style: AppTextStyles.labelMedium.copyWith(color: AppColors.primaryDark),
               ),
               onPressed: () {
-                HapticFeedback.lightImpact();
+                unawaited(HapticFeedback.lightImpact());
                 showMatrixPixelGridSheet(context, bloc);
               },
             ),
@@ -735,7 +747,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Gaya Lampu Sein', style: AppTextStyles.h3.copyWith(fontSize: 12)),
+                Text('Gaya Lampu Sein', style: AppTextStyles.labelMedium),
                 const SizedBox(height: 8),
                 _StyleOptionGrid<SignLightStyle>(
                   items: SignLightStyle.values,
@@ -766,7 +778,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Gaya Lampu Rem', style: AppTextStyles.h3.copyWith(fontSize: 12)),
+                Text('Gaya Lampu Rem', style: AppTextStyles.labelMedium),
                 const SizedBox(height: 8),
                 _StyleOptionGrid<BrakeLightStyle>(
                   items: BrakeLightStyle.values,
@@ -925,10 +937,14 @@ class _StagePresetGrid<T> extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isSel ? AppColors.primary : const Color.fromRGBO(20, 21, 25, 0.85),
+                color: isSel
+                    ? AppColors.primary
+                    : AppColors.obsidian.withValues(alpha: 0.85),
                 borderRadius: AppRadius.squircleRadius,
                 border: Border.all(
-                  color: isSel ? AppColors.primary : Colors.white.withAlpha(42),
+                  color: isSel
+                      ? AppColors.primary
+                      : AppColors.textInverse.withAlpha(42),
                 ),
               ),
               alignment: Alignment.center,
@@ -937,10 +953,8 @@ class _StagePresetGrid<T> extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  color: isSel ? AppColors.textPrimary : Colors.white,
+                style: AppTextStyles.tabularXs.copyWith(
+                  color: isSel ? AppColors.textPrimary : AppColors.textInverse,
                 ),
               ),
             ),
@@ -989,9 +1003,7 @@ class _StyleOptionGrid<T> extends StatelessWidget {
                   labelOf(item),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                  style: AppTextStyles.tabularXs.copyWith(
                     color: sel ? AppColors.primary : AppColors.textSecondary,
                   ),
                 ),
@@ -1036,7 +1048,7 @@ class _SettingDropdownCard<T> extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: AppTextStyles.h3.copyWith(fontSize: 12)),
+              Text(title, style: AppTextStyles.labelMedium),
               Text(subtitle, style: AppTextStyles.bodySmall),
             ],
           ),
@@ -1055,7 +1067,7 @@ class _SettingDropdownCard<T> extends StatelessWidget {
             items: items
                 .map((item) => DropdownMenuItem<T>(
                       value: item,
-                      child: Text(labelOf(item), style: AppTextStyles.bodyMedium.copyWith(fontSize: 12)),
+                      child: Text(labelOf(item), style: AppTextStyles.bodyCompact),
                     ))
                 .toList(),
             onChanged: (val) {
@@ -1102,7 +1114,10 @@ class _SlideHeader extends StatelessWidget {
                   children: [
                     Icon(icon, size: 15, color: AppColors.textPrimary),
                     const SizedBox(width: 6),
-                    Text(title, style: AppTextStyles.h3.copyWith(fontSize: 12, letterSpacing: 0.6)),
+                    Text(
+                      title,
+                      style: AppTextStyles.labelMedium.copyWith(letterSpacing: 0.6),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -1163,7 +1178,7 @@ class _BrightnessPresetChip extends StatelessWidget {
 class _DotGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFFFAFAFB).withAlpha(32);
+    final paint = Paint()..color = AppColors.canvas.withAlpha(32);
     const step = 16.0;
     for (double x = 0; x < size.width; x += step) {
       for (double y = 0; y < size.height; y += step) {

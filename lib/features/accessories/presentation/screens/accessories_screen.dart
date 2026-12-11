@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,8 +19,7 @@ import '../blocs/accessories_event.dart';
 import '../blocs/accessories_state.dart';
 import '../utils/accessory_formatters.dart';
 
-/// SCR-15: Aksesoris Terpasang (IoT Hub)
-/// Built with Clean Architecture (`AccessoriesBloc`) and `package:nine_ui_app` components.
+/// SCR-15: Aksesoris Terpasang (IoT Hub).
 class AccessoriesScreen extends StatelessWidget {
   const AccessoriesScreen({super.key});
 
@@ -32,9 +30,32 @@ class AccessoriesScreen extends StatelessWidget {
 class _AccessoriesHubView extends StatelessWidget {
   const _AccessoriesHubView();
 
-  void _openDeviceManager(BuildContext context) {
+  void _openPairingFlow(BuildContext context) {
     unawaited(HapticFeedback.lightImpact());
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      unawaited(
+        router
+            .push<PairedAccessoryItemEntity>(RouteNames.iotPairing)
+            .then((paired) {
+          if (paired != null && context.mounted) {
+            context
+                .read<AccessoriesBloc>()
+                .add(RegisterPairedAccessoryEvent(paired));
+          }
+        }),
+      );
+      return;
+    }
     showDeviceManagerSheet(context, context.read<SmartLightingBloc>());
+  }
+
+  void _openRoute(BuildContext context, String route) {
+    unawaited(HapticFeedback.lightImpact());
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      unawaited(router.push(route));
+    }
   }
 
   void _navigateToMall(BuildContext context) {
@@ -68,10 +89,9 @@ class _AccessoriesHubView extends StatelessWidget {
                 NinePatternHeader(
                   title: 'Aksesoris Terpasang',
                   subtitle: 'Kendalikan perangkat real-time kendaraan Anda.',
-                  pattern: NinePatternKind.carbonFiber,
                   actions: [
                     IconButton(
-                      onPressed: () => _openDeviceManager(context),
+                      onPressed: () => _openPairingFlow(context),
                       tooltip: 'Tambah Aksesoris Baru',
                       icon: Container(
                         width: 40,
@@ -140,9 +160,10 @@ class _AccessoriesHubView extends StatelessWidget {
     if (state.status == AccessoriesStatus.failure && summary == null) {
       return NineErrorState(
         title: 'Gagal Memuat Aksesoris',
-        message: state.errorMessage ?? 'Terjadi kendala saat memuat data aksesoris.',
-        retryLabel: 'Coba Lagi',
-        onRetry: () => context.read<AccessoriesBloc>().add(const LoadAccessoriesHubEvent()),
+        message: state.errorMessage ??
+            'Terjadi kendala saat memuat data aksesoris.',
+        onRetry: () =>
+            context.read<AccessoriesBloc>().add(const LoadAccessoriesHubEvent()),
       );
     }
 
@@ -157,21 +178,30 @@ class _AccessoriesHubView extends StatelessWidget {
       children: [
         _buildFilterBar(context, summary, selected),
         const SizedBox(height: AppSpacing.space4),
-        if (selected == AccessoryCategory.all || selected == AccessoryCategory.led) ...[
+        if (selected == AccessoryCategory.all ||
+            selected == AccessoryCategory.led) ...[
           _buildSmartLightingSection(),
           const SizedBox(height: AppSpacing.space4),
         ],
-        if ((selected == AccessoryCategory.all || selected == AccessoryCategory.gps) &&
+        if ((selected == AccessoryCategory.all ||
+                selected == AccessoryCategory.gps) &&
             summary.gpsDevice != null) ...[
-          _buildGpsCard(summary.gpsDevice!),
+          _buildGpsCard(context, summary.gpsDevice!),
           const SizedBox(height: AppSpacing.listGap),
         ],
-        if ((selected == AccessoryCategory.all || selected == AccessoryCategory.dashcam) &&
+        if ((selected == AccessoryCategory.all ||
+                selected == AccessoryCategory.dashcam) &&
             summary.dashcamDevice != null) ...[
-          _buildDashcamCard(summary.dashcamDevice!),
+          _buildDashcamCard(context, summary.dashcamDevice!),
           const SizedBox(height: AppSpacing.listGap),
         ],
-        if (selected == AccessoryCategory.all || selected == AccessoryCategory.components) ...[
+        for (final extra in summary.extraPairedDevices)
+          if (_matchesCategory(selected, extra.kind)) ...[
+            _buildPairedExtraCard(context, extra),
+            const SizedBox(height: AppSpacing.listGap),
+          ],
+        if (selected == AccessoryCategory.all ||
+            selected == AccessoryCategory.components) ...[
           _buildComponentsCard(summary),
           const SizedBox(height: AppSpacing.listGap),
         ],
@@ -180,9 +210,73 @@ class _AccessoriesHubView extends StatelessWidget {
           title: 'Tautkan Aksesoris Baru',
           subtitle:
               'Tambahkan Dashcam, Smart LED (Khusus Nine / Universal), atau GPS Tracker Nine',
-          onTap: () => _openDeviceManager(context),
+          onTap: () => _openPairingFlow(context),
         ),
       ],
+    );
+  }
+
+  bool _matchesCategory(
+    AccessoryCategory selected,
+    PairingDeviceKind kind,
+  ) {
+    if (selected == AccessoryCategory.all) return true;
+    switch (kind) {
+      case PairingDeviceKind.gps:
+        return selected == AccessoryCategory.gps;
+      case PairingDeviceKind.dashcam:
+        return selected == AccessoryCategory.dashcam;
+      case PairingDeviceKind.smartLed:
+        return selected == AccessoryCategory.led;
+    }
+  }
+
+  Widget _buildPairedExtraCard(
+    BuildContext context,
+    PairedAccessoryItemEntity item,
+  ) {
+    final route = switch (item.kind) {
+      PairingDeviceKind.gps => RouteNames.iotGps,
+      PairingDeviceKind.dashcam => RouteNames.iotDashcam,
+      PairingDeviceKind.smartLed => RouteNames.smartLampStudio,
+    };
+    final icon = switch (item.kind) {
+      PairingDeviceKind.gps => TablerIcons.map_pin,
+      PairingDeviceKind.dashcam => TablerIcons.video,
+      PairingDeviceKind.smartLed => TablerIcons.bulb,
+    };
+
+    return NineCard(
+      radius: NineCardRadius.bento,
+      interactive: true,
+      onTap: () => _openRoute(context, route),
+      child: Row(
+        children: [
+          NineIconBox(icon: Icon(icon)),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.name, style: AppTextStyles.labelLarge),
+                Text(
+                  '${item.imeiOrSerial} • ${item.vehicleName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.mono.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.space2),
+          const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: NineStatusPill(label: 'Tertaut'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -211,7 +305,7 @@ class _AccessoriesHubView extends StatelessWidget {
                   _buildCategoryChip(
                     context,
                     AccessoryCategory.led,
-                    'Smart LED (${summary.ledCount})',
+                    'Smart LED (${summary.totalLedCount})',
                     selected == AccessoryCategory.led,
                   ),
                   const SizedBox(width: AppSpacing.space2),
@@ -241,7 +335,10 @@ class _AccessoriesHubView extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.space2),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: AppSpacing.space1,
+            ),
             decoration: BoxDecoration(
               color: AppColors.surfaceSubtle,
               borderRadius: AppRadius.pillRadius,
@@ -258,9 +355,7 @@ class _AccessoriesHubView extends StatelessWidget {
                 const SizedBox(width: AppSpacing.space1),
                 Text(
                   summary.vehicleName,
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                  style: AppTextStyles.tabularXs.copyWith(
                     color: AppColors.obsidian,
                   ),
                 ),
@@ -281,11 +376,13 @@ class _AccessoriesHubView extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         unawaited(HapticFeedback.lightImpact());
-        context.read<AccessoriesBloc>().add(SelectAccessoryCategoryEvent(category));
+        context
+            .read<AccessoriesBloc>()
+            .add(SelectAccessoryCategoryEvent(category));
       },
       child: Container(
         height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.obsidian : AppColors.surfaceSubtle,
           borderRadius: AppRadius.pillRadius,
@@ -293,8 +390,7 @@ class _AccessoriesHubView extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 11,
+          style: AppTextStyles.bodySmall.copyWith(
             fontWeight: FontWeight.w700,
             color: isSelected ? AppColors.textInverse : AppColors.textPrimary,
           ),
@@ -322,16 +418,14 @@ class _AccessoriesHubView extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.space2),
                   Flexible(
                     child: Text(
                       'SMART LIGHTING IOT',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
+                      style: AppTextStyles.microHeader.copyWith(
                         color: AppColors.primaryDark,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
                       ),
                     ),
                   ),
@@ -346,7 +440,6 @@ class _AccessoriesHubView extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: AppTextStyles.bodySmall.copyWith(
-                  fontSize: 11,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -359,10 +452,11 @@ class _AccessoriesHubView extends StatelessWidget {
     );
   }
 
-  Widget _buildGpsCard(GpsDeviceSummaryEntity gps) {
+  Widget _buildGpsCard(BuildContext context, GpsDeviceSummaryEntity gps) {
     return NineCard(
       radius: NineCardRadius.bento,
-      padding: NineCardPadding.md,
+      interactive: true,
+      onTap: () => _openRoute(context, RouteNames.iotGps),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -377,11 +471,13 @@ class _AccessoriesHubView extends StatelessWidget {
                 const SizedBox(width: AppSpacing.space1),
                 Flexible(
                   child: Text(
-                    AccessoryFormatters.lastUpdated(gps.lastUpdatedAt, DateTime.now()),
+                    AccessoryFormatters.lastUpdated(
+                      gps.lastUpdatedAt,
+                      DateTime.now(),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall.copyWith(
-                      fontSize: 11,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -395,9 +491,7 @@ class _AccessoriesHubView extends StatelessWidget {
             children: [
               Text(
                 'Buka Peta',
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                style: AppTextStyles.tabularSmall.copyWith(
                   color: AppColors.obsidian,
                 ),
               ),
@@ -435,20 +529,22 @@ class _AccessoriesHubView extends StatelessWidget {
                   children: [
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 4,
+                      spacing: AppSpacing.space2,
+                      runSpacing: AppSpacing.space1,
                       children: [
-                        Text(gps.name, style: AppTextStyles.h3.copyWith(fontSize: 13.5)),
+                        Text(gps.name, style: AppTextStyles.labelLarge),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.space2,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceSubtle,
                             borderRadius: AppRadius.smRadius,
                           ),
                           child: Text(
                             'UUID: ${gps.serial}',
-                            style: AppTextStyles.mono.copyWith(
-                              fontSize: 10,
+                            style: AppTextStyles.caption.copyWith(
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -458,8 +554,7 @@ class _AccessoriesHubView extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Baterai ${gps.batteryPercent}% • Sisa Kuota ${AccessoryFormatters.quota(gps.quotaRemainingMb)}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 10.5,
+                      style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -467,28 +562,30 @@ class _AccessoriesHubView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.space2),
-              NineStatusPill(
-                label: gps.isOnline ? 'Online' : 'Offline',
-                tone: gps.isOnline ? NineTone.green : NineTone.danger,
-                surface: NineStatusSurface.soft,
-                borderless: true,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: NineStatusPill(
+                  label: gps.isOnline ? 'Online' : 'Offline',
+                  tone: gps.isOnline ? NineTone.green : NineTone.danger,
+                ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.space3),
-          Text(
-            gps.lastAddress,
-            style: AppTextStyles.h3.copyWith(fontSize: 12.5),
-          ),
+          Text(gps.lastAddress, style: AppTextStyles.labelMedium),
         ],
       ),
     );
   }
 
-  Widget _buildDashcamCard(DashcamDeviceSummaryEntity dashcam) {
+  Widget _buildDashcamCard(
+    BuildContext context,
+    DashcamDeviceSummaryEntity dashcam,
+  ) {
     return NineCard(
       radius: NineCardRadius.bento,
-      padding: NineCardPadding.md,
+      interactive: true,
+      onTap: () => _openRoute(context, RouteNames.iotDashcam),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -507,7 +604,6 @@ class _AccessoriesHubView extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall.copyWith(
-                      fontSize: 11,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -521,9 +617,7 @@ class _AccessoriesHubView extends StatelessWidget {
             children: [
               Text(
                 'Streaming & Galeri',
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                style: AppTextStyles.tabularSmall.copyWith(
                   color: AppColors.obsidian,
                 ),
               ),
@@ -558,20 +652,22 @@ class _AccessoriesHubView extends StatelessWidget {
               children: [
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  runSpacing: 4,
+                  spacing: AppSpacing.space2,
+                  runSpacing: AppSpacing.space1,
                   children: [
-                    Text(dashcam.name, style: AppTextStyles.h3.copyWith(fontSize: 13.5)),
+                    Text(dashcam.name, style: AppTextStyles.labelLarge),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.space2,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceSubtle,
                         borderRadius: AppRadius.smRadius,
                       ),
                       child: Text(
                         'UUID: ${dashcam.serial}',
-                        style: AppTextStyles.mono.copyWith(
-                          fontSize: 10,
+                        style: AppTextStyles.caption.copyWith(
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -581,8 +677,7 @@ class _AccessoriesHubView extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Baterai ${dashcam.batteryPercent}% • Sisa Kuota ${AccessoryFormatters.quota(dashcam.quotaRemainingMb)}',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    fontSize: 10.5,
+                  style: AppTextStyles.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -590,11 +685,12 @@ class _AccessoriesHubView extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.space2),
-          NineStatusPill(
-            label: dashcam.isOnline ? 'Online' : 'Offline',
-            tone: dashcam.isOnline ? NineTone.green : NineTone.danger,
-            surface: NineStatusSurface.soft,
-            borderless: true,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: NineStatusPill(
+              label: dashcam.isOnline ? 'Online' : 'Offline',
+              tone: dashcam.isOnline ? NineTone.green : NineTone.danger,
+            ),
           ),
         ],
       ),
@@ -604,7 +700,6 @@ class _AccessoriesHubView extends StatelessWidget {
   Widget _buildComponentsCard(AccessoryHubSummaryEntity summary) {
     return NineCard(
       radius: NineCardRadius.bento,
-      padding: NineCardPadding.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -630,13 +725,12 @@ class _AccessoriesHubView extends StatelessWidget {
                   children: [
                     Text(
                       'Suku Cadang & Jarak Tempuh GPS',
-                      style: AppTextStyles.h3.copyWith(fontSize: 13.5),
+                      style: AppTextStyles.labelLarge,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Total Odometer: ${AccessoryFormatters.kilometers(summary.odometerKm)}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 10.5,
+                      style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -644,11 +738,9 @@ class _AccessoriesHubView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.space2),
-              const NineStatusPill(
-                label: 'Aktif',
-                tone: NineTone.green,
-                surface: NineStatusSurface.soft,
-                borderless: true,
+              const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: NineStatusPill(label: 'Aktif'),
               ),
             ],
           ),
@@ -657,7 +749,7 @@ class _AccessoriesHubView extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (int i = 0; i < summary.maintenanceParts.length; i++) ...[
+                for (var i = 0; i < summary.maintenanceParts.length; i++) ...[
                   if (i > 0) const SizedBox(width: AppSpacing.space2),
                   _buildPartItem(summary.maintenanceParts[i]),
                 ],
@@ -672,7 +764,7 @@ class _AccessoriesHubView extends StatelessWidget {
   Widget _buildPartItem(MaintenancePartEntity part) {
     return Container(
       width: 164,
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(AppSpacing.space2),
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
         borderRadius: AppRadius.mdRadius,
@@ -687,21 +779,18 @@ class _AccessoriesHubView extends StatelessWidget {
               Expanded(
                 child: Text(
                   part.name,
-                  style: AppTextStyles.h3.copyWith(fontSize: 11.5),
+                  style: AppTextStyles.labelMedium,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: AppSpacing.space1),
               Text(
                 AccessoryFormatters.percent(part.wearRatio),
-                style: AppTextStyles.mono.copyWith(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTextStyles.tabularXs,
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.space1),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
@@ -713,7 +802,7 @@ class _AccessoriesHubView extends StatelessWidget {
               minHeight: 5,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.space1),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -731,7 +820,9 @@ class _AccessoriesHubView extends StatelessWidget {
                 part.needsService ? 'Servis' : 'Baik',
                 style: AppTextStyles.caption.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: part.needsService ? AppColors.warningText : AppColors.successText,
+                  color: part.needsService
+                      ? AppColors.warningText
+                      : AppColors.successText,
                 ),
               ),
             ],

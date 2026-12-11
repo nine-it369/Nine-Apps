@@ -27,6 +27,12 @@ class RouteNames {
   static const String smartLampStudio = '/smart-lamp';
   static const String sensorOverride = '/smart-lamp/sensor-override';
 
+  static const String iotGps = '/iot/gps';
+  static const String iotGeofence = '/iot/gps/geofence';
+  static const String iotGpsPlayback = '/iot/gps/playback';
+  static const String iotDashcam = '/iot/dashcam';
+  static const String iotPairing = '/iot/pairing';
+
   static const String editProfile = '/profile/edit';
   static const String changePassword = '/profile/password';
   static const String vouchers = '/profile/vouchers';

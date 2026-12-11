@@ -2,6 +2,28 @@ import 'package:equatable/equatable.dart';
 
 enum AccessoryCategory { all, led, gps, dashcam, components }
 
+enum PairingDeviceKind { gps, dashcam, smartLed }
+
+/// Newly paired IoT accessory registered via Pairing Stepper.
+class PairedAccessoryItemEntity extends Equatable {
+  final String id;
+  final PairingDeviceKind kind;
+  final String name;
+  final String imeiOrSerial;
+  final String vehicleName;
+
+  const PairedAccessoryItemEntity({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.imeiOrSerial,
+    required this.vehicleName,
+  });
+
+  @override
+  List<Object?> get props => [id, kind, name, imeiOrSerial, vehicleName];
+}
+
 /// Domain entities hold raw values only. All display text (units, relative
 /// time, status labels) is formatted in the presentation layer.
 class GpsDeviceSummaryEntity extends Equatable {
@@ -103,6 +125,7 @@ class AccessoryHubSummaryEntity extends Equatable {
   final GpsDeviceSummaryEntity? gpsDevice;
   final DashcamDeviceSummaryEntity? dashcamDevice;
   final List<MaintenancePartEntity> maintenanceParts;
+  final List<PairedAccessoryItemEntity> extraPairedDevices;
 
   const AccessoryHubSummaryEntity({
     required this.vehicleId,
@@ -113,11 +136,45 @@ class AccessoryHubSummaryEntity extends Equatable {
     this.gpsDevice,
     this.dashcamDevice,
     this.maintenanceParts = const [],
+    this.extraPairedDevices = const [],
   });
 
-  int get gpsCount => gpsDevice == null ? 0 : 1;
-  int get dashcamCount => dashcamDevice == null ? 0 : 1;
-  int get totalDevicesCount => ledCount + gpsCount + dashcamCount;
+  int get gpsCount =>
+      (gpsDevice == null ? 0 : 1) +
+      extraPairedDevices
+          .where((d) => d.kind == PairingDeviceKind.gps)
+          .length;
+
+  int get dashcamCount =>
+      (dashcamDevice == null ? 0 : 1) +
+      extraPairedDevices
+          .where((d) => d.kind == PairingDeviceKind.dashcam)
+          .length;
+
+  int get totalLedCount =>
+      ledCount +
+      extraPairedDevices
+          .where((d) => d.kind == PairingDeviceKind.smartLed)
+          .length;
+
+  int get totalDevicesCount => totalLedCount + gpsCount + dashcamCount;
+
+  AccessoryHubSummaryEntity copyWith({
+    List<MaintenancePartEntity>? maintenanceParts,
+    List<PairedAccessoryItemEntity>? extraPairedDevices,
+  }) {
+    return AccessoryHubSummaryEntity(
+      vehicleId: vehicleId,
+      vehicleName: vehicleName,
+      vehiclePlate: vehiclePlate,
+      odometerKm: odometerKm,
+      ledCount: ledCount,
+      gpsDevice: gpsDevice,
+      dashcamDevice: dashcamDevice,
+      maintenanceParts: maintenanceParts ?? this.maintenanceParts,
+      extraPairedDevices: extraPairedDevices ?? this.extraPairedDevices,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -129,5 +186,6 @@ class AccessoryHubSummaryEntity extends Equatable {
         gpsDevice,
         dashcamDevice,
         maintenanceParts,
+        extraPairedDevices,
       ];
 }

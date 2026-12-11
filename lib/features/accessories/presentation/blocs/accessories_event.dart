@@ -25,3 +25,12 @@ class SelectAccessoryCategoryEvent extends AccessoriesEvent {
   @override
   List<Object?> get props => [category];
 }
+
+class RegisterPairedAccessoryEvent extends AccessoriesEvent {
+  final PairedAccessoryItemEntity device;
+
+  const RegisterPairedAccessoryEvent(this.device);
+
+  @override
+  List<Object?> get props => [device];
+}

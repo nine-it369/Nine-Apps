@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/accessory_hub_entity.dart';
 import '../../domain/usecases/get_accessory_hub_summary_usecase.dart';
 import 'accessories_event.dart';
 import 'accessories_state.dart';
@@ -11,6 +12,7 @@ class AccessoriesBloc extends Bloc<AccessoriesEvent, AccessoriesState> {
   }) : super(const AccessoriesState()) {
     on<LoadAccessoriesHubEvent>(_onLoadHub);
     on<SelectAccessoryCategoryEvent>(_onSelectCategory);
+    on<RegisterPairedAccessoryEvent>(_onRegisterPairedAccessory);
   }
 
   Future<void> _onLoadHub(
@@ -42,5 +44,21 @@ class AccessoriesBloc extends Bloc<AccessoriesEvent, AccessoriesState> {
     Emitter<AccessoriesState> emit,
   ) {
     emit(state.copyWith(selectedCategory: event.category));
+  }
+
+  void _onRegisterPairedAccessory(
+    RegisterPairedAccessoryEvent event,
+    Emitter<AccessoriesState> emit,
+  ) {
+    final current = state.summary;
+    if (current == null) return;
+    final updated = List<PairedAccessoryItemEntity>.from(
+      current.extraPairedDevices,
+    )..add(event.device);
+    emit(
+      state.copyWith(
+        summary: current.copyWith(extraPairedDevices: updated),
+      ),
+    );
   }
 }

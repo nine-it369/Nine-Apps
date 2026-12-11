@@ -5,7 +5,19 @@ import '../../features/accessories/data/datasources/accessories_data_source.dart
 import '../../features/accessories/data/repositories/accessories_repository_impl.dart';
 import '../../features/accessories/domain/repositories/i_accessories_repository.dart';
 import '../../features/accessories/domain/usecases/get_accessory_hub_summary_usecase.dart';
+import '../../features/accessories/domain/usecases/pairing_usecases.dart';
 import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
+import '../../features/accessories/presentation/blocs/pairing_bloc.dart';
+import '../../features/dashcam/data/datasources/dashcam_data_source.dart';
+import '../../features/dashcam/data/repositories/dashcam_repository_impl.dart';
+import '../../features/dashcam/domain/repositories/i_dashcam_repository.dart';
+import '../../features/dashcam/domain/usecases/dashcam_usecases.dart';
+import '../../features/dashcam/presentation/blocs/dashcam_bloc.dart';
+import '../../features/gps/data/datasources/gps_data_source.dart';
+import '../../features/gps/data/repositories/gps_repository_impl.dart';
+import '../../features/gps/domain/repositories/i_gps_repository.dart';
+import '../../features/gps/domain/usecases/gps_usecases.dart';
+import '../../features/gps/presentation/blocs/gps_bloc.dart';
 import '../../features/auth/data/datasources/auth_local_datasource.dart';
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -131,7 +143,19 @@ void ensureDependenciesRegistered() {
     ),
   );
   _registerSingletonIfAbsent<IAccessoriesDataSource>(
-    AccessoriesDemoDataSource.new,
+    () => EnvConfig.current.isDev
+        ? AccessoriesDemoDataSource()
+        : const AccessoriesUnavailableDataSource(),
+  );
+  _registerSingletonIfAbsent<IGpsDataSource>(
+    () => EnvConfig.current.isDev
+        ? GpsDemoDataSource()
+        : const GpsUnavailableDataSource(),
+  );
+  _registerSingletonIfAbsent<IDashcamDataSource>(
+    () => EnvConfig.current.isDev
+        ? DashcamDemoDataSource()
+        : const DashcamUnavailableDataSource(),
   );
   _registerSingletonIfAbsent<IHomeDataSource>(
     () => EnvConfig.current.isDev
@@ -167,6 +191,12 @@ void ensureDependenciesRegistered() {
   );
   _registerSingletonIfAbsent<IAccessoriesRepository>(
     () => AccessoriesRepositoryImpl(sl<IAccessoriesDataSource>()),
+  );
+  _registerSingletonIfAbsent<IGpsRepository>(
+    () => GpsRepositoryImpl(sl<IGpsDataSource>()),
+  );
+  _registerSingletonIfAbsent<IDashcamRepository>(
+    () => DashcamRepositoryImpl(sl<IDashcamDataSource>()),
   );
   _registerSingletonIfAbsent<IHomeRepository>(
     () => HomeRepositoryImpl(sl<IHomeDataSource>()),
@@ -320,9 +350,36 @@ void ensureDependenciesRegistered() {
     () => TrackMallShipmentUseCase(sl<IMallRepository>()),
   );
 
-  // 4f. Use Cases - Accessories Hub
+  // 4f. Use Cases - Accessories Hub, GPS & Dashcam IoT
   _registerSingletonIfAbsent<GetAccessoryHubSummaryUseCase>(
     () => GetAccessoryHubSummaryUseCase(sl<IAccessoriesRepository>()),
+  );
+  _registerSingletonIfAbsent<GetPairingVehiclesUseCase>(
+    () => GetPairingVehiclesUseCase(sl<IAccessoriesRepository>()),
+  );
+  _registerSingletonIfAbsent<LookupPairingDeviceUseCase>(
+    () => LookupPairingDeviceUseCase(sl<IAccessoriesRepository>()),
+  );
+  _registerSingletonIfAbsent<GetGpsOverviewUseCase>(
+    () => GetGpsOverviewUseCase(sl<IGpsRepository>()),
+  );
+  _registerSingletonIfAbsent<RefreshGpsTelemetryUseCase>(
+    () => RefreshGpsTelemetryUseCase(sl<IGpsRepository>()),
+  );
+  _registerSingletonIfAbsent<SaveGeofenceZoneUseCase>(
+    () => SaveGeofenceZoneUseCase(sl<IGpsRepository>()),
+  );
+  _registerSingletonIfAbsent<CreateGpsShareLinkUseCase>(
+    () => CreateGpsShareLinkUseCase(sl<IGpsRepository>()),
+  );
+  _registerSingletonIfAbsent<RevokeGpsShareLinkUseCase>(
+    () => RevokeGpsShareLinkUseCase(sl<IGpsRepository>()),
+  );
+  _registerSingletonIfAbsent<GetDashcamStatusUseCase>(
+    () => GetDashcamStatusUseCase(sl<IDashcamRepository>()),
+  );
+  _registerSingletonIfAbsent<CaptureDashcamSnapshotUseCase>(
+    () => CaptureDashcamSnapshotUseCase(sl<IDashcamRepository>()),
   );
 
   // 4g. Use Cases - Home Cockpit, Global Search & DriveClub
@@ -438,6 +495,27 @@ void ensureDependenciesRegistered() {
   _registerFactoryIfAbsent<AccessoriesBloc>(
     () => AccessoriesBloc(
       getAccessoryHubSummaryUseCase: sl<GetAccessoryHubSummaryUseCase>(),
+    ),
+  );
+  _registerFactoryIfAbsent<PairingBloc>(
+    () => PairingBloc(
+      getPairingVehiclesUseCase: sl<GetPairingVehiclesUseCase>(),
+      lookupPairingDeviceUseCase: sl<LookupPairingDeviceUseCase>(),
+    ),
+  );
+  _registerSingletonIfAbsent<GpsBloc>(
+    () => GpsBloc(
+      getOverviewUseCase: sl<GetGpsOverviewUseCase>(),
+      refreshTelemetryUseCase: sl<RefreshGpsTelemetryUseCase>(),
+      saveGeofenceZoneUseCase: sl<SaveGeofenceZoneUseCase>(),
+      createShareLinkUseCase: sl<CreateGpsShareLinkUseCase>(),
+      revokeShareLinkUseCase: sl<RevokeGpsShareLinkUseCase>(),
+    ),
+  );
+  _registerFactoryIfAbsent<DashcamBloc>(
+    () => DashcamBloc(
+      getStatusUseCase: sl<GetDashcamStatusUseCase>(),
+      captureSnapshotUseCase: sl<CaptureDashcamSnapshotUseCase>(),
     ),
   );
   _registerFactoryIfAbsent<HomeBloc>(

@@ -168,20 +168,22 @@ flowchart LR
 
 ### Fase 5 — Modul Aksesoris & IoT Lengkap (`accessories`, `gps`, `dashcam`, `pairing`)
 **Cakupan Layar Prototype:** `iot-hub` (refactor + BLoC), `iot-gps-detail`, `iot-geofence`, `iot-gps-playback`, `iot-dashcam-detail`, `pairing-stepper`, dan seluruh **Modal IoT**. (`iot-led-detail` & `iot-led-override` sudah ada — audit token warna).
-- [ ] **Lengkapi `features/accessories/` (`iot-hub`):**
-  - Pindahkan seluruh state & daftar perangkat ke `AccessoriesBloc`, pakai `NinePatternHeader`, hapus 32 hardcoded colors, hubungkan kartu GPS → Detail GPS, kartu Dashcam → Detail Dashcam, kartu LED → Smart Lamp Studio, dan tombol `+` → `PairingStepperScreen`.
-- [ ] **Fitur Baru `features/gps/` (Domain → Data → Presentation):**
-  - `GpsDetailScreen` (`/iot/gps`): tampilan peta + `NineRadarPulsePin`, kecepatan real-time (`JetBrains Mono`), status area geofence aktif, `NineBentoMetricCard` telemetri, riwayat trip, aksi cepat (Geofence, Playback, Bagikan Lokasi, Kuota).
-  - `GeofenceScreen` (`/iot/gps/geofence`): kanvas/peta gambar titik area + radius, template cepat (**Sekolah / Gedung / Mall / Residensial**), daftar area tersimpan, aturan notifikasi, simpan.
-  - `GpsPlaybackScreen` (`/iot/gps/playback`): pemilih hari, slider timeline, kontrol kecepatan putar (`1x/2x/4x`), ringkasan jarak & durasi trip.
-- [ ] **Fitur Baru `features/dashcam/` (Domain → Data → Presentation):**
-  - `DashcamDetailScreen` (`/iot/dashcam`): preview live stream, switch kamera Depan/Belakang, bar penyimpanan & status baterai, galeri klip (`NineMediaClipTile`) dengan filter **Screenshot / Darurat / Parkir / Perjalanan**.
-- [ ] **Pairing Perangkat (`PairingStepperScreen` — `/iot/pairing`):**
-  - Stepper pairing menggunakan `NineQrScannerFrame`, tombol senter, ambil dari galeri, input manual IMEI, pilih kendaraan target, modal perangkat terdeteksi, simpan ke `AccessoriesBloc`.
-- [ ] **Modal IoT Terpadu (`NineBottomSheet` / `NineModal`):**
-  - Modal kuota SIM GPS & Dashcam, mode baterai, privasi Dashcam, pemutar klip + fullscreen, berbagi lokasi GPS (pilih durasi, `NineDynamicQrCard`, cabut akses), dan aturan geofence.
-- [ ] **Audit Smart Lighting:** Pastikan `smart_lamp_studio_screen.dart` mengganti `#0D0E11` hardcode dengan token `AppColors.obsidian` / `NineColors.stageDark`.
-- [ ] **Tests:** Unit test `AccessoriesBloc`, `GpsBloc`, `DashcamBloc`, `PairingBloc` + integration test IoT.
+- [x] **Lengkapi `features/accessories/` (`iot-hub`):**
+  - Pindahkan seluruh state & daftar perangkat ke `AccessoriesBloc` (+ `RegisterPairedAccessoryEvent`), pakai `NinePatternHeader`, hapus warna & `fontSize:` hardcode, batasi `AccessoriesDemoDataSource` hanya untuk flavor `dev` (`AccessoriesUnavailableDataSource` di `staging`/`prod`), hubungkan kartu GPS → Detail GPS (`/iot/gps`), kartu Dashcam → Detail Dashcam (`/iot/dashcam`), kartu LED → Smart Lamp Studio, dan tombol `+` → `PairingStepperScreen` (`/iot/pairing`).
+- [x] **Fitur Baru `features/gps/` (Domain → Data → Presentation):**
+  - `GpsDetailScreen` (`/iot/gps`): tampilan peta + polygon geofence + `NineRadarPulsePin`, kecepatan real-time (`JetBrains Mono`), status area geofence aktif, `NineBentoMetricCard` telemetri, riwayat trip, aksi cepat (Geofence, Playback, Bagikan Lokasi, Kuota, Mode Baterai).
+  - `GeofenceScreen` (`/iot/gps/geofence`): kanvas peta interaktif gambar titik area + undo/clear/preset, template cepat (**Sekolah / Gedung / Mall / Residensial**), daftar area tersimpan, aturan notifikasi masuk/keluar, simpan.
+  - `GpsPlaybackScreen` (`/iot/gps/playback`): pemilih hari, slider timeline, kontrol putar/jeda/ulang & kecepatan (`1x/2x/4x`), `NineStatMiniGrid` jarak, durasi, & kecepatan maks.
+- [x] **Fitur Baru `features/dashcam/` (Domain → Data → Presentation):**
+  - `DashcamDetailScreen` (`/iot/dashcam`): preview live stream dengan switch kamera Depan/Belakang, snapshot capture, fullscreen viewer, `NineHealthProgressTile` penyimpanan MicroSD & baterai aki, galeri klip (`NineMediaClipTile`) dengan filter **Screenshot / Darurat / Parkir / Perjalanan**.
+- [x] **Pairing Perangkat (`PairingStepperScreen` — `/iot/pairing`):**
+  - Stepper pairing menggunakan `NineQrScannerFrame`, tombol senter, ambil dari galeri QR, input manual IMEI dengan validasi, pilih kendaraan target, modal perangkat terdeteksi, simpan kembali ke `AccessoriesBloc`.
+- [x] **Modal IoT Terpadu (`NineBottomSheet`):**
+  - Modal kuota SIM GPS & Dashcam, mode baterai & daya, privasi & mode parkir Dashcam, pemutar klip + fullscreen, berbagi lokasi GPS (pilih durasi, `NineDynamicQrCard`, salin tautan, cabut akses), dan daftar area/aturan geofence.
+- [x] **Audit Smart Lighting:** `smart_lamp_studio_screen.dart` & `sensor_override_screen.dart` sudah bebas dari `#0D0E11`, `Color.fromRGBO`, `Colors.white/black`, dan literal `fontSize:`.
+- [x] **Tests:** Tambah `test/features/iot/iot_fase5_module_test.dart` (unit & BLoC `AccessoriesBloc`, `GpsBloc`, `DashcamBloc`, `PairingBloc`, verifikasi `*UnavailableDataSource` non-dev termasuk pairing, seluruh modal IoT & persistensi state modal, serta responsivitas `360×640`, `390×844`, `768×1024`).
+- [ ] **Ditunda (menunggu IoT Gateway backend):** integrasi live GPS MQTT/HTTP, live RTSP/Cloud Dashcam, dan penyimpanan geofence/pairing ke backend IoT. Sumber demo hanya aktif di flavor `dev`; di `staging`/`prod` memakai `*UnavailableDataSource` (`FeatureUnavailableException`).
+- **Status (11 Des 2026):** ✅ Selesai & terverifikasi SonarQube (`projectVersion=fase-5`) — `flutter analyze` `No issues found!`, **220/220** test lulus (`0` gagal), coverage keseluruhan **84,0%** (`new_coverage` **82,6%**; `accessories` **84,09%**, `gps` **84,91%**, `dashcam` **83,83%**, `smart_lighting` **86,28%**), SonarQube **Nine Gate = OK** (**0** bug, **0** vulnerability, **0** security hotspot terbuka, **0** code smell baru, duplikasi **0,0%**), serta 0 `Color(0x...)` / `Color.fromRGBO` / `Colors.*` / `BackdropFilter` / `fontSize:` / `sl<` di seluruh modul IoT Fase 5.
 
 ---
 

@@ -50,7 +50,7 @@ class SensorOverrideScreen extends StatelessWidget {
                   Text(
                     'Saat rem ditekan atau sein aktif, modul hardware otomatis mengambil alih warna RGB ke merah/kuning standar demi keselamatan lalu lintas.',
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.bodyMedium.copyWith(fontSize: 12),
+                    style: AppTextStyles.bodyCompact,
                   ),
                   const SizedBox(height: 20),
                   const Divider(height: 1, color: AppColors.borderSubtle),
@@ -63,7 +63,7 @@ class SensorOverrideScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Override Rem (Wajib Merah)', style: AppTextStyles.h3.copyWith(fontSize: 13)),
+                            Text('Override Rem (Wajib Merah)', style: AppTextStyles.labelLarge),
                             const SizedBox(height: 2),
                             Text(
                               'Saat pedal rem diinjak, LED halo otomatis merah terang',
@@ -91,7 +91,7 @@ class SensorOverrideScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Override Lampu Sein (Kuning Running)', style: AppTextStyles.h3.copyWith(fontSize: 13)),
+                            Text('Override Lampu Sein (Kuning Running)', style: AppTextStyles.labelLarge),
                             const SizedBox(height: 2),
                             Text(
                               'Saat tuas sein aktif, mode sequential amber menyala',

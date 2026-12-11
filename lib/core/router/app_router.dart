@@ -2,7 +2,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
 import '../../features/accessories/presentation/blocs/accessories_event.dart';
+import '../../features/accessories/presentation/blocs/pairing_bloc.dart';
 import '../../features/accessories/presentation/screens/accessories_screen.dart';
+import '../../features/accessories/presentation/screens/pairing_stepper_screen.dart';
+import '../../features/dashcam/presentation/blocs/dashcam_bloc.dart';
+import '../../features/dashcam/presentation/screens/dashcam_detail_screen.dart';
+import '../../features/gps/presentation/blocs/gps_bloc.dart';
+import '../../features/gps/presentation/screens/geofence_screen.dart';
+import '../../features/gps/presentation/screens/gps_detail_screen.dart';
+import '../../features/gps/presentation/screens/gps_playback_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
@@ -188,6 +196,64 @@ class AppRouter {
         builder: (context, state) => BlocProvider.value(
           value: sl<SmartLightingBloc>(),
           child: const SensorOverrideScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.iotGps,
+        name: 'iotGps',
+        builder: (context, state) {
+          final gpsBloc = sl<GpsBloc>();
+          if (gpsBloc.state.status == GpsLoadStatus.initial) {
+            gpsBloc.add(const LoadGpsOverviewEvent());
+          }
+          return BlocProvider.value(
+            value: gpsBloc,
+            child: const GpsDetailScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: RouteNames.iotGeofence,
+        name: 'iotGeofence',
+        builder: (context, state) {
+          final gpsBloc = sl<GpsBloc>();
+          if (gpsBloc.state.status == GpsLoadStatus.initial) {
+            gpsBloc.add(const LoadGpsOverviewEvent());
+          }
+          return BlocProvider.value(
+            value: gpsBloc,
+            child: const GeofenceScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: RouteNames.iotGpsPlayback,
+        name: 'iotGpsPlayback',
+        builder: (context, state) {
+          final gpsBloc = sl<GpsBloc>();
+          if (gpsBloc.state.status == GpsLoadStatus.initial) {
+            gpsBloc.add(const LoadGpsOverviewEvent());
+          }
+          return BlocProvider.value(
+            value: gpsBloc,
+            child: const GpsPlaybackScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: RouteNames.iotDashcam,
+        name: 'iotDashcam',
+        builder: (context, state) => BlocProvider<DashcamBloc>(
+          create: (_) => sl<DashcamBloc>()..add(const LoadDashcamEvent()),
+          child: const DashcamDetailScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.iotPairing,
+        name: 'iotPairing',
+        builder: (context, state) => BlocProvider<PairingBloc>(
+          create: (_) => sl<PairingBloc>()..add(const LoadPairingOptionsEvent()),
+          child: const PairingStepperScreen(),
         ),
       ),
 
