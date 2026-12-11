@@ -42,12 +42,16 @@ import '../../features/home/domain/usecases/home_usecases.dart';
 import '../../features/home/presentation/blocs/driveclub_bloc.dart';
 import '../../features/home/presentation/blocs/global_search_bloc.dart';
 import '../../features/home/presentation/blocs/home_bloc.dart';
+import '../../features/mall/data/datasources/mall_payment_sse_datasource.dart';
 import '../../features/mall/data/datasources/mall_remote_datasource.dart';
 import '../../features/mall/data/repositories/mall_repository_impl.dart';
 import '../../features/mall/domain/repositories/i_mall_repository.dart';
 import '../../features/mall/domain/usecases/mall_usecases.dart';
 import '../../features/mall/presentation/blocs/mall_bloc.dart';
+import '../../features/mall/presentation/blocs/mall_checkout_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_event.dart';
+import '../../features/mall/presentation/blocs/mall_payment_bloc.dart';
+import '../../features/mall/presentation/blocs/mall_product_detail_bloc.dart';
 import '../../features/profile/data/datasources/profile_demo_datasource.dart';
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
@@ -121,6 +125,11 @@ void ensureDependenciesRegistered() {
   _registerSingletonIfAbsent<IMallRemoteDataSource>(
     () => MallRemoteDataSourceImpl(sl<ApiClient>(instanceName: 'mallApiClient')),
   );
+  _registerSingletonIfAbsent<IMallPaymentSseDataSource>(
+    () => MallPaymentSseDataSourceImpl(
+      sl<ApiClient>(instanceName: 'mallApiClient'),
+    ),
+  );
   _registerSingletonIfAbsent<IAccessoriesDataSource>(
     AccessoriesDemoDataSource.new,
   );
@@ -151,7 +160,10 @@ void ensureDependenciesRegistered() {
     ),
   );
   _registerSingletonIfAbsent<IMallRepository>(
-    () => MallRepositoryImpl(sl<IMallRemoteDataSource>()),
+    () => MallRepositoryImpl(
+      sl<IMallRemoteDataSource>(),
+      paymentStream: sl<IMallPaymentSseDataSource>(),
+    ),
   );
   _registerSingletonIfAbsent<IAccessoriesRepository>(
     () => AccessoriesRepositoryImpl(sl<IAccessoriesDataSource>()),
@@ -283,6 +295,30 @@ void ensureDependenciesRegistered() {
   _registerSingletonIfAbsent<GetMallHomeDataUseCase>(
     () => GetMallHomeDataUseCase(sl<IMallRepository>()),
   );
+  _registerSingletonIfAbsent<GetMallProductDetailUseCase>(
+    () => GetMallProductDetailUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<GetMallProductReviewsUseCase>(
+    () => GetMallProductReviewsUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<CreateMallOrderUseCase>(
+    () => CreateMallOrderUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<GetMallPaymentMethodsUseCase>(
+    () => GetMallPaymentMethodsUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<PreviewMallOrderUseCase>(
+    () => PreviewMallOrderUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<GetMallPaymentUseCase>(
+    () => GetMallPaymentUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<WatchMallPaymentUseCase>(
+    () => WatchMallPaymentUseCase(sl<IMallRepository>()),
+  );
+  _registerSingletonIfAbsent<TrackMallShipmentUseCase>(
+    () => TrackMallShipmentUseCase(sl<IMallRepository>()),
+  );
 
   // 4f. Use Cases - Accessories Hub
   _registerSingletonIfAbsent<GetAccessoryHubSummaryUseCase>(
@@ -377,8 +413,27 @@ void ensureDependenciesRegistered() {
   _registerSingletonIfAbsent<MallBloc>(
     () => MallBloc(
       getMallHomeDataUseCase: sl<GetMallHomeDataUseCase>(),
-      repository: sl<IMallRepository>(),
+      trackMallShipmentUseCase: sl<TrackMallShipmentUseCase>(),
     )..add(const InitMallEvent()),
+  );
+  _registerFactoryIfAbsent<MallProductDetailBloc>(
+    () => MallProductDetailBloc(
+      getDetailUseCase: sl<GetMallProductDetailUseCase>(),
+      getReviewsUseCase: sl<GetMallProductReviewsUseCase>(),
+    ),
+  );
+  _registerFactoryIfAbsent<MallPaymentBloc>(
+    () => MallPaymentBloc(
+      getPaymentUseCase: sl<GetMallPaymentUseCase>(),
+      watchPaymentUseCase: sl<WatchMallPaymentUseCase>(),
+    ),
+  );
+  _registerFactoryIfAbsent<MallCheckoutBloc>(
+    () => MallCheckoutBloc(
+      getPaymentMethodsUseCase: sl<GetMallPaymentMethodsUseCase>(),
+      previewOrderUseCase: sl<PreviewMallOrderUseCase>(),
+      createOrderUseCase: sl<CreateMallOrderUseCase>(),
+    ),
   );
   _registerFactoryIfAbsent<AccessoriesBloc>(
     () => AccessoriesBloc(

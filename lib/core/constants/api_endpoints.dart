@@ -24,13 +24,30 @@ class ApiEndpoints {
   static const String workOrders = '/workorders';
 
   // Mall Core Endpoints (Port 8081 /api/v1)
+  // Contract: D:/Frontend-Mall/app/services/*
   static const String mallCarousels = '/carousels';
   static const String mallCategories = '/categories';
-  static const String mallWarehouses = '/warehouses';
+  static const String mallWarehouses = '/address/warehouses';
+  static const String mallFlashItems = '/flash/items';
+  static const String mallVideos = '/videos';
+  static const String mallVouchers = '/vouchers';
   static const String mallCart = '/cart';
   static const String mallCheckout = '/checkout';
   static const String mallOrders = '/orders';
-  static const String mallPaymentStatus = '/payments/status';
+  static const String mallCreatePayment = '/payments/create';
+  static const String mallOrderPreview = '/orders/preview';
+  static const String mallPaymentMethods = '/payment-methods';
+  static const String mallShipmentTracking = '/shipments/tracking';
+
+  static String mallVariantDetail(int id) => '/variants/$id';
+  static String mallVariantStocks(String slug) =>
+      '/stocks/variant/${Uri.encodeComponent(slug)}';
+  static String mallVariantReviews(String slug) =>
+      '/reviews/variant/${Uri.encodeComponent(slug)}';
+  static String mallPaymentByOrder(String orderNumber) =>
+      '/payments/${Uri.encodeComponent(orderNumber)}';
+  static String mallPaymentStream(String orderNumber) =>
+      '/payments/${Uri.encodeComponent(orderNumber)}/stream';
 
   // Customer & Auth
   // Contract: D:/Garage Website/Backend/internal/shared/auth/handler/http/auth/route.go

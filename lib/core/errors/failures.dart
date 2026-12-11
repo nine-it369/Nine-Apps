@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-abstract class Failure extends Equatable {
+/// Also an [Exception] so it can travel through stream errors (`watchPaymentStatus`).
+abstract class Failure extends Equatable implements Exception {
   final String message;
   final int? code;
 

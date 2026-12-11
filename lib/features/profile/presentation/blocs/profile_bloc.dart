@@ -50,6 +50,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           vouchers: vouchers,
           addresses: addresses,
           orders: orders,
+          ordersErrorMessage: ordersResult.fold((l) => l.message, (_) => null),
+          clearOrdersError: ordersResult.isRight,
         ));
       },
     );

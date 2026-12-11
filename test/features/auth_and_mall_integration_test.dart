@@ -1,6 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nine_apps/core/di/injection.dart';
+import 'package:nine_apps/core/network/api_client.dart';
 import 'package:nine_apps/core/utils/error_sanitizer.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_bloc.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_event.dart';
@@ -12,12 +18,74 @@ import 'package:nine_apps/features/profile/presentation/blocs/profile_bloc.dart'
 import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_state.dart';
 
+/// Deterministic backend: canned JSON for known paths, otherwise offline.
+/// Tests never touch the real nine-mall-dev / nine-garage-dev containers.
+class _CannedAdapter implements HttpClientAdapter {
+  final Map<String, Object> routes;
+
+  _CannedAdapter(this.routes);
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final body = routes[options.path];
+    if (body == null) throw const SocketException('offline (test)');
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+const _mallRoutes = <String, Object>{
+  '/carousels': {'data': []},
+  '/categories': {
+    'data': [
+      {'id': 1, 'name': 'Headlight', 'slug': 'headlight'},
+    ],
+  },
+  '/address/warehouses': {
+    'data': [
+      {'id': 1, 'name': 'Gudang Surabaya'},
+    ],
+  },
+  '/variants': {
+    'data': [
+      {
+        'id': 101,
+        'category_id': 1,
+        'product_name': 'LUXIMOS',
+        'name': 'BiLED Matrix',
+        'sku': 'BLD-1',
+        'price': 2450000,
+        'disc_price': 1850000,
+        'stock': 3,
+      },
+    ],
+  },
+  '/flash/items': {'data': []},
+  '/videos': {'data': []},
+  '/vouchers': {'data': []},
+};
+
 void main() {
   group('Auth, Profile & Mall Feature Suite Integration Tests', () {
     setUp(() async {
       FlutterSecureStorage.setMockInitialValues({});
       await sl.reset();
       await configureDependencies();
+      sl<ApiClient>().dio.httpClientAdapter = _CannedAdapter(const {});
+      sl<ApiClient>(instanceName: 'mallApiClient').dio.httpClientAdapter =
+          _CannedAdapter(_mallRoutes);
     });
 
     test('AuthBloc without a saved session stays signed out (no placeholder user)', () async {

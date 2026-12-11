@@ -12,6 +12,7 @@ import 'package:nine_apps/features/auth/data/models/user_model.dart';
 import 'package:nine_apps/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:nine_apps/features/mall/data/datasources/mall_remote_datasource.dart';
 import 'package:nine_apps/features/mall/data/models/mall_models.dart';
+import 'package:nine_apps/features/mall/domain/entities/mall_entities.dart';
 import 'package:nine_apps/features/mall/data/repositories/mall_repository_impl.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 
@@ -85,13 +86,63 @@ class _FailingMallRemoteDataSource implements IMallRemoteDataSource {
   Future<List<MallCategoryModel>> getCategories() => throw Exception('DioException');
 
   @override
+  Future<List<MallWarehouseModel>> getWarehouses() => throw Exception('DioException');
+
+  @override
   Future<List<MallProductModel>> getVariants({
     int? categoryId,
     String? search,
+    int? warehouseId,
     int limit = 20,
     int page = 1,
   }) =>
       throw const ServerException(message: 'pq: relation "variants" does not exist', statusCode: 500);
+
+  @override
+  Future<MallProductModel> getVariantDetail(int id, {int? warehouseId}) =>
+      throw Exception('DioException');
+
+  @override
+  Future<List<MallProductModel>> getFlashSaleVariants({
+    int? warehouseId,
+    int limit = 8,
+  }) =>
+      throw Exception('DioException');
+
+  @override
+  Future<List<MallVideoModel>> getVideos() => throw Exception('DioException');
+
+  @override
+  Future<List<MallVoucherModel>> getVouchers() => throw Exception('DioException');
+
+  @override
+  Future<List<MallProductReviewModel>> getVariantReviews(
+    String slug, {
+    int page = 1,
+    int limit = 10,
+  }) =>
+      throw Exception('DioException');
+
+  @override
+  Future<MallPaymentSessionModel> createOrderAndPayment(
+    MallCheckoutRequest request,
+  ) =>
+      throw Exception('DioException');
+
+  @override
+  Future<List<MallPaymentMethodModel>> getPaymentMethods() => throw Exception('DioException');
+
+  @override
+  Future<MallOrderPreviewModel> previewOrder(MallCheckoutRequest request) =>
+      throw Exception('DioException');
+
+  @override
+  Future<MallPaymentSessionModel> getPayment(String orderNumber) =>
+      throw Exception('DioException');
+
+  @override
+  Future<MallShipmentTrackingModel> trackShipment(String awbOrOrderNumber) =>
+      throw Exception('DioException');
 }
 
 void main() {

@@ -99,29 +99,25 @@ class ProfileRemoteDataSourceImpl implements IProfileRemoteDataSource {
 
   @override
   Future<List<CustomerAddressModel>> getAddresses() async {
-    try {
-      final response = await _mallClient.get('/addresses');
-      if (response.statusCode == 200 && response.data != null) {
-        final data = response.data['data'] as List<dynamic>? ?? [];
-        return data
-            .map((e) => CustomerAddressModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (_) {}
-    return [];
+    // Errors propagate to the repository (mapExceptionToFailure) instead of
+    // pretending the list is empty (review-fase-4.md F4-11).
+    final response = await _mallClient.get<Map<String, dynamic>>('/addresses');
+    final data = response.data?['data'];
+    if (response.statusCode == 200 && data is List) {
+      return data.whereType<Map<String, dynamic>>().map(CustomerAddressModel.fromJson).toList();
+    }
+    throw const ServerException(message: 'Gagal memuat alamat tersimpan.');
   }
 
   @override
   Future<List<CustomerOrderSummaryModel>> getOrders() async {
-    try {
-      final response = await _mallClient.get('/orders');
-      if (response.statusCode == 200 && response.data != null) {
-        final data = response.data['data'] as List<dynamic>? ?? [];
-        return data
-            .map((e) => CustomerOrderSummaryModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (_) {}
-    return [];
+    // Errors propagate to the repository (mapExceptionToFailure) instead of
+    // pretending the list is empty (review-fase-4.md F4-11).
+    final response = await _mallClient.get<Map<String, dynamic>>('/orders');
+    final data = response.data?['data'];
+    if (response.statusCode == 200 && data is List) {
+      return data.whereType<Map<String, dynamic>>().map(CustomerOrderSummaryModel.fromJson).toList();
+    }
+    throw const ServerException(message: 'Gagal memuat riwayat pesanan.');
   }
 }

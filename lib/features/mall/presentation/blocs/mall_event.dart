@@ -9,7 +9,21 @@ abstract class MallEvent extends Equatable {
 }
 
 class InitMallEvent extends MallEvent {
-  const InitMallEvent();
+  final int? warehouseId;
+
+  const InitMallEvent({this.warehouseId});
+
+  @override
+  List<Object?> get props => [warehouseId];
+}
+
+class SelectMallWarehouseEvent extends MallEvent {
+  final MallWarehouseEntity warehouse;
+
+  const SelectMallWarehouseEvent(this.warehouse);
+
+  @override
+  List<Object?> get props => [warehouse];
 }
 
 class FilterMallCategoryEvent extends MallEvent {
@@ -30,19 +44,35 @@ class SearchMallProductEvent extends MallEvent {
   List<Object?> get props => [query];
 }
 
+class ChangeMallSortEvent extends MallEvent {
+  final MallSortOption sortOption;
+
+  const ChangeMallSortEvent(this.sortOption);
+
+  @override
+  List<Object?> get props => [sortOption];
+}
+
 class AddToCartEvent extends MallEvent {
   final MallProductEntity product;
   final int quantity;
   final bool withInstallation;
+  final String? selectedVariantName;
 
   const AddToCartEvent({
     required this.product,
     this.quantity = 1,
     this.withInstallation = false,
+    this.selectedVariantName,
   });
 
   @override
-  List<Object?> get props => [product, quantity, withInstallation];
+  List<Object?> get props => [
+        product,
+        quantity,
+        withInstallation,
+        selectedVariantName,
+      ];
 }
 
 class UpdateCartQuantityEvent extends MallEvent {
@@ -85,6 +115,19 @@ class RemoveCartItemEvent extends MallEvent {
   List<Object?> get props => [cartItemId];
 }
 
+class RemoveSelectedCartItemsEvent extends MallEvent {
+  const RemoveSelectedCartItemsEvent();
+}
+
 class ClearCartEvent extends MallEvent {
   const ClearCartEvent();
+}
+
+class TrackMallShipmentEvent extends MallEvent {
+  final String awbOrOrderNumber;
+
+  const TrackMallShipmentEvent(this.awbOrOrderNumber);
+
+  @override
+  List<Object?> get props => [awbOrOrderNumber];
 }

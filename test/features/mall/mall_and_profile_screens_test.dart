@@ -10,6 +10,7 @@ import 'package:nine_apps/features/garage/domain/entities/voucher_entity.dart';
 import 'package:nine_apps/features/garage/presentation/screens/ticket_lookup_screen.dart';
 import 'package:nine_apps/features/mall/domain/entities/mall_entities.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_bloc.dart';
+import 'package:nine_apps/features/mall/presentation/blocs/mall_checkout_bloc.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_event.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_cart_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_checkout_screen.dart';
@@ -147,7 +148,7 @@ void main() {
       expect(find.text('Keranjang Belanja Masih Kosong'), findsOneWidget);
     });
 
-    testWidgets('MallCheckoutScreen renders items, courier, payment, and installation toggle', (tester) async {
+    testWidgets('MallCheckoutScreen shows an honest error (no invented couriers/prices) when the backend is unreachable', (tester) async {
       tester.view.physicalSize = const Size(800, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -177,6 +178,7 @@ void main() {
           providers: [
             BlocProvider.value(value: mallBloc),
             BlocProvider.value(value: profileBloc),
+            BlocProvider<MallCheckoutBloc>(create: (_) => sl<MallCheckoutBloc>()),
           ],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
@@ -188,12 +190,12 @@ void main() {
 
       expect(find.text('Checkout Pesanan'), findsOneWidget);
       expect(find.text('Nine Lux Foglamp Dual-Color'), findsOneWidget);
-      expect(find.text('J&T Express Reguler'), findsOneWidget);
-      expect(find.text('SiCepat BEST (Next Day)'), findsOneWidget);
-      expect(find.text('QRIS Nine AutoPay'), findsOneWidget);
-
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
+      // HTTP is stubbed (400) in widget tests: payment methods/preview fail.
+      expect(find.text('Checkout Belum Bisa Diproses'), findsOneWidget);
+      expect(find.text('J&T Express - Reguler (Asuransi)'), findsNothing);
+      expect(find.text('Ambil / Pasang di Cabang Bengkel'), findsNothing);
+      expect(find.text('QRIS Nine AutoPay'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('OrderHistoryScreen, SavedAddressesScreen, and TicketLookupScreen render cleanly', (tester) async {

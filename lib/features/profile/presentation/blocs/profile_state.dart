@@ -15,6 +15,9 @@ class ProfileState extends Equatable {
   final String? errorMessage;
   final String? successMessage;
 
+  /// Set when the order history could not be loaded (never shown as "empty").
+  final String? ordersErrorMessage;
+
   const ProfileState({
     this.status = ProfileStatus.initial,
     this.user = UserEntity.empty,
@@ -23,6 +26,7 @@ class ProfileState extends Equatable {
     this.orders = const [],
     this.errorMessage,
     this.successMessage,
+    this.ordersErrorMessage,
   });
 
   ProfileState copyWith({
@@ -33,6 +37,8 @@ class ProfileState extends Equatable {
     List<CustomerOrderSummaryEntity>? orders,
     String? errorMessage,
     String? successMessage,
+    String? ordersErrorMessage,
+    bool clearOrdersError = false,
   }) {
     return ProfileState(
       status: status ?? this.status,
@@ -42,6 +48,7 @@ class ProfileState extends Equatable {
       orders: orders ?? this.orders,
       errorMessage: errorMessage,
       successMessage: successMessage,
+      ordersErrorMessage: clearOrdersError ? null : (ordersErrorMessage ?? this.ordersErrorMessage),
     );
   }
 
@@ -54,5 +61,6 @@ class ProfileState extends Equatable {
         orders,
         errorMessage,
         successMessage,
+        ordersErrorMessage,
       ];
 }

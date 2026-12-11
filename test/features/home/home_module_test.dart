@@ -108,18 +108,86 @@ class _StubMallRepository implements IMallRepository {
   _StubMallRepository([this.products = const []]);
 
   @override
-  Future<Either<Failure, List<MallCarouselEntity>>> getCarousels() async => Either.right(const []);
+  Future<Either<Failure, List<MallCarouselEntity>>> getCarousels() async =>
+      Either.right(const []);
 
   @override
-  Future<Either<Failure, List<MallCategoryEntity>>> getCategories() async => Either.right(const []);
+  Future<Either<Failure, List<MallCategoryEntity>>> getCategories() async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, List<MallWarehouseEntity>>> getWarehouses() async =>
+      Either.right(const []);
 
   @override
   Future<Either<Failure, List<MallProductEntity>>> getVariants({
     int? categoryId,
     String? search,
+    int? warehouseId,
     int limit = 20,
     int page = 1,
-  }) async => Either.right(products);
+  }) async =>
+      Either.right(products);
+
+  @override
+  Future<Either<Failure, MallProductEntity>> getVariantDetail(
+    int id, {
+    int? warehouseId,
+  }) async =>
+      Either.left(const ServerFailure('Not stubbed'));
+
+  @override
+  Future<Either<Failure, List<MallProductEntity>>> getFlashSaleVariants({
+    int? warehouseId,
+    int limit = 8,
+  }) async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, List<MallVideoEntity>>> getVideos() async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, List<MallVoucherEntity>>> getVouchers() async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, List<MallProductReviewEntity>>> getVariantReviews(
+    String slug, {
+    int page = 1,
+    int limit = 10,
+  }) async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, MallPaymentSessionEntity>> createOrderAndPayment(
+    MallCheckoutRequest request,
+  ) async =>
+      Either.left(const ServerFailure('Not stubbed'));
+
+  @override
+  Future<Either<Failure, List<MallPaymentMethodEntity>>> getPaymentMethods() async =>
+      Either.right(const []);
+
+  @override
+  Future<Either<Failure, MallOrderPreviewEntity>> previewOrder(MallCheckoutRequest request) async =>
+      Either.left(const ServerFailure('Not stubbed'));
+
+  @override
+  Future<Either<Failure, MallPaymentSessionEntity>> getPayment(String orderNumber) async =>
+      Either.left(const ServerFailure('Not stubbed'));
+
+  @override
+  Stream<MallPaymentStatus> watchPaymentStatus(String orderNumber) => const Stream.empty();
+
+  @override
+  void stopWatchingPayment() {}
+
+  @override
+  Future<Either<Failure, MallShipmentTrackingEntity>> trackShipment(
+    String awbOrOrderNumber,
+  ) async =>
+      Either.left(const ServerFailure('Not stubbed'));
 }
 
 SmartLightingBloc _createSmartLightingBloc() {
@@ -150,7 +218,10 @@ ProfileBloc _createProfileBloc() {
 
 MallBloc _createMallBloc([List<MallProductEntity> products = const []]) {
   final repo = _StubMallRepository(products);
-  return MallBloc(getMallHomeDataUseCase: GetMallHomeDataUseCase(repo), repository: repo);
+  return MallBloc(
+    getMallHomeDataUseCase: GetMallHomeDataUseCase(repo),
+    trackMallShipmentUseCase: TrackMallShipmentUseCase(repo),
+  );
 }
 
 /// Demo data for the first cockpit load, then fails when switching vehicle.

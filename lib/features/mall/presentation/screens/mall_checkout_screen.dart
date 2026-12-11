@@ -1,16 +1,27 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../profile/domain/entities/customer_address_entity.dart';
 import '../../../profile/presentation/blocs/profile_bloc.dart';
 import '../../../profile/presentation/blocs/profile_state.dart';
+import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_bloc.dart';
+import '../blocs/mall_checkout_bloc.dart';
 import '../blocs/mall_event.dart';
 import '../blocs/mall_state.dart';
+import '../widgets/mall_shared_widgets.dart';
 
+/// SCR-12: Mall Checkout Screen (`/mall/checkout`).
+/// Every amount comes from `POST /orders/preview`; couriers from its
+/// `available_services`; payment methods from `GET /payment-methods`.
 class MallCheckoutScreen extends StatefulWidget {
   const MallCheckoutScreen({super.key});
 
@@ -19,474 +30,414 @@ class MallCheckoutScreen extends StatefulWidget {
 }
 
 class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
-  int _selectedCourierIndex = 0;
-  final List<Map<String, dynamic>> _couriers = [
-    {'name': 'J&T Express Reguler', 'est': '2 - 3 Hari', 'cost': 18000},
-    {'name': 'SiCepat BEST (Next Day)', 'est': '1 Hari', 'cost': 24000},
-    {'name': 'GoSend / Grab Instant', 'est': '3 Jam', 'cost': 35000},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start();
+    });
+  }
 
-  int _selectedPaymentIndex = 0;
-  final List<Map<String, dynamic>> _paymentMethods = [
-    {'name': 'BCA Virtual Account', 'icon': TablerIcons.building_bank, 'desc': 'Verifikasi otomatis'},
-    {'name': 'Mandiri Virtual Account', 'icon': TablerIcons.building_bank, 'desc': 'Verifikasi otomatis'},
-    {'name': 'QRIS Nine AutoPay', 'icon': TablerIcons.qrcode, 'desc': 'Scan dari BCA, GoPay, OVO, Dana'},
-    {'name': 'N-Coins (Saldo Poin)', 'icon': TablerIcons.coin, 'desc': 'Gunakan 2.450 Poin aktif'},
-  ];
+  CustomerAddressEntity? _primaryAddress(ProfileState profState) {
+    if (profState.addresses.isEmpty) return null;
+    for (final addr in profState.addresses) {
+      if (addr.isPrimary) return addr;
+    }
+    return profState.addresses.first;
+  }
 
-  bool _withWorkshopInstallation = false;
+  void _start() {
+    final mall = context.read<MallBloc>().state;
+    final profile = context.read<ProfileBloc>().state;
+    context.read<MallCheckoutBloc>().add(
+          StartMallCheckoutEvent(
+            items: mall.selectedCartItems,
+            addressId: _primaryAddress(profile)?.id,
+            warehouseId: mall.selectedWarehouse?.id,
+            availableKoin: profile.user.nineKoinBalance,
+          ),
+        );
+  }
+
+  void _onCheckoutChanged(BuildContext context, MallCheckoutState state) {
+    final session = state.paymentSession;
+    if (state.status == MallCheckoutStatus.paymentReady && session != null) {
+      context.read<MallBloc>().add(const RemoveSelectedCartItemsEvent());
+      context.pushReplacement(RouteNames.mallPaymentPath(session.orderNumber), extra: session);
+      return;
+    }
+    final message = state.errorMessage;
+    if (message != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF6),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14171A),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'Checkout Pesanan',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        elevation: 0,
-      ),
-      body: BlocBuilder<MallBloc, MallState>(
-        builder: (context, mallState) {
-          final selectedItems = mallState.cartItems.where((i) => i.isSelected).toList();
-          final subtotal = mallState.cartSelectedSubtotal;
-          final shippingCost = _couriers[_selectedCourierIndex]['cost'] as int;
-          final installCost = _withWorkshopInstallation ? 50000 : 0;
-          final grandTotal = subtotal + shippingCost + installCost;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 120),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Alamat Pengiriman
-                _buildSectionHeader('ALAMAT PENGIRIMAN'),
-                BlocBuilder<ProfileBloc, ProfileState>(
-                  builder: (context, profState) {
-                    final primaryAddr = profState.addresses.isNotEmpty
-                        ? profState.addresses.firstWhere((a) => a.isPrimary, orElse: () => profState.addresses.first)
-                        : null;
-
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0x10000000)),
+    final mallState = context.watch<MallBloc>().state;
+    return BlocListener<ProfileBloc, ProfileState>(
+      listenWhen: (prev, curr) => prev.addresses != curr.addresses,
+      listener: (_, _) => _start(),
+      child: BlocConsumer<MallCheckoutBloc, MallCheckoutState>(
+        listenWhen: (prev, curr) =>
+            prev.status != curr.status || prev.errorMessage != curr.errorMessage,
+        listener: _onCheckoutChanged,
+        builder: (context, checkout) {
+          final primaryAddr = _primaryAddress(context.watch<ProfileBloc>().state);
+          final preview = checkout.preview;
+          return Scaffold(
+            backgroundColor: AppColors.canvas,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _buildTopBar(context),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenGutter,
+                        AppSpacing.space2,
+                        AppSpacing.screenGutter,
+                        AppSpacing.space8,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(TablerIcons.map_pin, size: 20, color: Color(0xFF1C8000)),
-                              const SizedBox(width: 8),
-                              Text(
-                                primaryAddr?.label ?? 'Alamat Rumah Utama',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF14171A)),
+                          _buildWarehouseCard(context, mallState),
+                          const SizedBox(height: AppSpacing.space3),
+                          _buildAddressSection(context, primaryAddr),
+                          const SizedBox(height: AppSpacing.space3),
+                          _buildItemsSummary(checkout.items),
+                          if (checkout.status == MallCheckoutStatus.loading)
+                            const Padding(
+                              padding: EdgeInsets.all(AppSpacing.space6),
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
+                          if (checkout.status == MallCheckoutStatus.error)
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppSpacing.space3),
+                              child: NineErrorState(
+                                title: 'Checkout Belum Bisa Diproses',
+                                message: checkout.errorMessage ?? 'Silakan coba lagi.',
+                                onRetry: _start,
                               ),
-                              const Spacer(),
-                              GestureDetector(
-                                onTap: () => context.push(RouteNames.savedAddresses),
-                                child: const Text(
-                                  'Ubah',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1C8000)),
+                            ),
+                          if (preview != null) ...[
+                            for (final issue in preview.stockIssues) ...[
+                              const SizedBox(height: AppSpacing.space3),
+                              NineAlert(tone: NineTone.warning, description: issue),
+                            ],
+                            const SizedBox(height: AppSpacing.space3),
+                            _buildShippingSection(context, checkout),
+                            if (checkout.availableKoin > 0) ...[
+                              const SizedBox(height: AppSpacing.space3),
+                              NineSwitchTile(
+                                value: checkout.useKoin,
+                                leading: const NineIconBox(
+                                  icon: Icon(TablerIcons.coin),
+                                  tone: NineTone.gold,
                                 ),
+                                title: 'Gunakan N-Coins',
+                                subtitle: 'Saldo ${checkout.availableKoin} koin',
+                                onChanged: (enabled) => context
+                                    .read<MallCheckoutBloc>()
+                                    .add(ToggleMallKoinEvent(enabled)),
                               ),
                             ],
-                          ),
-                          const Divider(height: 16, color: Color(0x0F000000)),
-                          Text(
-                            primaryAddr != null
-                                ? '${primaryAddr.recipientName} (${primaryAddr.phone})'
-                                : 'Aditya Pratama (08123456789)',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            primaryAddr != null
-                                ? '${primaryAddr.fullAddress}, ${primaryAddr.city ?? ''} ${primaryAddr.postalCode ?? ''}'
-                                : 'Jl. Widara Raya No. 38 D-E, Grogol Petamburan, Jakarta Barat 11460',
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
-                          ),
+                            const SizedBox(height: AppSpacing.space3),
+                            _buildPaymentSection(context, checkout),
+                            const SizedBox(height: AppSpacing.space3),
+                            _buildBillingBreakdown(preview),
+                          ],
                         ],
                       ),
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                // 2. Ringkasan Item
-                _buildSectionHeader('PRODUK YANG DIBELI (${selectedItems.length})'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x10000000)),
-                  ),
-                  child: Column(
-                    children: selectedItems.map((item) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6.0),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                item.product.resolvedImageUrl,
-                                width: 48,
-                                height: 48,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(width: 48, height: 48, color: Colors.grey.shade200),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.product.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-                                  ),
-                                  Text(
-                                    '${item.quantity} x ${currencyFormat.format(item.unitPrice)}',
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              currencyFormat.format(item.subtotal),
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF14171A)),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // 3. Pemasangan di Bengkel Mitra
-                _buildSectionHeader('INSTALASI DI BENGKEL NINE'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x10000000)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5E9),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(TablerIcons.tool, color: Color(0xFF1C8000), size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Pasang di Bengkel Nine®',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            ),
-                            Text(
-                              'Pemasangan rapi bergaransi (+Rp 50.000)',
-                              style: TextStyle(fontSize: 11, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch.adaptive(
-                        value: _withWorkshopInstallation,
-                        activeColor: const Color(0xFF8DC63F),
-                        onChanged: (val) {
-                          setState(() {
-                            _withWorkshopInstallation = val;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // 4. Opsi Kurir Ekspedisi
-                _buildSectionHeader('OPSI PENGIRIMAN'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x10000000)),
-                  ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      children: List.generate(_couriers.length, (idx) {
-                        final c = _couriers[idx];
-                        final isSel = _selectedCourierIndex == idx;
-                        return Column(
-                          children: [
-                            ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                              leading: Radio<int>(
-                                value: idx,
-                                groupValue: _selectedCourierIndex,
-                                activeColor: const Color(0xFF8DC63F),
-                                onChanged: (val) => setState(() => _selectedCourierIndex = val ?? 0),
-                              ),
-                              title: Text(
-                                c['name'] as String,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                                ),
-                              ),
-                              subtitle: Text('Estimasi ${c['est']}', style: const TextStyle(fontSize: 11)),
-                              trailing: Text(
-                                currencyFormat.format(c['cost']),
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1C8000)),
-                              ),
-                              onTap: () => setState(() => _selectedCourierIndex = idx),
-                            ),
-                            if (idx < _couriers.length - 1)
-                              const Divider(height: 1, indent: 54, color: Color(0x0F000000)),
-                          ],
-                        );
-                      }),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // 5. Metode Pembayaran
-                _buildSectionHeader('METODE PEMBAYARAN'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x10000000)),
+                  NineStickySummaryBar(
+                    totalAmount: preview?.grandTotal ?? 0,
+                    savingsText: (preview?.koinDiscount ?? 0) > 0
+                        ? 'Diskon N-Coins -${formatMallRupiah(preview!.koinDiscount)}'
+                        : null,
+                    actionLabel: 'Bayar Sekarang',
+                    loading: checkout.status == MallCheckoutStatus.submitting || checkout.isPreviewing,
+                    disabled: !checkout.canSubmit,
+                    onAction: () =>
+                        context.read<MallCheckoutBloc>().add(const SubmitMallCheckoutEvent()),
                   ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      children: List.generate(_paymentMethods.length, (idx) {
-                        final p = _paymentMethods[idx];
-                        final isSel = _selectedPaymentIndex == idx;
-                        return Column(
-                          children: [
-                            ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                              leading: Radio<int>(
-                                value: idx,
-                                groupValue: _selectedPaymentIndex,
-                                activeColor: const Color(0xFF8DC63F),
-                                onChanged: (val) => setState(() => _selectedPaymentIndex = val ?? 0),
-                              ),
-                              title: Text(
-                                p['name'] as String,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                                ),
-                              ),
-                              subtitle: Text(p['desc'] as String, style: const TextStyle(fontSize: 11)),
-                              onTap: () => setState(() => _selectedPaymentIndex = idx),
-                            ),
-                            if (idx < _paymentMethods.length - 1)
-                              const Divider(height: 1, indent: 54, color: Color(0x0F000000)),
-                          ],
-                        );
-                      }),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // 6. Rincian Tagihan
-                _buildSectionHeader('RINCIAN TAGIHAN'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x10000000)),
-                  ),
-                  child: Column(
-                    children: [
-                      _buildSummaryRow('Subtotal Produk', currencyFormat.format(subtotal)),
-                      const SizedBox(height: 8),
-                      _buildSummaryRow('Biaya Pengiriman', currencyFormat.format(shippingCost)),
-                      if (_withWorkshopInstallation) ...[
-                        const SizedBox(height: 8),
-                        _buildSummaryRow('Jasa Pasang di Bengkel Nine', currencyFormat.format(installCost)),
-                      ],
-                      const Divider(height: 24, color: Color(0x14000000)),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Total Pembayaran',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF14171A)),
-                          ),
-                          Text(
-                            currencyFormat.format(grandTotal),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF1C8000),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
       ),
-      bottomSheet: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x0C000000),
-              blurRadius: 16,
-              offset: Offset(0, -4),
-            ),
-          ],
-        ),
-        child: NineSpringTap(
-          onTap: () => _handlePaymentSuccess(context),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF8DC63F),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Center(
-              child: Text(
-                'Bayar Sekarang',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF14171A)),
-              ),
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenGutter,
+        AppSpacing.space2,
+        AppSpacing.screenGutter,
+        AppSpacing.space1,
+      ),
+      child: Row(
+        children: [
+          NineBackButton(
+            onPressed: () => unawaited(Navigator.of(context).maybePop()),
+          ),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Checkout Pesanan', style: AppTextStyles.titleMedium),
+                Text(
+                  'Konfirmasi alamat, kurir & tagihan pesanan',
+                  style: AppTextStyles.caption,
+                ),
+              ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  void _handlePaymentSuccess(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+  Widget _buildWarehouseCard(BuildContext context, MallState mallState) {
+    final warehouseName = mallState.selectedWarehouse?.name ??
+        (mallState.cartItems.isNotEmpty ? mallState.cartItems.first.warehouseName : '-');
+    return NineCard(
+      child: Row(
+        children: [
+          const NineIconBox(
+            icon: Icon(TablerIcons.building_warehouse),
+          ),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('DIKIRIM DARI', style: AppTextStyles.microHeader),
+                Text(
+                  warehouseName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.labelLarge,
+                ),
+              ],
+            ),
+          ),
+          NineButton(
+            text: 'Ubah',
+            size: NineSize.sm,
+            variant: NineButtonVariant.ghost,
+            onPressed: () => unawaited(Navigator.of(context).maybePop()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAddressSection(
+    BuildContext context,
+    CustomerAddressEntity? primaryAddr,
+  ) {
+    return NineCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE8F5DC),
-                  shape: BoxShape.circle,
+              const Icon(
+                TablerIcons.map_pin,
+                size: 18,
+                color: AppColors.successText,
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              Expanded(
+                child: Text(
+                  primaryAddr?.label ?? 'Alamat Pengiriman',
+                  style: AppTextStyles.labelLarge,
                 ),
-                child: const Icon(TablerIcons.check, color: Color(0xFF1C8000), size: 36),
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Pesanan Berhasil Dibuat!',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF14171A)),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Invoice #ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)} telah diterbitkan dan sedang disiapkan oleh gudang.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
-              ),
-              const SizedBox(height: 20),
-              NineSpringTap(
-                onTap: () {
-                  Navigator.of(dialogCtx).pop();
-                  context.read<MallBloc>().add(const ClearCartEvent());
-                  context.push(RouteNames.orderHistory);
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF14171A),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'Lihat Riwayat Pesanan',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
-                ),
+              NineButton(
+                text: primaryAddr != null ? 'Ubah' : 'Tambah',
+                size: NineSize.sm,
+                variant: NineButtonVariant.ghost,
+                onPressed: () =>
+                    unawaited(context.push(RouteNames.savedAddresses)),
               ),
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w900,
-          color: Color(0xFF6B7280),
-          letterSpacing: 0.8,
-        ),
+          const Divider(
+            height: AppSpacing.space4,
+            color: AppColors.borderSubtle,
+          ),
+          if (primaryAddr != null) ...[
+            Text(
+              '${primaryAddr.recipientName} (${primaryAddr.phone})',
+              style: AppTextStyles.labelMedium,
+            ),
+            const SizedBox(height: AppSpacing.space1),
+            Text(
+              '${primaryAddr.fullAddress}, ${primaryAddr.city ?? ''} ${primaryAddr.postalCode ?? ''}',
+              style: AppTextStyles.bodyCompact,
+            ),
+          ] else
+            Text(
+              'Tambahkan alamat pengiriman terlebih dahulu untuk menghitung ongkos kirim.',
+              style: AppTextStyles.bodyCompact,
+            ),
+        ],
       ),
     );
   }
 
-  Widget _buildSummaryRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildItemsSummary(List<CartItemEntity> items) {
+    return NineCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'PRODUK YANG DIBELI (${items.length})',
+            style: AppTextStyles.microHeader,
+          ),
+          const SizedBox(height: AppSpacing.space3),
+          for (int i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                height: AppSpacing.space4,
+                color: AppColors.borderSubtle,
+              ),
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: AppRadius.smRadius,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: MallProductImage(
+                      imageUrl: items[i].product.resolvedImageUrl,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items[i].product.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.labelMedium,
+                      ),
+                      Text(
+                        '${items[i].quantity} x ${formatMallRupiah(items[i].unitPrice)}',
+                        style: AppTextStyles.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                Text(
+                  formatMallRupiah(items[i].subtotal),
+                  style: AppTextStyles.tabularSmall,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShippingSection(BuildContext context, MallCheckoutState checkout) {
+    final preview = checkout.preview!;
+    final options = preview.shippingOptions.isNotEmpty
+        ? preview.shippingOptions
+        : [?preview.selectedShipping];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
-        Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF14171A))),
+        const NineSectionHeader(title: 'METODE PENGIRIMAN'),
+        const SizedBox(height: AppSpacing.space2),
+        if (options.isEmpty)
+          Text(
+            'Belum ada kurir yang melayani alamat ini.',
+            style: AppTextStyles.bodyCompact,
+          ),
+        for (int i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.space2),
+          NineRadioSelectionTile(
+            title: '${options[i].courierName} ${options[i].serviceType}'.trim(),
+            subtitle: [
+              if (options[i].etd.isNotEmpty) 'Estimasi ${options[i].etd}',
+              if (options[i].cost == 0) 'GRATIS' else formatMallRupiah(options[i].cost),
+            ].join(' • '),
+            leading: const Icon(TablerIcons.truck_delivery),
+            selected: options[i].sameService(checkout.selectedShipping),
+            onTap: () =>
+                context.read<MallCheckoutBloc>().add(SelectMallShippingEvent(options[i])),
+          ),
+        ],
       ],
     );
+  }
+
+  Widget _buildPaymentSection(BuildContext context, MallCheckoutState checkout) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const NineSectionHeader(title: 'METODE PEMBAYARAN'),
+        const SizedBox(height: AppSpacing.space2),
+        for (int i = 0; i < checkout.paymentMethods.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.space2),
+          NineRadioSelectionTile(
+            title: checkout.paymentMethods[i].name,
+            subtitle: checkout.paymentMethods[i].description,
+            leading: Icon(
+              checkout.paymentMethods[i].isQris ? TablerIcons.qrcode : TablerIcons.building_bank,
+            ),
+            selected: checkout.selectedPaymentSlug == checkout.paymentMethods[i].slug,
+            onTap: () => context
+                .read<MallCheckoutBloc>()
+                .add(SelectMallPaymentMethodEvent(checkout.paymentMethods[i].slug)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBillingBreakdown(MallOrderPreviewEntity preview) {
+    NineKeyValueRowData minus(String label, int value) => NineKeyValueRowData(
+          label: label,
+          value: '-${formatMallRupiah(value)}',
+          valueTone: NineTone.green,
+        );
+    final rows = <NineKeyValueRowData>[
+      NineKeyValueRowData(label: 'Subtotal Produk', value: formatMallRupiah(preview.subtotal)),
+      if (preview.productDiscount > 0) minus('Diskon Produk', preview.productDiscount),
+      NineKeyValueRowData(
+        label: 'Ongkos Kirim',
+        value: preview.shippingCost == 0 ? 'GRATIS' : formatMallRupiah(preview.shippingCost),
+        valueTone: preview.shippingCost == 0 ? NineTone.green : null,
+      ),
+      if (preview.packagingFee > 0)
+        NineKeyValueRowData(label: 'Biaya Packing', value: formatMallRupiah(preview.packagingFee)),
+      if (preview.adminFee > 0)
+        NineKeyValueRowData(label: 'Biaya Layanan', value: formatMallRupiah(preview.adminFee)),
+      if (preview.koinDiscount > 0) minus('Potongan N-Coins', preview.koinDiscount),
+      NineKeyValueRowData(
+        label: 'Total Pembayaran',
+        value: formatMallRupiah(preview.grandTotal),
+        valueTone: NineTone.green,
+        isTotal: true,
+        showDividerAbove: true,
+      ),
+    ];
+    return NineKeyValueTable(title: 'Rincian Tagihan', rows: rows);
   }
 }

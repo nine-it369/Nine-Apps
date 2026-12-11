@@ -25,9 +25,16 @@ import '../../features/home/presentation/blocs/global_search_event.dart';
 import '../../features/home/presentation/screens/driveclub_leaderboard_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/screens/home_search_screen.dart';
+import '../../features/mall/domain/entities/mall_entities.dart';
+import '../../features/mall/presentation/blocs/mall_checkout_bloc.dart';
+import '../../features/mall/presentation/blocs/mall_payment_bloc.dart';
+import '../../features/mall/presentation/blocs/mall_product_detail_bloc.dart';
 import '../../features/mall/presentation/screens/mall_cart_screen.dart';
+import '../../features/mall/presentation/screens/mall_category_screen.dart';
 import '../../features/mall/presentation/screens/mall_checkout_screen.dart';
 import '../../features/mall/presentation/screens/mall_landing_screen.dart';
+import '../../features/mall/presentation/screens/mall_payment_sse_screen.dart';
+import '../../features/mall/presentation/screens/mall_product_detail_screen.dart';
 import '../../features/profile/presentation/screens/change_password_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/loyalty_points_screen.dart';
@@ -216,6 +223,33 @@ class AppRouter {
         builder: (context, state) => const OrderHistoryScreen(),
       ),
       GoRoute(
+        path: RouteNames.mallCategory,
+        name: 'mallCategory',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
+          final title = state.extra as String?;
+          return MallCategoryScreen(categoryId: id, categoryTitle: title);
+        },
+      ),
+      GoRoute(
+        path: RouteNames.mallProductDetail,
+        name: 'mallProductDetail',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
+          final initialProduct = state.extra as MallProductEntity?;
+          return BlocProvider<MallProductDetailBloc>(
+            create: (_) => sl<MallProductDetailBloc>()
+              ..add(
+                LoadMallProductDetailEvent(
+                  productId: id,
+                  initialProduct: initialProduct,
+                ),
+              ),
+            child: const MallProductDetailScreen(),
+          );
+        },
+      ),
+      GoRoute(
         path: RouteNames.mallCart,
         name: 'mallCart',
         builder: (context, state) => const MallCartScreen(),
@@ -223,7 +257,26 @@ class AppRouter {
       GoRoute(
         path: RouteNames.mallCheckout,
         name: 'mallCheckout',
-        builder: (context, state) => const MallCheckoutScreen(),
+        builder: (context, state) => BlocProvider<MallCheckoutBloc>(
+          create: (_) => sl<MallCheckoutBloc>(),
+          child: const MallCheckoutScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.mallPayment,
+        name: 'mallPayment',
+        builder: (context, state) {
+          // Deep links / "Bayar Sekarang" pass only the order number; the real
+          // instructions are then fetched from GET /payments/:orderNumber.
+          final orderNumber = state.pathParameters['orderId'] ?? '';
+          final extra = state.extra;
+          final session = extra is MallPaymentSessionEntity ? extra : null;
+          return BlocProvider<MallPaymentBloc>(
+            create: (_) => sl<MallPaymentBloc>()
+              ..add(StartMallPaymentWatchEvent(orderNumber, session: session)),
+            child: const MallPaymentSseScreen(),
+          );
+        },
       ),
       GoRoute(
         path: RouteNames.login,

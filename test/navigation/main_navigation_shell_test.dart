@@ -92,8 +92,9 @@ void main() {
       expect(find.text('100% Suku Cadang Resmi & Garansi Nasional'), findsOneWidget);
       expect(find.text('Lacak Pengiriman Pesanan (AWB)'), findsOneWidget);
       expect(find.text('JELAJAHI PRODUK KAMI'), findsOneWidget);
-      expect(find.text('VOUCHER BELANJA'), findsOneWidget);
-      expect(find.text('FLASH SALE NINE MALL'), findsOneWidget);
+      // Mall API is unreachable in widget tests: no fabricated flash-sale/voucher cards.
+      expect(find.text('Booking Teknisi & Bengkel Resmi'), findsOneWidget);
+      expect(find.text('GALERI VIDEO PRODUK'), findsOneWidget);
 
       // 4. Tap Tab: Aksesoris
       await tester.tap(find.text('Aksesoris'));

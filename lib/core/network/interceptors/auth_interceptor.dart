@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 class AuthInterceptor extends Interceptor {
   String? _cachedToken;
 
+  String? get currentToken => _cachedToken;
+
   void setToken(String? token) {
     _cachedToken = token;
   }

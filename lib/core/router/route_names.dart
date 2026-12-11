@@ -6,8 +6,16 @@ class RouteNames {
   static const String driveClubLeaderboard = '/driveclub';
   static const String accessories = '/accessories';
   static const String mall = '/mall';
+  static const String mallCategory = '/mall/category/:id';
+  static const String mallProductDetail = '/mall/product/:id';
   static const String mallCart = '/mall/cart';
   static const String mallCheckout = '/mall/checkout';
+  static const String mallPayment = '/mall/payment/:orderId';
+
+  static String mallCategoryPath(int id) => '/mall/category/$id';
+  static String mallProductDetailPath(int id) => '/mall/product/$id';
+  static String mallPaymentPath(String orderId) =>
+      '/mall/payment/${Uri.encodeComponent(orderId)}';
   static const String profile = '/profile';
 
   static const String garage = '/garage';

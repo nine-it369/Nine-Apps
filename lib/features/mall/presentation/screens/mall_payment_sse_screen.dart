@@ -1,0 +1,315 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../core/router/route_names.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../domain/entities/mall_entities.dart';
+import '../blocs/mall_payment_bloc.dart';
+import '../widgets/mall_shared_widgets.dart';
+
+/// SCR-13: Mall Payment QRIS / VA Real-Time SSE Screen (`/mall/payment/:orderId`).
+class MallPaymentSseScreen extends StatelessWidget {
+  const MallPaymentSseScreen({super.key});
+
+  void _copyCode(BuildContext context, String value, String label) {
+    unawaited(Clipboard.setData(ClipboardData(text: value)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$label disalin ke clipboard.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<MallPaymentBloc, MallPaymentState>(
+      listenWhen: (prev, curr) => prev.errorMessage != curr.errorMessage,
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.errorMessage!)),
+          );
+        }
+      },
+      builder: (context, state) {
+        final session = state.session;
+        final statusMeta = mallPaymentStatusMeta(state.status);
+
+        return Scaffold(
+          backgroundColor: AppColors.canvas,
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildTopBar(context),
+                Expanded(
+                  child: state.loadStatus == MallPaymentLoadStatus.loading
+                      ? const NineScreenLoading(message: 'Memuat instruksi pembayaran...')
+                      : session == null
+                      ? Padding(
+                          padding: const EdgeInsets.all(AppSpacing.screenGutter),
+                          child: NineErrorState(
+                            title: 'Instruksi Pembayaran Belum Tersedia',
+                            message: state.errorMessage ??
+                                'Silakan coba lagi atau bayar dari Riwayat Pesanan.',
+                            onRetry: () => context
+                                .read<MallPaymentBloc>()
+                                .add(StartMallPaymentWatchEvent(state.orderNumber)),
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.screenGutter,
+                            AppSpacing.space2,
+                            AppSpacing.screenGutter,
+                            AppSpacing.space8,
+                          ),
+                          child: Column(
+                            children: [
+                              _buildOrderSummaryCard(
+                                context,
+                                session: session,
+                                statusMeta: statusMeta,
+                                isLiveUpdating: state.isLiveUpdating,
+                              ),
+                              const SizedBox(height: AppSpacing.space4),
+                              if (state.status == MallPaymentStatus.paid)
+                                _buildPaidCard(context, session)
+                              else if (state.status == MallPaymentStatus.waiting)
+                                _buildInstructionCard(context, session, state)
+                              else
+                                NineAlert(
+                                  tone: NineTone.danger,
+                                  title: state.status == MallPaymentStatus.expired
+                                      ? 'Batas waktu pembayaran habis'
+                                      : 'Pembayaran dibatalkan atau gagal',
+                                  description:
+                                      'Buat ulang pembayaran dari Riwayat Pesanan bila pesanan masih aktif.',
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenGutter,
+        AppSpacing.space2,
+        AppSpacing.screenGutter,
+        AppSpacing.space1,
+      ),
+      child: Row(
+        children: [
+          NineBackButton(
+            onPressed: () => unawaited(Navigator.of(context).maybePop()),
+          ),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Pembayaran Pesanan', style: AppTextStyles.titleMedium),
+                Text(
+                  'Selesaikan pembayaran sebelum batas waktu berakhir',
+                  style: AppTextStyles.caption,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderSummaryCard(
+    BuildContext context, {
+    required MallPaymentSessionEntity session,
+    required ({String label, NineTone tone}) statusMeta,
+    required bool isLiveUpdating,
+  }) {
+    return NineCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('NOMOR PESANAN', style: AppTextStyles.microHeader),
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      session.orderNumber,
+                      style: AppTextStyles.mono.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: NineStatusPill(
+                  label: statusMeta.label,
+                  tone: statusMeta.tone,
+                ),
+              ),
+            ],
+          ),
+          const Divider(
+            height: AppSpacing.space6,
+            color: AppColors.borderSubtle,
+          ),
+          Text('TOTAL TAGIHAN', style: AppTextStyles.microHeader),
+          const SizedBox(height: AppSpacing.space1),
+          Text(
+            formatMallRupiah(session.amount),
+            style: AppTextStyles.monoLarge.copyWith(
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space1),
+          Text(
+            isLiveUpdating
+                ? 'Status diperbarui otomatis secara real-time'
+                : 'Ketuk "Cek Status Pembayaran" untuk memperbarui',
+            style: AppTextStyles.caption,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shows exactly what the backend returned: the Midtrans QRIS image, a VA
+  /// number or a payment code. Nothing is generated client-side.
+  Widget _buildInstructionCard(
+    BuildContext context,
+    MallPaymentSessionEntity session,
+    MallPaymentState state,
+  ) {
+    final qrUrl = session.qrImageUrl;
+    final code = session.vaNumber ?? session.paymentCode;
+    final copyLabel = session.vaNumber != null ? 'Nomor Virtual Account' : 'Kode Pembayaran';
+    final expiresAt = session.expiresAt;
+
+    final actions = Column(
+      children: [
+        if (expiresAt != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: NineCountdownTimer(
+              duration: session.remainingAt(DateTime.now()),
+              prefixLabel: 'BATAS BAYAR',
+              showHours: true,
+              onExpired: () =>
+                  context.read<MallPaymentBloc>().add(const MallPaymentExpiredEvent()),
+            ),
+          ),
+        const SizedBox(height: AppSpacing.space4),
+        NineButton(
+          text: 'Cek Status Pembayaran',
+          block: true,
+          loading: state.isCheckingStatus,
+          leadingIcon: const Icon(TablerIcons.refresh, size: 16),
+          onPressed: () =>
+              context.read<MallPaymentBloc>().add(const CheckMallPaymentStatusEvent()),
+        ),
+        if (code != null) ...[
+          const SizedBox(height: AppSpacing.space2),
+          NineButton(
+            text: 'Salin $copyLabel',
+            block: true,
+            variant: NineButtonVariant.secondary,
+            leadingIcon: const Icon(TablerIcons.copy, size: 16),
+            onPressed: () => _copyCode(context, code, copyLabel),
+          ),
+        ],
+      ],
+    );
+
+    if (qrUrl != null) {
+      return NineDynamicQrCard(
+        title: 'QRIS',
+        subtitle: 'Pindai dengan aplikasi bank atau e-wallet Anda',
+        codeLabel: session.orderNumber,
+        qrChild: SizedBox(
+          width: 200,
+          height: 200,
+          child: Image.network(
+            qrUrl,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const Center(
+              child: Icon(TablerIcons.qrcode_off, size: 48, color: AppColors.textMuted),
+            ),
+          ),
+        ),
+        footerAction: actions,
+      );
+    }
+
+    return NineCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(copyLabel.toUpperCase(), style: AppTextStyles.microHeader),
+          if (session.vaBank != null)
+            Text(session.vaBank!.toUpperCase(), style: AppTextStyles.labelMedium),
+          const SizedBox(height: AppSpacing.space2),
+          SelectableText(
+            code ?? '-',
+            style: AppTextStyles.monoLarge.copyWith(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: AppSpacing.space4),
+          actions,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaidCard(
+    BuildContext context,
+    MallPaymentSessionEntity session,
+  ) {
+    return NineCard(
+      padding: NineCardPadding.lg,
+      child: Column(
+        children: [
+          const NineIconBox(
+            icon: Icon(TablerIcons.circle_check),
+            size: NineSize.lg,
+          ),
+          const SizedBox(height: AppSpacing.space4),
+          Text(
+            'Pembayaran Terverifikasi!',
+            style: AppTextStyles.h3,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            'Pesanan ${session.orderNumber} telah lunas dan sedang disiapkan oleh gudang Nine Mall.',
+            style: AppTextStyles.bodyCompact,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.space5),
+          NineButton(
+            text: 'Lihat Riwayat Pesanan',
+            block: true,
+            onPressed: () => unawaited(context.push(RouteNames.orderHistory)),
+          ),
+        ],
+      ),
+    );
+  }
+}

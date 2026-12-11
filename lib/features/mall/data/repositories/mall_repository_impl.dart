@@ -3,61 +3,162 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/mall_entities.dart';
 import '../../domain/repositories/i_mall_repository.dart';
+import '../datasources/mall_payment_sse_datasource.dart';
 import '../datasources/mall_remote_datasource.dart';
 
 class MallRepositoryImpl implements IMallRepository {
   final IMallRemoteDataSource remoteDataSource;
+  final IMallPaymentSseDataSource? paymentStream;
 
-  MallRepositoryImpl(this.remoteDataSource);
+  MallRepositoryImpl(this.remoteDataSource, {this.paymentStream});
 
-  @override
-  Future<Either<Failure, List<MallCarouselEntity>>> getCarousels() async {
+  Future<Either<Failure, T>> _guard<T>(
+    Future<T> Function() action, {
+    required String fallback,
+  }) async {
     try {
-      final result = await remoteDataSource.getCarousels();
-      return Either.right(result);
-    } catch (_) {
-      // Fallback with official Directus asset banner
-      return Either.right([
-        const MallCarouselEntity(
-          batchName: 'banner-home',
-          imageUrl: 'https://directus.nine.co.id/assets/e9ce0a22-ed0c-4f67-9a29-9698e7b9afcb',
-        ),
-      ]);
+      return Either.right(await action());
+    } on Object catch (e) {
+      return Either.left(mapExceptionToFailure(e, fallback: fallback));
     }
   }
 
   @override
-  Future<Either<Failure, List<MallCategoryEntity>>> getCategories() async {
-    try {
-      final result = await remoteDataSource.getCategories();
-      return Either.right(result);
-    } catch (_) {
-      return Either.right([
-        const MallCategoryEntity(id: 1, name: 'Headlight', slug: 'headlight'),
-        const MallCategoryEntity(id: 2, name: 'Shooting Light', slug: 'shooting_light'),
-        const MallCategoryEntity(id: 13, name: 'Biled', slug: 'biled'),
-        const MallCategoryEntity(id: 17, name: 'DRL', slug: 'drl'),
-      ]);
-    }
-  }
+  Future<Either<Failure, List<MallCarouselEntity>>> getCarousels() => _guard(
+        remoteDataSource.getCarousels,
+        fallback: 'Gagal memuat banner Nine Mall.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallCategoryEntity>>> getCategories() => _guard(
+        remoteDataSource.getCategories,
+        fallback: 'Gagal memuat kategori produk.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallWarehouseEntity>>> getWarehouses() => _guard(
+        remoteDataSource.getWarehouses,
+        fallback: 'Gagal memuat daftar gudang pengiriman.',
+      );
 
   @override
   Future<Either<Failure, List<MallProductEntity>>> getVariants({
     int? categoryId,
     String? search,
+    int? warehouseId,
     int limit = 20,
     int page = 1,
-  }) async {
-    try {
-      final result = await remoteDataSource.getVariants(
-        categoryId: categoryId,
-        search: search,
-        limit: limit,
-        page: page,
+  }) =>
+      _guard(
+        () => remoteDataSource.getVariants(
+          categoryId: categoryId,
+          search: search,
+          warehouseId: warehouseId,
+          limit: limit,
+          page: page,
+        ),
+        fallback: 'Gagal memuat katalog produk Nine Mall.',
       );
-      return Either.right(result);
-    } catch (e) {
-      return Either.left(mapExceptionToFailure(e));
-    }
+
+  @override
+  Future<Either<Failure, MallProductEntity>> getVariantDetail(
+    int id, {
+    int? warehouseId,
+  }) =>
+      _guard(
+        () => remoteDataSource.getVariantDetail(id, warehouseId: warehouseId),
+        fallback: 'Gagal memuat detail produk.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallProductEntity>>> getFlashSaleVariants({
+    int? warehouseId,
+    int limit = 8,
+  }) =>
+      _guard(
+        () => remoteDataSource.getFlashSaleVariants(
+          warehouseId: warehouseId,
+          limit: limit,
+        ),
+        fallback: 'Gagal memuat promo flash sale.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallVideoEntity>>> getVideos() => _guard(
+        remoteDataSource.getVideos,
+        fallback: 'Gagal memuat galeri video produk.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallVoucherEntity>>> getVouchers() => _guard(
+        remoteDataSource.getVouchers,
+        fallback: 'Gagal memuat voucher belanja.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallProductReviewEntity>>> getVariantReviews(
+    String slug, {
+    int page = 1,
+    int limit = 10,
+  }) =>
+      _guard(
+        () => remoteDataSource.getVariantReviews(slug, page: page, limit: limit),
+        fallback: 'Gagal memuat ulasan produk.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallPaymentMethodEntity>>> getPaymentMethods() => _guard(
+        remoteDataSource.getPaymentMethods,
+        fallback: 'Gagal memuat metode pembayaran.',
+      );
+
+  @override
+  Future<Either<Failure, MallOrderPreviewEntity>> previewOrder(MallCheckoutRequest request) =>
+      _guard(
+        () => remoteDataSource.previewOrder(request),
+        fallback: 'Gagal menghitung ringkasan pesanan.',
+      );
+
+  @override
+  Future<Either<Failure, MallPaymentSessionEntity>> createOrderAndPayment(
+    MallCheckoutRequest request,
+  ) =>
+      _guard(
+        () => remoteDataSource.createOrderAndPayment(request),
+        fallback: 'Gagal memproses pesanan dan pembayaran.',
+      );
+
+  @override
+  Future<Either<Failure, MallPaymentSessionEntity>> getPayment(String orderNumber) => _guard(
+        () => remoteDataSource.getPayment(orderNumber),
+        fallback: 'Gagal memuat instruksi pembayaran.',
+      );
+
+  @override
+  Stream<MallPaymentStatus> watchPaymentStatus(String orderNumber) {
+    final source = paymentStream;
+    if (source == null) return const Stream.empty();
+    return source
+        .subscribePayment(orderNumber)
+        .where((e) => !e.isHeartbeat && !e.isConnected)
+        .map((e) => e.status)
+        .handleError(
+          (Object error, StackTrace _) => throw mapExceptionToFailure(
+            error,
+            fallback: 'Status pembayaran belum dapat dipantau.',
+          ),
+        );
   }
+
+  @override
+  void stopWatchingPayment() => paymentStream?.unsubscribe();
+
+  @override
+  Future<Either<Failure, MallShipmentTrackingEntity>> trackShipment(
+    String awbOrOrderNumber,
+  ) =>
+      _guard(
+        () => remoteDataSource.trackShipment(awbOrOrderNumber),
+        fallback: 'Gagal melacak nomor resi pengiriman.',
+      );
 }
