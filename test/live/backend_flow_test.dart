@@ -11,6 +11,7 @@ import 'package:nine_apps/features/auth/data/datasources/auth_remote_datasource.
 import 'package:nine_apps/features/garage/data/datasources/garage_remote_datasource.dart';
 import 'package:nine_apps/features/garage/data/datasources/garage_sse_datasource.dart';
 import 'package:nine_apps/features/garage/data/repositories/garage_repository_impl.dart';
+import 'package:nine_apps/features/garage/domain/entities/variant_entity.dart';
 import 'package:nine_apps/features/garage/domain/usecases/cancel_preview_booking_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/claim_voucher_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/get_availability_usecase.dart';
@@ -107,6 +108,7 @@ void main() {
     required bool Function(BookingState s) pick,
     required void Function(BookingBloc bloc) select,
     required int daysAhead,
+    required String vehicleType,
   }) async {
     final bloc = newBooking();
     addTearDown(bloc.close);
@@ -116,13 +118,15 @@ void main() {
     bloc
       ..add(const UpdateContactEvent(address: 'Jl. Uji Coba No. 1', notes: 'Lampu redup'))
       ..add(SelectRegencyEvent(regency))
-      ..add(const UpdateVehicleEvent(
-        vehicleType: 'motorcycle',
-        model: 'Honda Vario',
+      ..add(UpdateVehicleEvent(
+        vehicleType: vehicleType,
+        model: 'Honda Uji',
         plat: 'B 1234 UJI',
         color: 'Hitam',
       ));
-    await until(bloc, (s) => s.vehicleType == 'motorcycle' && !s.isCatalogLoading && pick(s), 'katalog');
+    // A new vehicle type reloads the catalog; let that start before waiting for it.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await until(bloc, (s) => !s.isCatalogLoading && pick(s), 'katalog');
     select(bloc);
     await until(bloc, (s) => s.selectedItemCount > 0, 'pilihan');
     for (var step = 2; step <= 4; step++) {
@@ -151,6 +155,7 @@ void main() {
     test('booking with a package and its add-on costs what the app showed', () async {
       final shown = await book(
         daysAhead: 6,
+        vehicleType: 'car',
         pick: (s) => s.availablePackages.any((p) => p.addonsFor(false).any((a) => a.isInStock)),
         select: (bloc) {
           final package = bloc.state.availablePackages
@@ -176,7 +181,8 @@ void main() {
       final edit = newBooking();
       addTearDown(edit.close);
       edit.add(LoadBookingForEditEvent(ticket));
-      await until(edit, (s) => s.isEditing && !s.isLoading && !s.isLoadingSlots && s.timeSlots.isNotEmpty, 'edit');
+      await until(edit, (s) => s.isEditing && s.currentStep >= 3 && !s.isLoadingSlots && s.timeSlots.isNotEmpty, 'edit');
+      expect(edit.state.errorMessage, isNull);
       expect(edit.state.totalAmount, shown.totalAmount);
       final newDate = DateTime.now().add(const Duration(days: 9));
       edit.add(SelectDateEvent(newDate));
@@ -195,20 +201,20 @@ void main() {
     });
 
     test('booking with a service and an installed product', () async {
+      bool installable(VariantEntity v) =>
+          v.isInStock && v.installServiceFor(vehicleType: 'motorcycle', isEv: false) != null;
       final shown = await book(
         daysAhead: 7,
+        vehicleType: 'motorcycle',
         pick: (s) =>
-            s.visibleServices.isNotEmpty &&
-            s.availableVariants.any((v) => v.isInStock && v.requiredServices.isNotEmpty),
+            s.visibleServices.any((x) => x.requiredTechnicians > 0) && s.availableVariants.any(installable),
         select: (bloc) {
           final s = bloc.state;
           bloc
             ..add(ToggleServiceSelectionEvent(
                 s.visibleServices.firstWhere((x) => x.requiredTechnicians > 0)))
             ..add(ToggleVariantSelectionEvent(
-              variant: s.availableVariants.firstWhere((v) =>
-                  v.isInStock &&
-                  v.installServiceFor(vehicleType: 'motorcycle', isEv: false) != null),
+              variant: s.availableVariants.firstWhere(installable),
               withInstallation: true,
             ));
         },
@@ -318,9 +324,10 @@ void main() {
           .timeout(const Duration(seconds: 28));
       expect(paid.errorMessage, isNull);
       final session = paid.paymentSession!;
-      expect(session.vaNumber, isNotEmpty);
+      expect(session.hasInstructions, isTrue);
+      expect(session.paymentPage?.host, endsWith('midtrans.com'));
       expect(session.amount, preview.grandTotal);
-      expect((await mall.getPayment(session.orderNumber)).vaNumber, session.vaNumber);
+      expect((await mall.getPayment(session.orderNumber)).paymentPage, session.paymentPage);
       expect(await mall.getCart(), isEmpty, reason: 'ordered lines leave the cart');
 
       Future<String> status() async => (await profile.getOrders())

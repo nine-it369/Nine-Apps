@@ -581,6 +581,7 @@ class MallPaymentSessionModel extends MallPaymentSessionEntity {
     super.vaNumber,
     super.vaBank,
     super.paymentCode,
+    super.paymentPage,
     super.expiresAt,
     super.status,
   });
@@ -601,11 +602,19 @@ class MallPaymentSessionModel extends MallPaymentSessionEntity {
           _nonEmpty(json['billKey']),
       vaBank: _nonEmpty(firstVa['bank']) ?? _nonEmpty(json['billerCode']),
       paymentCode: _nonEmpty(json['paymentCode']),
+      paymentPage: _midtransPage(json['redirectUrl'] ?? json['snapRedirectUrl']),
       expiresAt: rawExpiry == null ? null : DateTime.tryParse(rawExpiry),
       status: MallPaymentStatus.fromApi(
         (json['status'] ?? json['transactionStatus'] ?? '').toString(),
       ),
     );
+  }
+
+  /// Customers pay there, so only Midtrans' own secure pages are accepted.
+  static Uri? _midtransPage(dynamic raw) {
+    final uri = Uri.tryParse(raw?.toString() ?? '');
+    if (uri == null || uri.scheme != 'https') return null;
+    return uri.host.endsWith('.midtrans.com') ? uri : null;
   }
 }
 

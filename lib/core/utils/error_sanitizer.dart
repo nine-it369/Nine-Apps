@@ -46,6 +46,10 @@ class ErrorSanitizer {
       RegExp(r'^\w*(exception|error)\s*[:(]', caseSensitive: false);
 
   static final List<_Rule> _rules = [
+    _Rule(
+      (m) => m.contains('too many'),
+      'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.',
+    ),
     // Auth (garage backend). Wrong password and unknown phone share one
     // message so the app does not reveal which numbers are registered.
     _Rule(

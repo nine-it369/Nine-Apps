@@ -9,6 +9,7 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/external_launcher.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
@@ -168,7 +169,7 @@ class MallPaymentSseScreen extends StatelessWidget {
   }
 
   /// Shows exactly what the backend returned: the Midtrans QRIS image, a VA
-  /// number or a payment code. Nothing is generated client-side.
+  /// number, a payment code or its payment page. Nothing is generated client-side.
   Widget _buildInstructionCard(
     BuildContext context,
     MallPaymentSessionEntity session,
@@ -178,6 +179,7 @@ class MallPaymentSseScreen extends StatelessWidget {
     final code = session.vaNumber ?? session.paymentCode;
     final copyLabel = session.vaNumber != null ? 'Nomor Virtual Account' : 'Kode Pembayaran';
     final expiresAt = session.expiresAt;
+    final paymentPage = session.paymentPage;
 
     final actions = Column(
       children: [
@@ -193,8 +195,21 @@ class MallPaymentSseScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.space4),
+        if (qrUrl == null && code == null && paymentPage != null) ...[
+          NinePillButton(
+            label: 'Bayar Sekarang',
+            leading: TablerIcons.external_link,
+            onPressed: () => unawaited(openExternally(
+              context,
+              paymentPage,
+              failure: 'Halaman pembayaran tidak dapat dibuka. Silakan coba lagi.',
+            )),
+          ),
+          const SizedBox(height: AppSpacing.space2),
+        ],
         NinePillButton(
           label: 'Cek Status Pembayaran',
+          secondary: qrUrl == null && code == null,
           isLoading: state.isCheckingStatus,
           leading: TablerIcons.refresh,
           onPressed: () =>
@@ -232,6 +247,24 @@ class MallPaymentSseScreen extends StatelessWidget {
       );
     }
 
+    if (code == null) {
+      return BentoCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Selesaikan di halaman Midtrans', style: AppTextStyles.titleMedium),
+            const SizedBox(height: AppSpacing.space1),
+            Text(
+              'Halaman pembayaran aman akan terbuka di browser. '
+              'Setelah membayar, kembali ke sini untuk melihat statusnya.',
+              style: AppTextStyles.bodyCompact,
+            ),
+            actions,
+          ],
+        ),
+      );
+    }
+
     return BentoCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +274,7 @@ class MallPaymentSseScreen extends StatelessWidget {
             Text(session.vaBank!.toUpperCase(), style: AppTextStyles.labelMedium),
           const SizedBox(height: AppSpacing.space2),
           SelectableText(
-            code ?? '-',
+            code,
             style: AppTextStyles.monoLarge.copyWith(color: AppColors.textPrimary),
           ),
           const SizedBox(height: AppSpacing.space4),

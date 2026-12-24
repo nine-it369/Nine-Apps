@@ -1,9 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nine_apps/features/garage/data/models/package_model.dart';
+import 'package:nine_apps/features/garage/data/models/service_model.dart';
 import 'package:nine_apps/features/garage/domain/entities/package_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/service_entity.dart';
 import 'package:nine_apps/features/garage/domain/utils/duration_calculator.dart';
 
 void main() {
+  test('BiLED detection accepts the lists the API models produce', () {
+    final packages = <PackageModel>[
+      PackageModel.fromJson(const {
+        'id': 1,
+        'name': 'Paket Terang',
+        'services': [
+          {
+            'service': {'id': 2, 'name': 'Jasa Bi-LED'},
+          },
+        ],
+      }),
+    ];
+    expect(
+      DurationCalculator.hasBiledService(services: <ServiceModel>[], packages: packages),
+      isTrue,
+    );
+  });
+
   group('DurationCalculator - Bi-LED Detection', () {
     test('isBiledServiceName detects various biled spellings', () {
       expect(DurationCalculator.isBiledServiceName('Jasa Pemasangan Bi-LED Projector'), isTrue);

@@ -226,6 +226,32 @@ void main() {
       await expectLater(ds.getCarousels(), throwsA(isA<DioException>()));
     });
 
+    test('payment page is only accepted from Midtrans over https', () {
+      Uri? page(String url) => MallPaymentSessionModel.fromJson({
+            'orderNumber': 'ORD-1',
+            'grossAmount': '1000',
+            'paymentType': 'snap',
+            'redirectUrl': url,
+          }).paymentPage;
+      expect(page('https://app.midtrans.com/snap/v4/redirection/x'), isNotNull);
+      expect(page('http://app.midtrans.com/x'), isNull);
+      expect(page('https://midtrans.com.evil.test/x'), isNull);
+      expect(page('https://evilmidtrans.com/x'), isNull);
+    });
+
+    test('a refused voucher keeps its reason', () {
+      final preview = MallOrderPreviewModel.fromJson({
+        'subtotal': 10,
+        'grand_total': 10,
+        'vouchers': {
+          'product': {'code': 'X', 'is_valid': false, 'message': 'Kode voucher tidak ditemukan'},
+          'shipping': {'code': 'Y', 'is_valid': true, 'message': 'ok'},
+        },
+      });
+      expect(preview.issueOf(const MallAppliedVoucher('X')), 'Kode voucher tidak ditemukan');
+      expect(preview.issueOf(const MallAppliedVoucher('Y', isShipping: true)), isNull);
+    });
+
     test('voucher, video, warehouse and shipping DTO variants', () {
       expect(
         MallVoucherModel.fromJson(const {'code': 'A', 'discount_type': 'fixed', 'discount_value': 25000}).discountLabel,

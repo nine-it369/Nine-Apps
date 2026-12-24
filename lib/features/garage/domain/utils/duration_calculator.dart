@@ -21,7 +21,8 @@ class DurationCalculator {
     required List<ServiceEntity> services,
     required List<PackageEntity> packages,
   }) =>
-      services.followedBy(packages.expand((p) => p.services)).any((s) => isBiledServiceName(s.name));
+      services.any((s) => isBiledServiceName(s.name)) ||
+      packages.any((p) => p.services.any((s) => isBiledServiceName(s.name)));
 
   static bool isBiledServiceName(String? name) =>
       name != null && RegExp(r'bi[- ]?led', caseSensitive: false).hasMatch(name);

@@ -710,6 +710,9 @@ class MallPaymentSessionEntity extends Equatable {
   final String? vaNumber;
   final String? vaBank;
   final String? paymentCode;
+
+  /// Midtrans payment page, already limited to the chosen payment method.
+  final Uri? paymentPage;
   final DateTime? expiresAt;
   final MallPaymentStatus status;
 
@@ -721,12 +724,14 @@ class MallPaymentSessionEntity extends Equatable {
     this.vaNumber,
     this.vaBank,
     this.paymentCode,
+    this.paymentPage,
     this.expiresAt,
     this.status = MallPaymentStatus.waiting,
   });
 
   /// The customer has something real to pay with.
   bool get hasInstructions =>
+      paymentPage != null ||
       (qrImageUrl?.isNotEmpty ?? false) ||
       (vaNumber?.isNotEmpty ?? false) ||
       (paymentCode?.isNotEmpty ?? false);
@@ -746,6 +751,7 @@ class MallPaymentSessionEntity extends Equatable {
         vaNumber: vaNumber,
         vaBank: vaBank,
         paymentCode: paymentCode,
+        paymentPage: paymentPage,
         expiresAt: expiresAt,
         status: status ?? this.status,
       );
@@ -759,6 +765,7 @@ class MallPaymentSessionEntity extends Equatable {
         vaNumber,
         vaBank,
         paymentCode,
+        paymentPage,
         expiresAt,
         status,
       ];
