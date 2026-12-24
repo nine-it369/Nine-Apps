@@ -449,14 +449,33 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
 
   @override
   Future<BookingModel> getCustomerBookingDetail(String ticket) async {
-    final response = await apiClient.get<Map<String, dynamic>>(
-      ApiEndpoints.customerBookingDetail(ticket),
-    );
+    final (response, bill) = await (
+      apiClient.get<Map<String, dynamic>>(ApiEndpoints.customerBookingDetail(ticket)),
+      _bookingBill(ticket),
+    ).wait;
     final data = response.data?['data'];
     if (response.statusCode == 200 && data is Map<String, dynamic>) {
-      return BookingModel.fromJson(data);
+      return BookingModel.fromJson({...data, ...bill});
     }
     throw const ServerException(message: 'Detail reservasi tidak ditemukan.');
+  }
+
+  /// The history endpoint leaves the voucher out of its amounts; the booking itself
+  /// has what the customer really pays. Without it the history amounts stay.
+  Future<Map<String, dynamic>> _bookingBill(String ticket) async {
+    try {
+      final response = await apiClient.get<Map<String, dynamic>>(
+        '${ApiEndpoints.bookings}/${Uri.encodeComponent(ticket)}',
+      );
+      final data = response.data?['data'];
+      if (data is! Map<String, dynamic> || data['total_amount'] == null) return const {};
+      return {
+        'total_amount': data['total_amount'],
+        'discount_amount': data['discount_amount'],
+      };
+    } on Exception {
+      return const {};
+    }
   }
 
   @override

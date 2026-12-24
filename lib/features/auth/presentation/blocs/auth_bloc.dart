@@ -2,44 +2,55 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 import '../../domain/usecases/auth_usecases.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  /// Minimum wait before the registration OTP can be re-sent.
-  static const Duration otpResendCooldown = Duration(seconds: 60);
-
   final LoginUseCase loginUseCase;
   final RegisterUseCase registerUseCase;
-  final ResendRegistrationOtpUseCase resendRegistrationOtpUseCase;
+  final CheckWhatsappVerificationUseCase checkVerificationUseCase;
   final VerifyRegistrationUseCase verifyRegistrationUseCase;
   final RequestPasswordResetUseCase requestPasswordResetUseCase;
   final ConfirmPasswordResetUseCase confirmPasswordResetUseCase;
   final GetCurrentUserUseCase getCurrentUserUseCase;
   final LogoutUseCase logoutUseCase;
-  final DateTime Function() _now;
+
+  bool _isChecking = false;
+
+  /// Opens the session once WhatsApp has confirmed the number. Holds the password or
+  /// the verification token, so it lives only here and never in [AuthState].
+  Future<Either<Failure, UserEntity>> Function()? _openSession;
 
   AuthBloc({
     required this.loginUseCase,
     required this.registerUseCase,
-    required this.resendRegistrationOtpUseCase,
+    required this.checkVerificationUseCase,
     required this.verifyRegistrationUseCase,
     required this.requestPasswordResetUseCase,
     required this.confirmPasswordResetUseCase,
     required this.getCurrentUserUseCase,
     required this.logoutUseCase,
-    DateTime Function()? now,
-  })  : _now = now ?? DateTime.now,
-        super(const AuthState()) {
+  }) : super(const AuthState()) {
+    on<OpenAuthEvent>((event, emit) {
+      // A verification started on the other channel cannot be finished here.
+      final isOtherChannel = event.channel != state.channel;
+      if (isOtherChannel) _openSession = null;
+      emit(state.copyWith(
+        channel: event.channel,
+        clearPending: isOtherChannel,
+        clearResetIdentifier: isOtherChannel,
+      ));
+    });
     on<CheckAuthSessionEvent>(_onCheckSession);
     on<LoginWithPhonePasswordEvent>(_onLogin);
     on<RegisterCustomerEvent>(_onRegister);
-    on<ResendRegistrationOtpEvent>(_onResendOtp);
-    on<VerifyRegistrationOtpEvent>(_onVerifyOtp);
-    on<CancelPendingRegistrationEvent>(
-      (event, emit) => emit(state.copyWith(status: AuthStatus.unauthenticated, clearOtp: true)),
-    );
+    on<CheckWhatsappVerificationEvent>(_onCheckVerification);
+    on<CancelVerificationEvent>((event, emit) {
+      _openSession = null;
+      emit(state.copyWith(status: AuthStatus.unauthenticated, clearPending: true));
+    });
     on<RequestPasswordResetEvent>(_onRequestPasswordReset);
     on<ConfirmPasswordResetEvent>(_onConfirmPasswordReset);
     on<ClearAuthFeedbackEvent>(_onClearFeedback);
@@ -49,8 +60,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthState _failed(Failure failure) =>
       state.copyWith(status: AuthStatus.error, errorMessage: failure.message);
 
-  AuthState _signedIn(UserEntity user) =>
-      state.copyWith(status: AuthStatus.authenticated, user: user, clearOtp: true);
+  AuthState _signedIn(UserEntity user) {
+    _openSession = null;
+    return state.copyWith(status: AuthStatus.authenticated, user: user, clearPending: true);
+  }
 
   Future<void> _onCheckSession(CheckAuthSessionEvent event, Emitter<AuthState> emit) async {
     emit(state.copyWith(status: AuthStatus.loading));
@@ -65,66 +78,103 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onLogin(LoginWithPhonePasswordEvent event, Emitter<AuthState> emit) async {
     emit(state.copyWith(status: AuthStatus.loading));
-    final result = await loginUseCase(LoginParams(
+    final params = LoginParams(
       phone: event.phone,
       password: event.password,
       rememberDevice: event.rememberDevice,
-    ));
-    emit(result.fold(_failed, _signedIn));
+    );
+    final result = await loginUseCase(params);
+    final user = result.fold((_) => null, (u) => u);
+    if (user == null || user.isVerified) {
+      emit(result.fold(_failed, _signedIn));
+      return;
+    }
+    // The website also asks for the WhatsApp message first.
+    await logoutUseCase(const NoParams());
+    _openSession = () => loginUseCase(params);
+    emit(_awaiting(event.phone, VerificationPurpose.login));
   }
 
+  AuthState _awaiting(String phone, VerificationPurpose purpose) => state.copyWith(
+        status: AuthStatus.awaitingWhatsapp,
+        pending: PendingVerification(phone, purpose),
+      );
+
   Future<void> _onRegister(RegisterCustomerEvent event, Emitter<AuthState> emit) async {
+    final channel = state.channel;
     emit(state.copyWith(status: AuthStatus.loading));
     final result = await registerUseCase(RegisterParams(
       name: event.name,
       phone: event.phone,
       password: event.password,
       email: event.email,
+      channel: channel,
     ));
     emit(result.fold(
       _failed,
-      (_) => state.copyWith(
-        status: AuthStatus.otpSent,
-        otpPhone: event.phone,
-        otpResendAvailableAt: _now().add(otpResendCooldown),
-        infoMessage: 'Kode OTP telah dikirim ke WhatsApp ${event.phone}.',
-      ),
+      (verificationToken) {
+        _openSession = () => verifyRegistrationUseCase(VerifyRegistrationParams(
+              phone: event.phone,
+              verificationToken: verificationToken,
+              channel: channel,
+              rememberDevice: true,
+            ));
+        return _awaiting(event.phone, VerificationPurpose.register);
+      },
     ));
   }
 
-  Future<void> _onResendOtp(ResendRegistrationOtpEvent event, Emitter<AuthState> emit) async {
-    final phone = state.otpPhone;
-    final availableAt = state.otpResendAvailableAt;
-    if (phone == null) return;
-    if (availableAt != null && _now().isBefore(availableAt)) {
-      final wait = availableAt.difference(_now()).inSeconds + 1;
-      emit(state.copyWith(errorMessage: 'Tunggu $wait detik sebelum mengirim ulang kode OTP.'));
-      return;
+  Future<void> _onCheckVerification(
+    CheckWhatsappVerificationEvent event,
+    Emitter<AuthState> emit,
+  ) async {
+    final pending = state.pending;
+    final channel = state.channel;
+    if (pending == null || _isChecking) return;
+    _isChecking = true;
+    try {
+      if (event.isManual) emit(state.copyWith(status: AuthStatus.loading));
+      final result = await checkVerificationUseCase(
+        VerificationParams(phone: pending.phone, channel: channel),
+      );
+      if (state.pending != pending || state.channel != channel) return; // Cancelled while checking.
+
+      final isConfirmed = result.fold((_) => false, (s) => s.confirms(pending.purpose));
+      if (!isConfirmed) {
+        if (event.isManual) {
+          emit(state.copyWith(
+            status: AuthStatus.awaitingWhatsapp,
+            errorMessage: result.fold(
+              (failure) => failure.message,
+              (_) => 'Pesan belum kami terima. Pastikan Anda sudah menekan Kirim di WhatsApp.',
+            ),
+          ));
+        }
+        return;
+      }
+
+      if (pending.purpose == VerificationPurpose.passwordReset) {
+        emit(state.copyWith(
+          status: AuthStatus.passwordResetVerified,
+          resetIdentifier: pending.phone,
+          clearPending: true,
+        ));
+        return;
+      }
+      final openSession = _openSession;
+      if (openSession == null) return;
+      emit(state.copyWith(status: AuthStatus.loading));
+      final session = await openSession();
+      emit(session.fold(
+        (failure) => state.copyWith(
+          status: AuthStatus.awaitingWhatsapp,
+          errorMessage: failure.message,
+        ),
+        _signedIn,
+      ));
+    } finally {
+      _isChecking = false;
     }
-
-    emit(state.copyWith(status: AuthStatus.loading));
-    final result = await resendRegistrationOtpUseCase(phone);
-    emit(result.fold(
-      _failed,
-      (_) => state.copyWith(
-        status: AuthStatus.otpSent,
-        otpResendAvailableAt: _now().add(otpResendCooldown),
-        infoMessage: 'Kode OTP baru telah dikirim ke WhatsApp $phone.',
-      ),
-    ));
-  }
-
-  Future<void> _onVerifyOtp(VerifyRegistrationOtpEvent event, Emitter<AuthState> emit) async {
-    final phone = state.otpPhone;
-    if (phone == null) return;
-
-    emit(state.copyWith(status: AuthStatus.loading));
-    final result = await verifyRegistrationUseCase(VerifyRegistrationParams(
-      phone: phone,
-      otpCode: event.otpCode,
-      rememberDevice: event.rememberDevice,
-    ));
-    emit(result.fold(_failed, _signedIn));
   }
 
   Future<void> _onRequestPasswordReset(
@@ -132,14 +182,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(state.copyWith(status: AuthStatus.loading));
-    final result = await requestPasswordResetUseCase(event.identifier);
+    final result = await requestPasswordResetUseCase(
+      VerificationParams(phone: event.phone, channel: state.channel),
+    );
     emit(result.fold(
       _failed,
-      (_) => state.copyWith(
-        status: AuthStatus.passwordResetSent,
-        resetIdentifier: event.identifier,
-        infoMessage: 'Permintaan reset password terkirim. Silakan konfirmasi lewat WhatsApp.',
-      ),
+      (_) => _awaiting(event.phone, VerificationPurpose.passwordReset),
     ));
   }
 
@@ -152,6 +200,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       identifier: event.identifier,
       newPassword: event.newPassword,
       confirmPassword: event.confirmPassword,
+      channel: state.channel,
     ));
     emit(result.fold(
       _failed,
@@ -167,8 +216,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final AuthStatus status;
     if (state.user != null) {
       status = AuthStatus.authenticated;
-    } else if (state.otpPhone != null) {
-      status = AuthStatus.otpSent;
+    } else if (state.pending != null) {
+      status = AuthStatus.awaitingWhatsapp;
     } else {
       status = AuthStatus.unauthenticated;
     }

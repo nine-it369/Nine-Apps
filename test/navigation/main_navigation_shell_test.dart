@@ -25,10 +25,10 @@ void main() {
       // 1. Verify Home Screen V1 Cockpit on initial location
       expect(find.text('Hai, Aditya'), findsOneWidget);
       expect(find.text('Order #TGR-0987'), findsOneWidget);
-      expect(find.text('AKTIFITAS'), findsOneWidget);
-      expect(find.text('LEADERBOARD'), findsOneWidget);
+      expect(find.text('Aktivitas'), findsOneWidget);
+      expect(find.text('Leaderboard'), findsOneWidget);
       // Mall API is unreachable in widget tests: no fabricated products (F2-03).
-      expect(find.text('PRODUK TERBAIK'), findsNothing);
+      expect(find.text('Produk Terbaik'), findsNothing);
 
       // Verify Dock items present
       expect(find.text('Home'), findsOneWidget);
@@ -40,12 +40,11 @@ void main() {
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Akun'), findsOneWidget);
-      expect(find.text('AKUN'), findsOneWidget);
+      expect(find.text('Akun'), findsNWidgets(2)); // Header and first group.
       expect(find.text('Gaspol terus!'), findsOneWidget);
-      expect(find.text('N-COINS'), findsOneWidget);
+      expect(find.text('N-Coins'), findsOneWidget);
       expect(find.textContaining('2.450', findRichText: true), findsOneWidget);
-      expect(find.text('VOUCHER'), findsOneWidget);
+      expect(find.text('Voucher'), findsOneWidget);
       expect(find.textContaining('3 Kupon', findRichText: true), findsOneWidget);
       expect(find.text('Edit Profil'), findsOneWidget);
       expect(find.text('Ganti Password'), findsOneWidget);
@@ -80,7 +79,7 @@ void main() {
       await tester.tap(find.textContaining('2.450', findRichText: true));
       await tester.pumpAndSettle();
       expect(find.text('Nine VIP Pass & N-Coins'), findsOneWidget);
-      expect(find.text('RIWAYAT POIN TERBARU'), findsOneWidget);
+      expect(find.text('Riwayat Poin'), findsOneWidget);
       await tester.tap(find.byIcon(TablerIcons.chevron_left));
       await tester.pumpAndSettle();
 
@@ -93,7 +92,7 @@ void main() {
       // Mall API is unreachable in widget tests: the screen says so and shows
       // no fabricated flash-sale/voucher cards.
       expect(find.text('Katalog Belum Tersedia'), findsOneWidget);
-      expect(find.text('PRODUK TERBARU'), findsNothing);
+      expect(find.text('Produk Terbaru'), findsNothing);
 
       // 4. Tap Tab: Aksesoris
       await tester.tap(find.text('Aksesoris'));

@@ -8,6 +8,7 @@ import 'package:nine_apps/core/theme/app_theme.dart';
 import 'package:nine_apps/core/utils/error_sanitizer.dart';
 import 'package:nine_apps/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:nine_apps/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:nine_apps/features/auth/domain/entities/whatsapp_verification.dart';
 import 'package:nine_apps/features/auth/data/models/user_model.dart';
 import 'package:nine_apps/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:nine_apps/features/mall/data/datasources/mall_remote_datasource.dart';
@@ -26,24 +27,31 @@ class _FailingAuthRemoteDataSource implements IAuthRemoteDataSource {
       throw const NetworkException('SocketException: Connection refused');
 
   @override
-  Future<void> register({
+  Future<String> register({
     required String name,
     required String phone,
     required String password,
     String? email,
+    required AuthChannel channel,
   }) =>
       throw const ServerException(message: 'DioException [bad response]: status code 500', statusCode: 500);
 
   @override
-  Future<void> sendOtp({required String phone}) =>
+  Future<WhatsappVerificationStatus> getVerificationStatus({
+    required String phone,
+    required AuthChannel channel,
+  }) =>
       throw const NetworkException('SocketException: Connection refused');
 
   @override
-  Future<String> verifyRegistration({required String phone, required String otpCode}) =>
+  Future<String> verifyRegistration({required String phone, required String verificationToken, required AuthChannel channel}) =>
       throw const ServerException(message: 'SQLSTATE[42P01] undefined table', statusCode: 400);
 
   @override
-  Future<void> requestPasswordReset({required String identifier}) =>
+  Future<void> requestPasswordReset({
+    required String identifier,
+    required AuthChannel channel,
+  }) =>
       throw const ServerException(message: 'panic: nil pointer dereference', statusCode: 400);
 
   @override
@@ -51,6 +59,7 @@ class _FailingAuthRemoteDataSource implements IAuthRemoteDataSource {
     required String identifier,
     required String newPassword,
     required String confirmPassword,
+    required AuthChannel channel,
   }) =>
       throw const ServerException(message: 'panic: nil pointer dereference', statusCode: 400);
 }
@@ -195,6 +204,7 @@ void main() {
         name: 'Aditya',
         phone: '08123456789',
         password: 'secret',
+        channel: AuthChannel.garage,
       );
       expect(regRes.isLeft, isTrue);
       final regMsg = regRes.fold((f) => f.message, (_) => '');

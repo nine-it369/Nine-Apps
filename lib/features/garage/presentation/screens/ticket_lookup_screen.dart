@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/di/injection.dart';
@@ -10,7 +11,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/buttons/nine_primary_button.dart';
 import '../../../../shared/widgets/buttons/nine_secondary_button.dart';
-import '../../../../shared/widgets/controls/nine_text_field.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../../shared/widgets/pills/borderless_status_tag.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/usecases/get_booking_by_ticket_usecase.dart';
@@ -76,10 +77,22 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: Text('Cek Digital SPK', style: AppTextStyles.h3),
+      body: SafeArea(
+        child: Column(
+          children: [
+            NineSubScreenHeader(
+              title: 'Cek Digital SPK',
+              subtitle: 'Status servis dan QR tiket',
+              onBack: () => context.canPop() ? context.pop() : context.go(RouteNames.garage),
+            ),
+            Expanded(child: _buildContent()),
+          ],
+        ),
       ),
-      body: SingleChildScrollView(
+    );
+  }
+
+  Widget _buildContent() => SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,11 +108,17 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                     style: AppTextStyles.bodySmall,
                   ),
                   const SizedBox(height: 12),
-                  NineTextField(
+                  NineFieldGroup(
                     label: 'Nomor Tiket Booking / SPK',
-                    hint: 'Contoh: TGR-20261126-XXXX',
-                    controller: _ticketController,
-                    prefixIcon: const Icon(Icons.confirmation_number_outlined, size: 20),
+                    child: NineFormField(
+                      controller: _ticketController,
+                      hint: 'Contoh: TGR-20261126-XXXX',
+                      icon: TablerIcons.ticket,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) {},
+                      onSubmitted: _lookupTicket,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   NinePrimaryButton(
@@ -114,7 +133,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
             if (_error != null) ...[
               const SizedBox(height: 16),
               BentoCard(
-                backgroundColor: const Color(0xFFFEE2E2),
+                backgroundColor: AppColors.dangerBg,
                 child: Row(
                   children: [
                     const Icon(Icons.error_outline_rounded, color: AppColors.danger),
@@ -122,7 +141,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                     Expanded(
                       child: Text(
                         _error!,
-                        style: AppTextStyles.bodyMedium.copyWith(color: const Color(0xFFB91C1C)),
+                        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.dangerText),
                       ),
                     ),
                   ],
@@ -178,9 +197,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
             ],
           ],
         ),
-      ),
-    );
-  }
+      );
 
   Widget _row(String k, String v, {bool highlight = false}) {
     return Padding(

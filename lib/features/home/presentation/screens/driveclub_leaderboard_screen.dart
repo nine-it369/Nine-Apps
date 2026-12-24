@@ -7,6 +7,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -18,6 +19,7 @@ import '../utils/home_formatters.dart';
 import '../widgets/home_coming_soon_state.dart';
 import '../../../../shared/widgets/layout/centered_message.dart';
 import '../../../../shared/widgets/controls/segmented_tabs.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-DC: Nine DriveClub™ National Leaderboard (`screen-driveclub-leaderboard`).
 /// Adheres to Dual-Tone Modern Enterprise HIG with zero BackdropFilter.
@@ -121,7 +123,7 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
             }
             if (state.status == DriveClubLoadStatus.error && state.leaderboard == null) {
               return CenteredMessage(
-                child: NineErrorState(
+                child: NineMessageCard.error(
                   title: 'Klasemen Belum Tersedia',
                   message: state.errorMessage ?? 'Gagal memuat klasemen DriveClub.',
                   onRetry: () =>
@@ -183,12 +185,10 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: AppSpacing.space5),
-                  const NineSectionHeader(title: 'Podium 3 Teratas'),
-                  const SizedBox(height: AppSpacing.space3),
+                  const SectionTitle('Podium 3 Teratas'),
                   if (podiumEntries.length == 3) _TopThreePodium(entries: podiumEntries),
                   const SizedBox(height: AppSpacing.space5),
-                  const NineSectionHeader(title: 'Peringkat 4 – 10'),
-                  const SizedBox(height: AppSpacing.space3),
+                  const SectionTitle('Peringkat 4 – 10'),
                   ...rankListEntries.map(
                     (entry) => Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.space2),
@@ -268,15 +268,18 @@ class _SeasonRewardBanner extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.space2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: NineCountdownTimer(
-                              duration: safeDuration,
-                              showHours: true,
-                              prefixLabel: 'Sisa',
+                          // The timer has no days; until the last ones the header shows them.
+                          if (safeDuration.inHours < 99) ...[
+                            const SizedBox(width: AppSpacing.space2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: NineCountdownTimer(
+                                duration: safeDuration,
+                                showHours: true,
+                                prefixLabel: 'Sisa',
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                       Text(
@@ -363,7 +366,7 @@ class _RewardTierTile extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  tierLabel.toUpperCase(),
+                  tierLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.tabularXs.copyWith(

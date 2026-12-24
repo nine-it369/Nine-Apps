@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +15,7 @@ import '../blocs/booking_bloc.dart';
 import '../blocs/booking_event.dart';
 import '../blocs/booking_state.dart';
 import '../booking_args.dart';
+import '../../../../shared/widgets/layout/fade_slide_in.dart';
 import '../widgets/booking_stepper_header.dart';
 import '../widgets/contact_section_widget.dart';
 import '../widgets/review_section_widget.dart';
@@ -90,25 +94,22 @@ class _BookingStepperViewState extends State<_BookingStepperView> {
       listeners: [
         BlocListener<BookingBloc, BookingState>(
           listenWhen: (a, b) => b.errorMessage != null && a.errorMessage != b.errorMessage,
-          listener: (context, state) => ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(state.errorMessage!),
-                backgroundColor: AppColors.ink,
-                behavior: SnackBarBehavior.floating,
-              ),
-            ),
+          listener: (context, state) {
+            unawaited(HapticFeedback.errorNotification());
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          },
         ),
         BlocListener<BookingBloc, BookingState>(
           listenWhen: (a, b) =>
               a.submissionStatus != b.submissionStatus &&
               b.submissionStatus == BookingSubmissionStatus.success &&
               b.submittedBooking != null,
-          listener: (context, state) => context.pushReplacement(
-            RouteNames.bookingSuccess,
-            extra: state.submittedBooking,
-          ),
+          listener: (context, state) {
+            unawaited(HapticFeedback.successNotification());
+            context.pushReplacement(RouteNames.bookingSuccess, extra: state.submittedBooking);
+          },
         ),
         BlocListener<BookingBloc, BookingState>(
           listenWhen: (a, b) => a.currentStep != b.currentStep,
@@ -164,7 +165,10 @@ class _BookingStepperViewState extends State<_BookingStepperView> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      _buildStep(state, bloc),
+                                      FadeSlideIn(
+                                        key: ValueKey(step),
+                                        child: _buildStep(state, bloc),
+                                      ),
                                       const SizedBox(height: 16),
                                       _buildActions(state, bloc),
                                     ],
@@ -285,7 +289,6 @@ class _BookingStepperViewState extends State<_BookingStepperView> {
                 ? 'Simpan Perubahan E-SPK'
                 : 'Terbitkan E-SPK Digital Sekarang',
             leading: TablerIcons.file_certificate,
-            leadingColor: AppColors.primary,
             isLoading: submitting,
             onPressed: state.isValidatingVoucher ? null : () => bloc.add(SubmitBookingEvent()),
           ),

@@ -19,7 +19,9 @@ class SpkListBloc extends Bloc<SpkListEvent, SpkListState> {
     final result = await getCustomerBookingsUseCase(1);
     result.fold(
       (failure) => emit(
-        state.copyWith(status: SpkListStatus.error, errorMessage: failure.message),
+        failure.code == 401
+            ? state.copyWith(status: SpkListStatus.signedOut)
+            : state.copyWith(status: SpkListStatus.error, errorMessage: failure.message),
       ),
       (page) => emit(
         state.copyWith(

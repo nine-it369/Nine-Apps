@@ -50,7 +50,14 @@ class _Group extends StatelessWidget {
           SectionTitle(title),
           BentoCard(
             padding: EdgeInsets.zero,
-            child: Column(children: tiles),
+            child: Column(
+              children: [
+                for (final (index, tile) in tiles.indexed) ...[
+                  if (index > 0) const Divider(height: 1, indent: 72, color: AppColors.border),
+                  tile,
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -61,76 +68,50 @@ class _Group extends StatelessWidget {
 class _TileAction {
   final String label;
   final IconData icon;
-  final bool isDark;
+  final bool isPrimary;
   final VoidCallback onTap;
 
   const _TileAction({
     required this.label,
     required this.icon,
     required this.onTap,
-    this.isDark = false,
+    this.isPrimary = false,
   });
 }
 
 class _Tile extends StatelessWidget {
-  final IconData icon;
+  final NineArt art;
   final String title;
   final String subtitle;
 
-  /// Status dot on the icon.
-  final Color? dot;
   final VoidCallback? onTap;
+
+  /// Whether the dropdown under the tile is open; null for a tile that opens a page.
+  final bool? isOpen;
 
   /// Replaces the chevron with a small button.
   final _TileAction? action;
 
   const _Tile({
-    required this.icon,
+    required this.art,
     required this.title,
     required this.subtitle,
-    this.dot,
     this.onTap,
+    this.isOpen,
     this.action,
   });
 
   @override
   Widget build(BuildContext context) {
-    final dotColor = dot;
     final button = action;
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Stack(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
-                    borderRadius: AppRadius.mdRadius,
-                  ),
-                  child: Icon(icon, size: 18, color: AppColors.ink),
-                ),
-                if (dotColor != null)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Container(
-                      width: 11,
-                      height: 11,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.surface, width: 2),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 16),
+            NineArtTile(art),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,30 +120,35 @@ class _Tile extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700),
+                    style: AppTextStyles.labelLarge,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w400,
-                    ),
+                    style: AppTextStyles.bodyCompact,
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             if (button == null)
-              const Icon(TablerIcons.chevron_right, size: 13, color: AppColors.textSecondary)
+              AnimatedRotation(
+                turns: isOpen ?? false ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(
+                  isOpen == null ? TablerIcons.chevron_right : TablerIcons.chevron_down,
+                  size: 16,
+                  color: AppColors.textMuted,
+                ),
+              )
             else
               NinePillButton(
                 compact: true,
                 label: button.label,
                 leading: button.icon,
-                secondary: !button.isDark,
+                secondary: !button.isPrimary,
                 height: 36,
                 onPressed: button.onTap,
               ),

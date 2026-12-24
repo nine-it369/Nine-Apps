@@ -59,7 +59,7 @@ class ApiEndpoints {
   // Contract: D:/Garage Website/Backend/internal/shared/auth/handler/http/auth/route.go
   static const String login = '/auth/login';
   static const String register = '/auth/register';
-  static const String sendOtp = '/auth/otp/send';
+  static const String verificationStatus = '/user/verification-status';
   static const String verifyRegistration = '/auth/register/verify';
   static const String passwordResetRequest = '/auth/password/reset-request';
   static const String passwordResetConfirm = '/auth/password/reset-confirm';

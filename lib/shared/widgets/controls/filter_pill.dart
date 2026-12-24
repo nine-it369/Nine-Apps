@@ -25,10 +25,9 @@ class FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch ((onDark, selected)) {
-      (true, true) => (AppColors.primary, AppColors.ink),
+      (_, true) => (AppColors.primary, AppColors.ink),
       (true, false) => (AppColors.textInverse.withValues(alpha: 0.15), AppColors.textInverse),
-      (false, true) => (AppColors.ink, AppColors.textInverse),
-      (false, false) => (AppColors.surfaceSubtle, AppColors.ink),
+      (false, false) => (AppColors.surface, AppColors.ink),
     };
     return Semantics(
       selected: selected,
@@ -40,6 +39,7 @@ class FilterPill extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
+          side: onDark || selected ? null : const BorderSide(color: AppColors.border),
           minimumSize: const Size(48, 36),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           tapTargetSize: MaterialTapTargetSize.padded,

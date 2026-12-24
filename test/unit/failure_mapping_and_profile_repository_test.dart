@@ -36,12 +36,28 @@ class _FailingProfileRemote implements IProfileRemoteDataSource {
   Future<List<CustomerOrderSummaryModel>> getOrders() => throw Exception('boom');
 }
 
+class _GuestProfileRemote extends _FailingProfileRemote {
+  @override
+  Future<UserModel> getProfile() =>
+      throw const ServerException(message: 'Unauthorized', statusCode: 401);
+}
+
 void main() {
   group('mapExceptionToFailure', () {
     test('unknown errors never leak their toString()', () {
       final failure = mapExceptionToFailure(Exception('Bluetooth off'), fallback: 'Bluetooth mati.');
       expect(failure, isA<ServerFailure>());
       expect(failure.message, 'Bluetooth mati.');
+    });
+
+    test('a failed response without a server message never shows the text of Dio', () {
+      final request = RequestOptions(path: '/packages');
+      final error = DioException.badResponse(
+        statusCode: 400,
+        requestOptions: request,
+        response: Response(requestOptions: request, statusCode: 400),
+      );
+      expect(ErrorSanitizer.sanitize(error.message), ErrorSanitizer.defaultFallback);
     });
 
     test('NetworkException becomes a friendly NetworkFailure', () {
@@ -116,6 +132,15 @@ void main() {
       expect((await repo.getAddresses()).fold((_) => 0, (r) => r.length), 2);
       expect((await repo.getOrders()).fold((_) => 0, (r) => r.length), 2);
       expect((await repo.getCustomerVouchers()).fold((_) => 0, (r) => r.length), 3);
+    });
+
+    test('a guest gets a sign-in failure, never the demo customer', () async {
+      final guest = ProfileRepositoryImpl(
+        _GuestProfileRemote(),
+        demoDataSource: const ProfileDemoDataSource(),
+      );
+      final result = await guest.getProfile();
+      expect(result.fold((f) => f.code, (_) => null), 401);
     });
 
     test('mutations still never fake success', () async {

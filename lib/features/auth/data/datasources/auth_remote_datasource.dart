@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 import '../models/user_model.dart';
 
 /// Customer auth API. Contract follows the garage backend
@@ -12,29 +13,38 @@ abstract class IAuthRemoteDataSource {
   /// Returns the session token.
   Future<String> login({required String phone, required String password});
 
-  /// Creates an unverified account. No token is issued until
-  /// [verifyRegistration] succeeds.
-  Future<void> register({
+  /// Creates an unverified account and returns the one-time verification token that
+  /// [verifyRegistration] exchanges for a session.
+  Future<String> register({
     required String name,
     required String phone,
     required String password,
     String? email,
+    required AuthChannel channel,
   });
 
-  /// Sends a WhatsApp OTP to [phone].
-  Future<void> sendOtp({required String phone});
+  /// Tells whether the WhatsApp bot has received the message from [phone].
+  Future<WhatsappVerificationStatus> getVerificationStatus({
+    required String phone,
+    required AuthChannel channel,
+  });
 
-  /// Verifies the registration OTP and returns the session token.
-  Future<String> verifyRegistration({required String phone, required String otpCode});
+  /// Completes a registration confirmed by WhatsApp and returns the session token.
+  Future<String> verifyRegistration({
+    required String phone,
+    required String verificationToken,
+    required AuthChannel channel,
+  });
 
   /// Starts a password reset; the customer verifies it via WhatsApp.
-  Future<void> requestPasswordReset({required String identifier});
+  Future<void> requestPasswordReset({required String identifier, required AuthChannel channel});
 
   /// Completes a WhatsApp-verified password reset.
   Future<void> confirmPasswordReset({
     required String identifier,
     required String newPassword,
     required String confirmPassword,
+    required AuthChannel channel,
   });
 
   Future<UserModel> getCurrentUser();
@@ -42,11 +52,14 @@ abstract class IAuthRemoteDataSource {
 
 class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   final ApiClient apiClient;
-
-  /// Accounts are shared, but only the Mall server can send an OTP.
   final ApiClient mallClient;
 
   AuthRemoteDataSourceImpl(this.apiClient, {required this.mallClient});
+
+  ApiClient _client(AuthChannel channel) => switch (channel) {
+        AuthChannel.garage => apiClient,
+        AuthChannel.mall => mallClient,
+      };
 
   @override
   Future<String> login({required String phone, required String password}) async {
@@ -58,14 +71,15 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   }
 
   @override
-  Future<void> register({
+  Future<String> register({
     required String name,
     required String phone,
     required String password,
     String? email,
+    required AuthChannel channel,
   }) async {
     final trimmedEmail = email?.trim();
-    await apiClient.post<Map<String, dynamic>>(
+    final response = await _client(channel).post<Map<String, dynamic>>(
       ApiEndpoints.register,
       data: {
         'customer_name': name,
@@ -75,28 +89,44 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
         if (trimmedEmail != null && trimmedEmail.isNotEmpty) 'customer_email': trimmedEmail,
       },
     );
+    return _token(response, 'verification_token');
   }
 
   @override
-  Future<void> sendOtp({required String phone}) async {
-    await mallClient.post<Map<String, dynamic>>(
-      ApiEndpoints.sendOtp,
-      data: {'customer_phone': phone},
+  Future<WhatsappVerificationStatus> getVerificationStatus({
+    required String phone,
+    required AuthChannel channel,
+  }) async {
+    final response = await _client(channel).get<Map<String, dynamic>>(
+      ApiEndpoints.verificationStatus,
+      queryParameters: {'phone': phone},
+    );
+    final data = _data(response);
+    return WhatsappVerificationStatus(
+      isPhoneVerified: data['is_verified'] == true || data['is_wa_received'] == true,
+      isResetVerified: data['is_reset_verified'] == true,
     );
   }
 
   @override
-  Future<String> verifyRegistration({required String phone, required String otpCode}) async {
-    final response = await apiClient.post<Map<String, dynamic>>(
+  Future<String> verifyRegistration({
+    required String phone,
+    required String verificationToken,
+    required AuthChannel channel,
+  }) async {
+    final response = await _client(channel).post<Map<String, dynamic>>(
       ApiEndpoints.verifyRegistration,
-      data: {'customer_phone': phone, 'otp': otpCode},
+      data: {'customer_phone': phone, 'verification_token': verificationToken},
     );
     return _token(response);
   }
 
   @override
-  Future<void> requestPasswordReset({required String identifier}) async {
-    await apiClient.post<Map<String, dynamic>>(
+  Future<void> requestPasswordReset({
+    required String identifier,
+    required AuthChannel channel,
+  }) async {
+    await _client(channel).post<Map<String, dynamic>>(
       ApiEndpoints.passwordResetRequest,
       data: {'identifier': identifier},
     );
@@ -107,8 +137,9 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
     required String identifier,
     required String newPassword,
     required String confirmPassword,
+    required AuthChannel channel,
   }) async {
-    await apiClient.post<Map<String, dynamic>>(
+    await _client(channel).post<Map<String, dynamic>>(
       ApiEndpoints.passwordResetConfirm,
       data: {
         'identifier': identifier,
@@ -133,8 +164,8 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
     return data is Map<String, dynamic> ? data : const {};
   }
 
-  String _token(Response<Map<String, dynamic>> response) {
-    final token = _data(response)['token'];
+  String _token(Response<Map<String, dynamic>> response, [String field = 'token']) {
+    final token = _data(response)[field];
     if (token is! String || token.isEmpty) {
       throw ServerException(
         message: 'Sesi masuk tidak diterima dari server.',

@@ -10,6 +10,7 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../garage/domain/entities/voucher_entity.dart';
@@ -20,6 +21,7 @@ import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
 import '../widgets/account_sub_screen.dart';
 import '../../../../shared/widgets/layout/section_title.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-26C: Voucher & Kupon Saya.
 class VouchersScreen extends StatelessWidget {
@@ -49,8 +51,8 @@ class VouchersScreen extends StatelessWidget {
                 trailing: NineTinyPill('${vouchers.length} Kupon'),
               ),
               if (vouchers.isEmpty)
-                const MallMessageCard(
-                  icon: TablerIcons.ticket_off,
+                const NineMessageCard(
+                  art: NineArt.voucher,
                   title: 'Belum Ada Kupon Aktif',
                   message: 'Tukarkan kode promo di atas, atau tunggu promo berikutnya.',
                 ),
@@ -265,7 +267,7 @@ class _VoucherTicket extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _differs ? 'MAKSIMAL' : 'POTONGAN',
+                          _differs ? 'Maksimal' : 'Potongan',
                           style: AppTextStyles.microHeader
                               .copyWith(color: AppColors.textSecondary),
                         ),
@@ -327,18 +329,11 @@ class _VoucherTicket extends StatelessWidget {
                               foreground: AppColors.textSecondary,
                             ),
                             const Spacer(),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.ink,
-                                minimumSize: const Size(0, 32),
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: AppRadius.smRadius,
-                                ),
-                              ),
+                            NinePillButton(
+                              compact: true,
+                              label: 'Gunakan',
+                              height: 36,
                               onPressed: () => unawaited(context.push(RouteNames.garage)),
-                              child: Text('Gunakan', style: AppTextStyles.tabularSmall),
                             ),
                             const SizedBox(width: 8),
                           ],

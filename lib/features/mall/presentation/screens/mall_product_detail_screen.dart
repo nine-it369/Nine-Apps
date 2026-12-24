@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../garage/presentation/booking_args.dart';
@@ -21,6 +22,7 @@ import '../widgets/mall_quantity_stepper.dart';
 import '../widgets/mall_shared_widgets.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/media/nine_network_image.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-10C: product detail (`/mall/product/:id`).
 class MallProductDetailScreen extends StatelessWidget {
@@ -84,8 +86,8 @@ class MallProductDetailScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Align(
             alignment: Alignment.topCenter,
-            child: MallMessageCard(
-              icon: TablerIcons.package_off,
+            child: NineMessageCard(
+              art: NineArt.order,
               title: 'Produk Tidak Dapat Dimuat',
               message: state.errorMessage ?? 'Terjadi gangguan saat memuat detail produk.',
               actionLabel: 'Kembali',
@@ -458,7 +460,7 @@ class _VariantCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('PILIH VARIAN', style: AppTextStyles.labelMedium.merge(_cardTitle)),
+              Text('Pilih Varian', style: AppTextStyles.labelMedium.merge(_cardTitle)),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -643,7 +645,7 @@ class _DescriptionCardState extends State<_DescriptionCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('DESKRIPSI', style: AppTextStyles.labelMedium.merge(_cardTitle)),
+          Text('Deskripsi', style: AppTextStyles.labelMedium.merge(_cardTitle)),
           const SizedBox(height: 8),
           Text(
             text.isEmpty ? 'Suku cadang resmi Nine AutoSeries.' : text,
@@ -671,7 +673,7 @@ class _DescriptionCardState extends State<_DescriptionCard> {
             ),
           if (specs.isNotEmpty) ...[
             const Divider(height: 24, color: AppColors.borderSubtle),
-            Text('SPESIFIKASI TEKNIS', style: AppTextStyles.labelMedium.merge(_cardTitle)),
+            Text('Spesifikasi', style: AppTextStyles.labelMedium.merge(_cardTitle)),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -745,7 +747,7 @@ class _ReviewsCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('ULASAN PEMBELI', style: AppTextStyles.labelMedium.merge(_cardTitle)),
+                child: Text('Ulasan Pembeli', style: AppTextStyles.labelMedium.merge(_cardTitle)),
               ),
               if (average > 0)
                 Text(
@@ -841,11 +843,15 @@ class _ActionBar extends StatelessWidget {
                               quantity: quantity,
                             ),
                           );
+                      unawaited(HapticFeedback.successNotification());
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(
                             content: Text('${product.name} ditambahkan ke keranjang.'),
+                            // Bars with an action stay until tapped by default and would
+                            // cover the buttons below.
+                            persist: false,
                             action: SnackBarAction(
                               label: 'Lihat',
                               textColor: AppColors.primary,

@@ -5,22 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/input_validators.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 import '../widgets/auth_feedback.dart';
+import '../widgets/whatsapp_verification_panel.dart';
 
 /// SCR-27B: Lupa Password (`screen-auth-forgot-password`).
 ///
-/// Backend `/auth/password/reset-request` accepts a phone number or email and
-/// always confirms the reset via WhatsApp.
+/// The reset is confirmed by a WhatsApp message from the account's own number,
+/// so only a phone number can be used here, like on the website.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -29,160 +28,74 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _identifierController = TextEditingController();
-  String? _identifierError;
-  bool _sent = false;
+  final _phoneController = TextEditingController();
+  String? _phoneError;
 
   @override
   void dispose() {
-    _identifierController.dispose();
+    _phoneController.dispose();
     super.dispose();
-  }
-
-  String _normalizedIdentifier() {
-    final identifier = _identifierController.text.trim();
-    return identifier.contains('@')
-        ? identifier
-        : InputValidators.normalizePhoneForBackend(identifier);
-  }
-
-  void _openResetConfirm() {
-    unawaited(HapticFeedback.lightImpact());
-    final normalized = _identifierController.text.trim().isEmpty
-        ? context.read<AuthBloc>().state.resetIdentifier
-        : _normalizedIdentifier();
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      unawaited(router.push(RouteNames.resetPasswordConfirm, extra: normalized));
-    }
   }
 
   void _submit() {
     unawaited(HapticFeedback.lightImpact());
-    final identifier = _identifierController.text.trim();
-    setState(() => _identifierError = InputValidators.phoneOrEmail(identifier));
-    if (_identifierError != null) return;
+    final phone = InputValidators.withLocalPrefix(_phoneController.text);
+    setState(() => _phoneError = InputValidators.phone(phone));
+    if (_phoneError != null) return;
 
-    context.read<AuthBloc>().add(RequestPasswordResetEvent(_normalizedIdentifier()));
+    context
+        .read<AuthBloc>()
+        .add(RequestPasswordResetEvent(InputValidators.normalizePhoneForBackend(phone)));
   }
 
   void _onStateChanged(BuildContext context, AuthState state) {
-    if (state.status == AuthStatus.passwordResetSent) setState(() => _sent = true);
-    showAuthFeedback(context, state);
+    if (state.status == AuthStatus.passwordResetVerified) {
+      unawaited(GoRouter.maybeOf(context)?.pushReplacement(RouteNames.resetPasswordConfirm));
+    } else {
+      showAuthFeedback(context, state);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<AuthBloc, AuthState>(
-      listener: _onStateChanged,
+    return AuthStateConsumer(
+      purpose: VerificationPurpose.passwordReset,
+      onChanged: _onStateChanged,
       builder: (context, state) => AuthScaffold(
-        title: 'Lupa Password',
-        subtitle: 'Atur ulang password akun Nine Anda',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _KeyBadge(),
-            const SizedBox(height: AppSpacing.space3),
-            const AuthCardHeading(
-              title: 'Reset Password Akun',
-              subtitle: 'Masukkan nomor WhatsApp atau email yang terdaftar. '
-                  'Konfirmasi reset akan dikirim melalui WhatsApp.',
-            ),
-            const SizedBox(height: AppSpacing.space4),
-            AuthField(
-              controller: _identifierController,
-              label: 'Nomor WhatsApp atau Email Terdaftar',
-              hint: '0812-3456-7890 atau nama@email.com',
-              icon: TablerIcons.user_search,
-              error: _identifierError,
-              autofillHints: const [AutofillHints.username],
-              onChanged: (_) =>
-                  _identifierError == null ? null : setState(() => _identifierError = null),
-            ),
-            if (_sent) ...[
-              const SizedBox(height: AppSpacing.space4),
-              const _SentNotice(),
-              const SizedBox(height: AppSpacing.space3),
-              NineButton.secondary(
-                text: 'Sudah Verifikasi? Buat Password Baru',
-                block: true,
-                leadingIcon: const Icon(TablerIcons.lock_check, size: 16),
-                onPressed: _openResetConfirm,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.space4),
-            NineButton.obsidian(
-              text: 'Kirim Permintaan Reset',
-              block: true,
-              size: NineSize.lg,
-              loading: state.isLoading,
-              leadingIcon: const Icon(TablerIcons.send, size: 16, color: AppColors.primary),
-              onPressed: _submit,
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            TextButton(
-              onPressed: () => closeAuthScreen(context),
-              child: Text(
-                'Kembali ke Halaman Masuk',
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
+        child: switch (state.pendingFor(VerificationPurpose.passwordReset)) {
+          final pending? =>
+            WhatsappVerificationPanel(pending: pending, isLoading: state.isLoading),
+          null => _buildForm(state.isLoading),
+        },
       ),
     );
   }
-}
 
-class _KeyBadge extends StatelessWidget {
-  const _KeyBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(
-          color: AppColors.obsidian,
-          borderRadius: AppRadius.squircleRadius,
-        ),
-        child: const Icon(TablerIcons.key, size: 24, color: AppColors.primary),
-      ),
-    );
-  }
-}
-
-class _SentNotice extends StatelessWidget {
-  const _SentNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.space3),
-      decoration: BoxDecoration(
-        color: AppColors.successBg,
-        borderRadius: AppRadius.squircleRadius,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildForm(bool isLoading) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(TablerIcons.circle_check, size: 18, color: AppColors.successText),
-          const SizedBox(width: AppSpacing.space2),
-          Expanded(
-            child: Text(
-              'Permintaan terkirim. Buka WhatsApp Anda dan ikuti instruksi untuk membuat password baru.',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.successText,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          const AuthHeading(
+            title: 'Lupa password?',
+            subtitle: 'Kami pastikan dulu nomor ini milik Anda lewat WhatsApp.',
+          ),
+          const SizedBox(height: AppSpacing.space6),
+          AuthField(
+            controller: _phoneController,
+            label: 'Nomor WhatsApp',
+            hint: '812-3456-7890',
+            isPhone: true,
+            error: _phoneError,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: AppSpacing.space6),
+          NinePillButton(
+            label: 'Verifikasi dengan WhatsApp',
+            leading: TablerIcons.brand_whatsapp,
+            isLoading: isLoading,
+            onPressed: _submit,
           ),
         ],
-      ),
-    );
-  }
+      );
 }

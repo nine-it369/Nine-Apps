@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import '../../domain/entities/booking_entity.dart';
 import 'spk_list_event.dart';
 
-enum SpkListStatus { initial, loading, loaded, error }
+enum SpkListStatus { initial, loading, loaded, error, signedOut }
 
 class SpkListState extends Equatable {
   final SpkListStatus status;

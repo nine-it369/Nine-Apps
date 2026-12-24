@@ -1,0 +1,1872 @@
+{
+  "name": "Nine Message",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ca3f303-9e05-42d8-8eca-4bf6dc5803c4",
+              "name": "kode_booking",
+              "value": "={{ ($('Switch6').item.json.body.conversation.messages[0].content || '').match(/kode\\s*:\\s*([^\\s]+)/i)?.[1]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        -576
+      ],
+      "id": "782ef0bc-e441-4b5e-9cdd-7be40ace981e",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "send-message",
+        "authentication": "jwtAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        64
+      ],
+      "id": "eb32544a-0224-4515-ab48-33f48f995fa7",
+      "name": "Webhook4",
+      "webhookId": "caed078b-1b8d-46af-9932-02f928155eff",
+      "credentials": {
+        "jwtAuth": {
+          "id": "eydfoFfhh3a6t7MO",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://mall.nine.co.id/api/v1/auth/register",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-N8N-Key",
+              "value": "nine_webhook_jwt"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"customer_name\": \"{{ $('bersihin data1').item.json.nama.trim() }}\",\n  \"customer_email\": \"{{ $('bersihin data1').item.json.email.trim() }}\",\n  \"customer_phone\": \"{{ $('bersihin data1').item.json.whatsapp.trim() }}\",\n  \"password\": \"{{ $('generate random password1').item.json.generated_password }}\",\n  \"confirm_password\": \"{{ $('generate random password1').item.json.generated_password }}\",\n  \"is_verified\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1600,
+        368
+      ],
+      "id": "83d544e1-13fb-47f9-b2f5-016c16872053",
+      "name": "Register Account1",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://mall.nine.co.id/api/v1/auth/login",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"customer_phone\": \"{{ $('bersihin data1').item.json.whatsapp }}\",\n  \"password\": \"{{ $('generate random password1').item.json.generated_password }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2160,
+        352
+      ],
+      "id": "c399ad53-be14-43fe-a0d5-2353b576ddce",
+      "name": "Login1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://mall.nine.co.id/api/v1/addresses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Login1').item.json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"provinceId\": {{ $json.province_id }},\n  \"regencyId\": {{ $json.regency_id }},\n  \"subdistrictId\": {{ $json.subdistrict_id }},\n  \"wardId\": {{ $json.ward_id }},\n  \"label\": \"Home\",\n  \"recipientName\": \"{{ $('bersihin data1').item.json.nama }}\",\n  \"recipientPhone\": \"{{ $('bersihin data1').item.json.whatsapp }}\",\n  \"fullAddress\": \"{{ $('bersihin data1').item.json.alamat.jalan }}\",\n  \"postalCode\": \"{{ $('bersihin data1').item.json.alamat.kodePos }}\",\n  \"isPrimary\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2640,
+        352
+      ],
+      "id": "29ff0253-4e7d-4fe8-8ab6-940d75714709",
+      "name": "Create Address1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    p.id AS province_id,\n    p.name AS province_name,\n    r.id AS regency_id,\n    r.name AS regency_name,\n    s.id AS subdistrict_id,\n    s.name AS subdistrict_name,\n    w.id AS ward_id,\n    w.name AS ward_name\nFROM provinces p\nJOIN regencies r ON r.province_id = p.id\nJOIN subdistricts s ON s.regency_id = r.id\nJOIN wards w ON w.subdistrict_id = s.id\nWHERE \n    (p.name ILIKE '%' || '{{ $('bersihin data1').item.json.alamat.provinsi }}' || '%' OR similarity(p.name, '{{ $('bersihin data1').item.json.alamat.provinsi }}') > 0.25)\nAND (r.name ILIKE '%' || '{{ $('bersihin data1').item.json.alamat.kotaKabupaten }}' || '%' OR similarity(r.name, '{{ $('bersihin data1').item.json.alamat.kotaKabupaten }}') > 0.25)\nAND (s.name ILIKE '%' || '{{ $('bersihin data1').item.json.alamat.kecamatan }}' || '%' OR similarity(s.name, '{{ $('bersihin data1').item.json.alamat.kecamatan }}') > 0.25)\nAND (w.name ILIKE '%' || '{{ $('bersihin data1').item.json.alamat.kelurahan }}' || '%' OR similarity(w.name, '{{ $('bersihin data1').item.json.alamat.kelurahan }}') > 0.25)\nORDER BY (\n    similarity(p.name, '{{ $('bersihin data1').item.json.alamat.provinsi }}') + \n    similarity(r.name, '{{ $('bersihin data1').item.json.alamat.kotaKabupaten }}') + \n    similarity(s.name, '{{ $('bersihin data1').item.json.alamat.kecamatan }}') + \n    similarity(w.name, '{{ $('bersihin data1').item.json.alamat.kelurahan }}')\n) DESC\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $('bersihin data1').item.json.alamat.provinsi }},{{ $('bersihin data1').item.json.alamat.kotaKabupaten }},{{ $('bersihin data1').item.json.alamat.kecamatan }},{{ $('bersihin data1').item.json.alamat.kelurahan }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2400,
+        352
+      ],
+      "id": "e7095c7f-1e46-4fdb-b0a7-b0145cf7f72d",
+      "name": "search id lokasi1",
+      "credentials": {
+        "postgres": {
+          "id": "iR2URgmbIelxyOve",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3692a1c0-1d05-426a-a5fc-6d8b8e12d44c",
+              "leftValue": "={{ $json.id?.toNumber() }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1136,
+        352
+      ],
+      "id": "f6852da0-5b6a-4c06-bb5e-987d5cb9a9de",
+      "name": "sudah ada akun atau belum?1"
+    },
+    {
+      "parameters": {
+        "jsCode": "function generatePassword(length = 10) {\n  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';\n  let result = '';\n  for (let i = 0; i < length; i++) {\n    result += chars.charAt(Math.floor(Math.random() * chars.length));\n  }\n  return result;\n}\n\nreturn {\n  json: {\n    generated_password: generatePassword(10)\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        512
+      ],
+      "id": "5efc6f88-eb9b-42f0-acd6-75e7f807c67b",
+      "name": "generate random password1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mengambil teks dari input pesan Chatwoot\nconst body = $('Webhook5').first().json.body || {};\nconst messageText = body.content || '';\n\n// Fungsi pembantu yang lebih fleksibel membaca label & multiline text\nfunction getField(labelPattern) {\n  // Mencari label lalu mengambil teks setelah tanda titik dua (:) sampai sebelum ganti baris (\\n)\n  const regex = new RegExp(`${labelPattern}\\\\s*:\\\\s*([^\\\\n\\\\r]+)`, 'i');\n  const match = messageText.match(regex);\n  return match ? match[1].replace(/\\*/g, '').trim() : '';\n}\n\n// 1. Ekstraksi Informasi Kontak & Identitas\nconst nama = getField('Nama\\\\s*Lengkap');\n\n// Ekstraksi & validasi/membersihkan email\nlet email = getField('Email');\nconst emailMatch = email.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);\nemail = emailMatch ? emailMatch[0] : email;\n\n// Perbaikan Regex Whatsapp: Mencakup variasi \"No. HP / Whatsapp\", \"No HP/Whatsapp\", atau \"No HP\"\nlet rawWhatsapp = getField('(?:No\\\\.?\\\\s*HP\\\\s*(?:\\\\/|\\\\\\\\)?\\\\s*Whatsapp|No\\\\.?\\\\s*HP)');\nconst whatsapp = rawWhatsapp.trim();\n\n// 2. Ekstraksi Detail Alamat\nconst jalan = getField('Detail\\\\s*Alamat\\\\s*Pengiriman') || getField('Jalan');\nconst kelurahan = getField('Kelurahan');\nconst kecamatan = getField('Kecamatan');\nconst kotaKabupaten = getField('Kota\\\\s*\\\\/\\\\s*Kabupaten') || getField('Kota');\nconst provinsi = getField('Provinsi');\nconst kodePos = getField('Kode\\\\s*Pos');\n\n// 3. Ekstraksi Detail Pesanan (Nama Barang & Jumlah)\nconst items = [];\nconst pesananRaw = getField('Detail\\\\s*Pesanan\\\\s*\\\\(Nama\\\\s*Barang\\\\s*&\\\\s*Jumlah\\\\)');\n\nif (pesananRaw) {\n  const qtyMatch = pesananRaw.match(/\\((\\d+)x\\)/i) || \n                   pesananRaw.match(/-\\s*(\\d+)/) || \n                   pesananRaw.match(/(\\d+)\\s*(set|pcs|pack|buah|unit)?$/i);\n  \n  const qty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;\n  \n  const namaBarang = pesananRaw.replace(/\\(\\d+x\\)/i, '')\n                               .replace(/-\\s*\\d+.*/, '')\n                               .replace(/\\s+\\d+\\s*(set|pcs|pack|buah|unit)?$/i, '')\n                               .trim();\n  \n  items.push({ namaBarang: namaBarang, qty: qty });\n}\n\n// Return data JSON yang bersih & terstruktur\nreturn [{\n  json: {\n    nama,\n    email,\n    whatsapp,\n    alamat: {\n      jalan,\n      kelurahan,\n      kecamatan,\n      kotaKabupaten,\n      provinsi,\n      kodePos\n    },\n    pesanan: items\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        368
+      ],
+      "id": "8ce2d497-941f-490a-acfe-c842cdd9f080",
+      "name": "bersihin data1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Ambil data dari payload Chatwoot\nconst body = $input.first().json.body || {};\nconst sender = body.conversation?.contact_inbox?.source_id || body.sender?.id || 'unknown';\nconst messageBody = (body.content || '').toLowerCase(); // Mengubah isi pesan ke huruf kecil\nconst now = Date.now();\nconst COOLDOWN_MS = 60 * 60 * 1000; // 1 Jam dalam milidetik\n\n// 2. Cek apakah pesan mengandung kata \"booking\"\nconst isBookingRequest = messageBody.includes('detail booking');\n\n// Jika pesan BUKAN tentang booking, langsung izinkan tanpa cooldown\nif (!isBookingRequest) {\n  return {\n    json: {\n      isAllowed: true,\n      sender: sender,\n      isBooking: false\n    }\n  };\n}\n\n// 3. Akses penyimpanan static data internal n8n\nconst staticData = $getWorkflowStaticData('global');\nstaticData.lastAccess = staticData.lastAccess || {};\n\nconst lastTime = staticData.lastAccess[sender] || 0;\nconst timePassed = now - lastTime;\n\n// 4. Cek cooldown 1 jam\nif (timePassed < COOLDOWN_MS) {\n  const remainingMinutes = Math.ceil((COOLDOWN_MS - timePassed) / (1000 * 60));\n  return {\n    json: {\n      isAllowed: true,\n      sender: sender,\n      isBooking: true,\n      reason: `Harap tunggu ${remainingMinutes} menit lagi sebelum mencoba meminta detail booking kembali.`\n    }\n  };\n}\n\n// 5. Perbarui timestamp cooldown jika lolos\nstaticData.lastAccess[sender] = now;\n\nreturn {\n  json: {\n    isAllowed: true,\n    sender: sender,\n    isBooking: true\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -560
+      ],
+      "id": "a45c2f2c-4898-45d7-8501-a7b90063e0b5",
+      "name": "cek spam minta booking via log di n8n1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d24256c4-bd44-4798-a144-96b33135284f",
+                    "leftValue": "={{ $json.body.inbox.id }}",
+                    "rightValue": 5,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Garage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.conversation.contact_inbox.inbox_id }}",
+                    "rightValue": 4,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "08f54b0b-9a98-4252-981f-51b03a91dba0"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Mall"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -96,
+        -336
+      ],
+      "id": "f028e477-8e35-472b-9e0f-58c48015c317",
+      "name": "Switch5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "77d661dc-4975-49cb-8501-06e71f068ceb",
+              "leftValue": "={{ $json.isAllowed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        640,
+        -560
+      ],
+      "id": "6beceb64-7a4a-479d-bc65-237dff5fdd87",
+      "name": "booking1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e1395a4d-1728-4524-b130-ea6feec27985",
+                    "leftValue": "={{ $json.body.conversation.messages[0].content }}",
+                    "rightValue": "Verifikasi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "verifikasi akun"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.conversation.messages[0].content }}",
+                    "rightValue": "meminta detail booking",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "999ee9ae-52b0-4287-a59d-c525143133a5"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "minta data booking"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        128,
+        -576
+      ],
+      "id": "739a9ff2-da17-49e4-9885-89bb5fe34686",
+      "name": "Switch6"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.conversation.messages[0].content }}",
+                    "rightValue": "Verifikasi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "b892caf2-1ff5-479d-a38f-5863f20a39c7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "verifikasi account"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f588f386-d4cd-4bd2-984e-ba34a348cce3",
+                    "leftValue": "={{ $json.body.conversation.messages[0].content }}",
+                    "rightValue": "FORM PEMESANAN BARANG",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "buat akun otomatis"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        -64
+      ],
+      "id": "5bbcbce1-ad62-4ce4-b4ba-0aca91189b44",
+      "name": "Switch7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aa912caa-e578-4a45-8eed-b628bf73ef10",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        928,
+        -80
+      ],
+      "id": "35aa9340-e631-4416-aecf-72c56154be15",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://garage.nine.co.id/api/v1/whatsapp/verify-sender",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=customer_phone",
+              "value": "={{ $json.customer_phone }}"
+            },
+            {
+              "name": "ticket_code",
+              "value": "={{ $json.ticket_code }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        -80
+      ],
+      "id": "7a2529f7-e65f-4e93-9e19-6f7ce607b34b",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ba733fb0-7f3b-44f8-9353-0294a0488bff",
+              "name": "ticket_code",
+              "value": "={{ ( $json.body.conversation.messages[0].content|| '').match(/Kode Verifikasi [^:]+:\\s*([^\\s]+)/i)?.[1] || null }}",
+              "type": "string"
+            },
+            {
+              "id": "4571474d-4e71-43ed-8f05-ae64c6b6d13b",
+              "name": "customer_phone",
+              "value": "={{ $json.body.conversation.contact_inbox.source_id }}",
+              "type": "string"
+            },
+            {
+              "id": "6901b6a6-7998-430c-b1fa-b87f01647211",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        -80
+      ],
+      "id": "10d4135c-ead9-49b5-9956-81761298787b",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1231278543402263",
+        "recipientPhoneNumber": "={{ $('Edit Fields5').item.json.customer_phone }}",
+        "textBody": "Yahh verifikasi kamu gagal, coba lagi dari website ya!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        -800
+      ],
+      "id": "4b09a515-27c1-42ff-8ba8-e9ba0910d5e4",
+      "name": "Send message7",
+      "webhookId": "3d347278-1ca8-4eb9-86b7-4b74775c1830",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "DRYrttNx6vTtIJuk",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aa912caa-e578-4a45-8eed-b628bf73ef10",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        864,
+        -880
+      ],
+      "id": "e86f3124-727c-4cc7-8b76-8bdd6adfd1bd",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1231278543402263",
+        "recipientPhoneNumber": "={{ $('Edit Fields5').item.json.customer_phone }}",
+        "textBody": "Verifikasi anda telah berhasil, silahkan kembali ke website!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        -1008
+      ],
+      "id": "f9e4b5e0-2029-4f00-9714-179ef4337621",
+      "name": "Send message8",
+      "webhookId": "2c1de6ef-1500-4543-8e22-706bfa01f827",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "DRYrttNx6vTtIJuk",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://garage.nine.co.id/api/v1/whatsapp/verify-sender",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=customer_phone",
+              "value": "={{ $json.customer_phone }}"
+            },
+            {
+              "name": "ticket_code",
+              "value": "={{ $json.ticket_code }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        640,
+        -880
+      ],
+      "id": "36d77a34-4622-4bd2-9aa2-edbcb5093c8b",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ba733fb0-7f3b-44f8-9353-0294a0488bff",
+              "name": "ticket_code",
+              "value": "={{ ( $json.body.conversation.messages[0].content|| '').match(/Kode Verifikasi [^:]+:\\s*([^\\s]+)/i)?.[1] || null }}",
+              "type": "string"
+            },
+            {
+              "id": "4571474d-4e71-43ed-8f05-ae64c6b6d13b",
+              "name": "customer_phone",
+              "value": "={{ $json.body.conversation.contact_inbox.source_id }}",
+              "type": "string"
+            },
+            {
+              "id": "6901b6a6-7998-430c-b1fa-b87f01647211",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        432,
+        -880
+      ],
+      "id": "f4b3cadc-9958-479d-8c4b-2c52082d830a",
+      "name": "Edit Fields5"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp/send-message",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        -336
+      ],
+      "id": "2d8a74ee-e172-4897-a06f-edad57da1557",
+      "name": "Webhook5",
+      "webhookId": "45d29f87-45eb-4e6f-88cd-9c95e84e291c"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.conversation.messages[0].message_type }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "95a38859-15ae-4e29-b3a9-cc73abb61254"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pesan diterima"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -304,
+        -336
+      ],
+      "id": "214a8a7e-fdd2-4d6b-9c7c-5994e7a344ce",
+      "name": "Switch8"
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch7').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch7').item.json.body.conversation.id }}",
+        "content": "=Proses Order kamu sedang dibuat admin..\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +628 31-7327-1177 - Customer Service NINE Autoseries Mall_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        480,
+        368
+      ],
+      "id": "8be584b1-652d-49be-8ff7-3b38458d1233",
+      "name": "kabarkan jika proses sedang berjalan sesudah isi form2",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch7').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch7').item.json.body.conversation.id }}",
+        "content": "=Verifikasi anda telah berhasil, silahkan kembali ke website!\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +628 31-7327-1177 - Customer Service NINE Autoseries Mall_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        -192
+      ],
+      "id": "e98cc290-2af6-48db-b7b9-f482e2f52c7d",
+      "name": "verifikasi akun berhasil1",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch7').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch7').item.json.body.conversation.id }}",
+        "content": "=Yahh verifikasi kamu gagal, coba lagi dari website ya!\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +628 31-7327-1177 - Customer Service NINE Autoseries Mall_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "67139722-35a3-4f4e-9f5e-1482f26922d8",
+      "name": "verifikasi akun tidak berhasil1",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch6').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch6').item.json.body.conversation.id }}",
+        "content": "={{ $('cek spam minta booking via log di n8n1').item.json.reason }}\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +62 852-1888-8369 - Customer Service NINE Autoseries Garage_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -384
+      ],
+      "id": "3dcab09c-fd43-40ea-b11d-b53e2d8760f0",
+      "name": "ketahuan spam2",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://garage.nine.co.id/api/v1/bookings/{{ $json.kode_booking }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        -576
+      ],
+      "id": "9a76d5da-e6af-4dfb-8a34-2ac3d7bdeda8",
+      "name": "ambil data dari api1"
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch6').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch6').item.json.body.conversation.id }}",
+        "content": "=Verifikasi anda telah berhasil, silahkan kembali ke website!\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +62 852-1888-8369 - Customer Service NINE Autoseries Garage_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -992
+      ],
+      "id": "9f9d8a5b-4f65-4de4-a0b3-6604a1848bab",
+      "name": "verifikasi berhasil1",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch6').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch6').item.json.body.conversation.id }}",
+        "content": "=Yahh verifikasi kamu gagal, coba lagi dari website ya!\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +62 852-1888-8369 - Customer Service NINE Autoseries Garage_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -800
+      ],
+      "id": "a9d2508a-26be-451b-acf3-59cb18ecd450",
+      "name": "verisikasi gagal1",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://garage.nine.co.id/api/v1/bookings/{{ $json.body.booking_ticket }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -320,
+        64
+      ],
+      "id": "b430c2fd-04b4-496d-b3b6-5e99788e7812",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch7').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch7').item.json.body.conversation.id }}",
+        "content": "={{ `Halo ${$('bersihin data1').item.json.nama}, Akun Telah berhasil dibuat. Berikut adalah detail akun Anda:\n\nNama: ${$('bersihin data1').item.json.nama}\nUsername: ${$('bersihin data1').item.json.whatsapp}\nPassword: ${$('generate random password1').item.json.generated_password}\n\nSilakan gunakan informasi di atas untuk masuk ke akun Anda. Terima kasih!` }}\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +628 31-7327-1177 - Customer Service NINE Autoseries Mall_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "{}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        592
+      ],
+      "id": "af0102a8-9096-44f0-b8f8-7071b19ab889",
+      "name": "Kirim data akun ke whatsapp1",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('bersihin data1').item.json.email }}",
+        "subject": "Akun Berhasil Dibuat",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Informasi Akun Anda</title>\n</head>\n<body style=\"margin: 0; padding: 0; background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333333;\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #f4f6f9; padding: 40px 0;\">\n    <tr>\n      <td align=\"center\">\n        <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);\">\n          \n          <!-- Header -->\n          <tr>\n            <td style=\"background-color: #0052cc; padding: 30px; text-align: center; color: #ffffff;\">\n              <h2 style=\"margin: 0; font-size: 24px; font-weight: 600;\">Pendaftaran Akun Nine Berhasil</h2>\n            </td>\n          </tr>\n\n          <!-- Body Content -->\n          <tr>\n            <td style=\"padding: 40px 30px;\">\n              <p style=\"font-size: 16px; margin-top: 0; color: #555555;\">Halo <strong>{{ $('bersihin data1').item.json.nama }}</strong>,</p>\n              <p style=\"font-size: 15px; color: #555555; line-height: 1.5;\">\n                Akun Anda telah berhasil dibuat. Berikut adalah rincian informasi login Anda:\n              </p>\n\n              <!-- Box Informasi Akun -->\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; margin: 25px 0; padding: 20px;\">\n                <tr>\n                  <td style=\"padding: 8px 0; font-size: 14px; color: #666666;\" width=\"120\"><strong>Nama</strong></td>\n                  <td style=\"padding: 8px 0; font-size: 14px; color: #333333;\">: {{ $('bersihin data1').item.json.nama }}</td>\n                </tr>\n                <tr>\n                  <td style=\"padding: 8px 0; font-size: 14px; color: #666666;\"><strong>Username</strong></td>\n                  <td style=\"padding: 8px 0; font-size: 14px; color: #333333;\">: {{ $('bersihin data1').item.json.whatsapp }}</td>\n                </tr>\n                <tr>\n                  <td style=\"padding: 8px 0; font-size: 14px; color: #666666;\"><strong>Password</strong></td>\n                  <td style=\"padding: 8px 0; font-size: 14px; color: #d9534f; font-weight: bold;\">: {{ $('generate random password1').item.json.generated_password }}</td>\n                </tr>\n              </table>\n\n              <!-- Catatan Keamanan -->\n              <div style=\"background-color: #fff8e6; border-left: 4px solid #ffc107; padding: 12px 15px; border-radius: 4px; font-size: 13px; color: #856404;\">\n                ⚠️ <strong>Penting:</strong> Demi keamanan akun Anda, disarankan untuk segera mengubah password ini setelah berhasil login.\n              </div>\n\n              <p style=\"font-size: 14px; color: #777777; margin-top: 30px; margin-bottom: 0;\">\n                Terima kasih,<br>\n                <strong>Tim Layanan</strong>\n              </p>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"background-color: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #eeeeee; font-size: 12px; color: #999999;\">\n              Email ini dikirim secara otomatis. Mohon tidak membalas email ini.\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        352
+      ],
+      "id": "57e014e3-268d-4e72-83d9-3e43c8475a37",
+      "name": "Kirim data akun lewat email1",
+      "webhookId": "78941118-422f-4820-b306-4d4ae4e73885",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jh7tVG1WSDl0PsSr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.data.customer_email }}",
+        "subject": "Detail Booking",
+        "message": "=<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Konfirmasi Booking</title>\n    <style>\n        body { margin: 0; padding: 0; background-color: #f4f7f6; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333333; line-height: 1.6; }\n        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }\n        .header { background-color: #1a202c; color: #ffffff; text-align: center; padding: 24px 20px; }\n        .header h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }\n        .content { padding: 32px 40px; }\n        .ticket-badge { display: inline-block; background-color: #edf2f7; color: #2b6cb0; padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 16px; margin-top: 5px; }\n        .section-title { font-size: 16px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 24px; margin-bottom: 16px; }\n        .data-table, .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }\n        .data-table td { padding: 6px 0; vertical-align: top; font-size: 14px; }\n        .summary-table td { padding: 8px 0; font-size: 14px; }\n        .btn-container { text-align: center; margin-top: 32px; margin-bottom: 16px; }\n        .btn { display: inline-block; background-color: #3182ce; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 6px; font-weight: 600; font-size: 14px; }\n        .footer { background-color: #edf2f7; padding: 24px 20px; text-align: center; font-size: 12px; color: #718096; }\n    </style>\n</head>\n<body>\n<div class=\"container\">\n    <div class=\"header\">\n        <h1>NINE AUTOSERIES GARAGE</h1>\n    </div>\n    <div class=\"content\">\n        <p style=\"margin-top: 0; font-size: 15px;\">Yth. Bapak/Ibu <strong>{{ ($json.data?.customer_name || $json.data?.booking?.customer_name || '-') }}</strong>,</p>\n        <p style=\"font-size: 14px; color: #4a5568;\">Terima kasih telah melakukan reservasi. Pesanan Anda telah tercatat dengan detail berikut:</p>\n        \n        <div style=\"text-align: center; margin: 24px 0;\">\n            <span style=\"font-size: 12px; color: #718096; text-transform: uppercase;\">Kode Reservasi</span><br>\n            <div class=\"ticket-badge\">{{ ($json.data?.booking_ticket || $json.data?.booking?.booking_ticket || '-') }}</div>\n        </div>\n\n        <div class=\"section-title\">Data Kendaraan</div>\n        <table class=\"data-table\">\n            <tr><td style=\"width: 35%; color: #718096;\">Nomor Plat</td><td>: <strong>{{ ($json.data?.vehicle_plat || $json.data?.booking?.vehicle_plat || '-') }}</strong></td></tr>\n            <tr><td style=\"color: #718096;\">Tipe Kendaraan</td><td>: {{ ($json.data?.vehicle_model || $json.data?.booking?.vehicle_model || '-') }}</td></tr>\n            <tr><td style=\"color: #718096;\">Warna</td><td>: {{ ($json.data?.vehicle_color || $json.data?.booking?.vehicle_color || '-') }}</td></tr>\n            <tr><td style=\"color: #718096;\">Kategori</td><td>: {{ (() => { const t = ($json.data?.vehicle_type || $json.data?.booking?.vehicle_type || '').toLowerCase(); return t === 'car' ? 'Mobil' : (t === 'motorcycle' ? 'Motor' : t || '-'); })() }}</td></tr>\n        </table>\n\n<div class=\"section-title\">Detail Jadwal</div>\n<table class=\"data-table\">\n    <tr>\n        <td style=\"width: 35%; color: #718096;\">Lokasi</td>\n        <td>: Nine Autoseries Garage (<a href=\"{{ (() => { \n            const id = $json.data?.workshop_id; \n            return id == 6 ? 'https://maps.app.goo.gl/cr2VeH7ibfeWiAjw8' : 'https://maps.app.goo.gl/mggUcC8BjVUUthBK8'; \n        })() }}\" style=\"color: #3182ce;\">Petunjuk Arah</a>)</td>\n    </tr>\n    <tr>\n        <td style=\"color: #718096;\">Tanggal</td>\n        <td>: {{ (() => { const d = $json.data?.booking_date || $json.data?.booking?.booking_date; return d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'; })() }}</td>\n    </tr>\n    <tr>\n        <td style=\"color: #718096;\">Jam</td>\n        <td>: {{ ($json.data?.hour || $json.data?.booking?.hour || '-') }} WIB</td>\n    </tr>\n</table>\n\n        <div class=\"section-title\">Data Kontak</div>\n        <table class=\"data-table\">\n            <tr><td style=\"width: 35%; color: #718096;\">Email</td><td>: {{ ($json.data?.customer_email || $json.data?.booking?.customer_email || '-') }}</td></tr>\n            <tr><td style=\"color: #718096;\">Nomor HP</td><td>: {{ ($json.data?.customer_phone || $json.data?.booking?.customer_phone || '-') }}</td></tr>\n            <tr><td style=\"color: #718096;\">Alamat</td><td>: {{ ($json.data?.cust_address || $json.data?.booking?.cust_address || '-') }}</td></tr>\n        </table>\n\n        <div class=\"section-title\">Item & Layanan Terpilih</div>\n        {{ (() => {\n            let output = [];\n            const root = $json?.data || {};\n            const booking = root.booking || root;\n            const items = root.items || {};\n            const packages = root.package_items || items.packages || [];\n            const variants = root.variant_items || items.variants || [];\n            const services = root.service_items || items.services || [];\n            const addons = root.addon_items || items.addons || [];\n\n            if (packages.length > 0) {\n              packages.forEach(pkg => {\n                let pkgHtml = '<div style=\"margin-bottom: 12px;\">';\n                pkgHtml += `<div style=\"font-weight: 700; color: #1a202c;\"> Paket: ${pkg.package_name || pkg.name || '-'}</div>`;\n                (pkg.services || []).forEach(srv => {\n                  pkgHtml += `<div style=\"padding-left: 16px; color: #4a5568; font-size: 13px;\">• Jasa: ${srv.service_name || srv.name || '-'}</div>`;\n                });\n                const pkgId = pkg.package_id || pkg.id;\n                variants.filter(v => v.package_id === pkgId).forEach(v => {\n                  pkgHtml += `<div style=\"padding-left: 16px; color: #4a5568; font-size: 13px;\">• ${v.variant_name || v.name || '-'} <span style=\"color: #718096;\">(x${v.qty || v.quantity || 1})</span></div>`;\n                });\n                addons.filter(a => a.package_id === pkgId).forEach(a => {\n                  pkgHtml += `<div style=\"padding-left: 16px; color: #15803d; font-size: 13px; font-weight: 600;\">+ Add-on: ${a.addon_name || a.name || '-'} <span style=\"color: #718096; font-weight: 400;\">(x${a.qty || a.quantity || 1})</span></div>`;\n                });\n                pkgHtml += '</div>';\n                output.push(pkgHtml);\n              });\n            }\n\n            const standaloneServices = services.filter(s => !s.package_id);\n            if (standaloneServices.length > 0) {\n              let srvHtml = '<div style=\"margin-bottom: 12px;\"><div style=\"font-weight: 700; color: #1a202c;\">Jasa:</div>';\n              standaloneServices.forEach(s => {\n                srvHtml += `<div style=\"padding-left: 16px; color: #4a5568; font-size: 13px;\">• ${s.service_name || s.name || '-'}</div>`;\n              });\n              srvHtml += '</div>';\n              output.push(srvHtml);\n            }\n\n            const standaloneVariants = variants.filter(v => !v.package_id);\n            if (standaloneVariants.length > 0) {\n              let varHtml = '<div style=\"margin-bottom: 12px;\"><div style=\"font-weight: 700; color: #1a202c;\">Produk / Varian:</div>';\n              standaloneVariants.forEach(v => {\n                const vName = v.variant_name || v.name || '-';\n                const qty = v.qty || v.quantity || 1;\n                const isInstall = v.with_installation === true || (v.service_id != null && v.service_id !== 0);\n                const badge = isInstall \n                  ? `<span style=\"color: #2b6cb0; font-weight: 600;\">[${v.service_name || 'Termasuk Pemasangan'}]</span>` \n                  : '<span style=\"color: #718096; font-style: italic;\">[Barang Saja]</span>';\n                varHtml += `<div style=\"padding-left: 16px; color: #4a5568; font-size: 13px;\">• ${vName} <span style=\"color: #718096;\">(x${qty})</span> ${badge}</div>`;\n              });\n              varHtml += '</div>';\n              output.push(varHtml);\n            }\n\n            const standaloneAddons = addons.filter(a => !a.package_id);\n            if (standaloneAddons.length > 0) {\n              let addonHtml = '<div style=\"margin-bottom: 12px;\"><div style=\"font-weight: 700; color: #1a202c;\">Add-on Tambahan:</div>';\n              standaloneAddons.forEach(a => {\n                addonHtml += `<div style=\"padding-left: 16px; color: #15803d; font-size: 13px; font-weight: 600;\">+ ${a.addon_name || a.name || '-'} <span style=\"color: #718096; font-weight: 400;\">(x${a.qty || a.quantity || 1})</span></div>`;\n              });\n              addonHtml += '</div>';\n              output.push(addonHtml);\n            }\n\n            if (booking.is_ev === true) {\n              output.push('<div style=\"margin-top: 14px; padding: 10px 14px; background-color: #fefcbf; border-left: 4px solid #d69e2e; border-radius: 4px; font-size: 12px; color: #744210;\"><strong>⚡ Khusus Kendaraan Listrik (EV):</strong><br>• RC1 Jika memang diperlukan (Khusus EV)<br><span style=\"font-size: 11px; color: #975a16;\">Notes: LX-TRIX RC1 adalah alat penurun voltase pada kendaraan EV. Jika dicek oleh teknisi dan diperlukan, disarankan untuk pasang RC1.</span></div>');\n            }\n\n            return output.length > 0 ? output.join('') : '<div style=\"color: #a0aec0; font-style: italic;\">Tidak ada item terpilih.</div>';\n        })() }}\n\n        <div class=\"section-title\">Ringkasan Biaya & Estimasi</div>\n        <table class=\"summary-table\">\n            <tr>\n                <td style=\"color: #718096;\">Estimasi Pengerjaan</td>\n                <td align=\"right\"><strong>{{ (() => { const root = $json?.data || {}; const mins = root.estimated_minutes != null ? root.estimated_minutes : (root.summary?.total_duration || 0); return (mins / 60).toLocaleString('id-ID', { maximumFractionDigits: 1 }); })() }} Jam</strong></td>\n            </tr>\n            <tr>\n                <td style=\"color: #718096;\">Total Harga Normal</td>\n                <td align=\"right\">Rp {{ (() => { const root = $json?.data || {}; const price = root.sub_total != null ? root.sub_total : (root.summary?.sub_total || 0); return Number(price).toLocaleString('id-ID'); })() }}</td>\n            </tr>\n            {{ (() => {\n              const root = $json?.data || {};\n              const code = root.voucher_code || root.summary?.voucher_code;\n              const disc = root.discount_amount != null ? root.discount_amount : (root.summary?.voucher_discount_value || 0);\n              return code ? `<tr><td style=\"color: #2b6cb0; font-weight: 600;\">Voucher (${code})</td><td align=\"right\" style=\"color: #2b6cb0; font-weight: 600;\">- Rp ${Number(disc).toLocaleString('id-ID')}</td></tr>` : '';\n            })() }}\n            <tr style=\"border-top: 1px solid #e2e8f0;\">\n                <td style=\"font-weight: 700; padding-top: 12px;\">Total Pembayaran</td>\n                <td align=\"right\" style=\"font-weight: 700; color: #2b6cb0; font-size: 16px; padding-top: 12px;\">Rp {{ (() => { const root = $json?.data || {}; const finalPrice = root.total_amount != null ? root.total_amount : (root.summary?.total_amount || 0); return Number(finalPrice).toLocaleString('id-ID'); })() }}</td>\n            </tr>\n        </table>\n\n        <div class=\"btn-container\">\n            <a href=\"https://garage.nine.co.id/booking/{{ ($json.data?.booking_ticket || $json.data?.booking?.booking_ticket || '') }}\" class=\"btn\">Ubah Jadwal Reservasi</a>\n        </div>\n        <p style=\"font-size: 12px; color: #a0aec0; text-align: center; margin-top: 0;\">Klik tombol di atas jika Anda ingin mengubah tanggal atau jam kedatangan.</p>\n    </div>\n    <div class=\"footer\">\n        <p style=\"margin: 0 0 8px 0;\"><strong>NINE Autoseries Garage</strong></p>\n        <p style=\"margin: 0;\">Email ini dibuat secara otomatis. Harap tidak membalas email ini.</p>\n    </div>\n</div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        64
+      ],
+      "id": "d1c0b9e6-45a3-45d4-8c0e-edc2bd248db7",
+      "name": "KITA UBAH",
+      "webhookId": "4e677285-6509-4fc4-a7a6-28a031a18574",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jh7tVG1WSDl0PsSr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch6').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch6').item.json.body.conversation.id }}",
+        "content": "=Yth. Bapak/Ibu {{ ($json.data?.customer_name || $json.data?.booking?.customer_name || $json.data?.booking?.customer?.customer_name || '-') }},\n\nPesanan booking Anda telah berhasil dibuat dengan tiket {{ ($json.data?.booking_ticket || $json.data?.booking?.booking_ticket || '-') }}. Jika ingin mengubah jadwal, klik link ini:\n\nhttps://garage.nine.co.id/booking/{{ ($json.data?.booking_ticket || $json.data?.booking?.booking_ticket || '') }}\n\nDetail Reservasi:\n\nData Kendaraan\n• Plat Nomor  : {{ ($json.data?.vehicle_plat || $json.data?.booking?.vehicle_plat || '-') }}\n• Tipe        : {{ ($json.data?.vehicle_model || $json.data?.booking?.vehicle_model || '-') }}\n• Warna       : {{ ($json.data?.vehicle_color || $json.data?.booking?.vehicle_color || '-') }}\n• Kategori    : {{ (() => { const t = ($json.data?.vehicle_type || $json.data?.booking?.vehicle_type || '').toLowerCase(); return t === 'car' ? 'Mobil' : (t === 'motorcycle' ? 'Motor' : t || '-'); })() }}\n\nDetail Jadwal\n- Lokasi     : {{ (() => { const id = $json.data?.workshop_id || $json.data?.booking?.workshop_id; const maps = id == 6 ? 'https://maps.app.goo.gl/cr2VeH7ibfeWiAjw8' : 'https://maps.app.goo.gl/mggUcC8BjVUUthBK8'; return maps; })() }}\n- Tanggal     : {{ (() => { const d = $json.data?.booking_date || $json.data?.booking?.booking_date; return d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'; })() }}\n- Jam         : {{ ($json.data?.hour || $json.data?.booking?.hour || '-') }} WIB\n\nData Kontak\n• No. HP      : {{ ($json.data?.customer_phone || $json.data?.booking?.customer_phone || '-') }}\n• Alamat      : {{ ($json.data?.cust_address || $json.data?.booking?.cust_address || '-') }}\n\nItem & Layanan Terpilih:\n{{ (() => {\n  let output = [];\n  const root = $json?.data || {};\n  const booking = root.booking || root;\n  const items = root.items || {};\n\n  const packages = root.package_items || items.packages || [];\n  const variants = root.variant_items || items.variants || [];\n  const services = root.service_items || items.services || [];\n  const addons = root.addon_items || items.addons || [];\n\n  // 1. Olah Paket & elemen di dalamnya\n  packages.forEach(pkg => {\n    output.push(`* Paket: ${pkg.package_name || pkg.name || '-'}`);\n    \n    // Jasa dalam paket\n    const pkgServices = pkg.services || [];\n    pkgServices.forEach(s => {\n      output.push(`  - Jasa: ${s.service_name || s.name || '-'}`);\n    });\n    \n    // Varian yang terikat ke paket\n    const pkgId = pkg.package_id || pkg.id;\n    const pkgVariants = variants.filter(v => v.package_id === pkgId);\n    pkgVariants.forEach(v => {\n      output.push(`  - ${v.variant_name || v.name || '-'} (x${v.qty || v.quantity || 1})`);\n    });\n\n    // Add-on yang terikat ke paket\n    const pkgAddons = addons.filter(a => a.package_id === pkgId);\n    pkgAddons.forEach(a => {\n      output.push(`  + Add-on: ${a.addon_name || a.name || '-'} (x${a.qty || a.quantity || 1})`);\n    });\n    output.push('');\n  });\n\n  // 2. Olah Jasa Mandiri (tidak di dalam paket)\n  const standaloneServices = services.filter(s => !s.package_id);\n  if (standaloneServices.length > 0) {\n    output.push('* Jasa:');\n    standaloneServices.forEach(s => {\n      output.push(`  - ${s.service_name || s.name || '-'}`);\n    });\n    output.push('');\n  }\n\n  // 3. Olah Varian Mandiri (tidak di dalam paket)\n  const standaloneVariants = variants.filter(v => !v.package_id);\n  if (standaloneVariants.length > 0) {\n    output.push('* Produk / Varian:');\n    standaloneVariants.forEach(v => {\n      const vName = v.variant_name || v.name || '-';\n      const qty = v.qty || v.quantity || 1;\n      const isInstall = v.with_installation === true || (v.service_id != null && v.service_id !== 0);\n      const tag = isInstall ? `[${v.service_name || 'Termasuk Pemasangan'}]` : '[Barang Saja]';\n      output.push(`  - ${vName} (x${qty}) ${tag}`);\n    });\n    output.push('');\n  }\n\n  // 3b. Olah Add-on Mandiri (tidak di dalam paket)\n  const standaloneAddons = addons.filter(a => !a.package_id);\n  if (standaloneAddons.length > 0) {\n    output.push('* Add-on Tambahan:');\n    standaloneAddons.forEach(a => {\n      output.push(`  + ${a.addon_name || a.name || '-'} (x${a.qty || a.quantity || 1})`);\n    });\n    output.push('');\n  }\n\n  // 4. Catatan Tambahan Khusus Kendaraan EV\n  if (booking.is_ev === true) {\n    output.push('  - RC1 Jika memang diperlukan (Khusus EV)');\n    output.push('');\n    output.push('Notes : LX-TRIX RC1 adalah alat penurun voltase pada kendaraan EV');\n    output.push('Jika dicek oleh teknisi dan diperlukan, maka disarankan untuk beli RC1');\n  }\n\n  return output.join('\\n').trim() || '-';\n})() }}\n\nEstimasi\n• Waktu                : {{ (() => { const root = $json?.data || {}; const mins = root.estimated_minutes != null ? root.estimated_minutes : (root.summary?.total_duration || 0); return (mins / 60).toLocaleString('id-ID', { maximumFractionDigits: 1 }); })() }} Jam\n• Harga Normal         : Rp {{ (() => { const root = $json?.data || {}; const price = root.sub_total != null ? root.sub_total : (root.summary?.sub_total || 0); return Number(price).toLocaleString('id-ID'); })() }}\n• Diskon / Voucher     : Rp {{ (() => { const root = $json?.data || {}; const disc = root.discount_amount != null ? root.discount_amount : (root.summary?.voucher_discount_value || root.summary?.total_discount || 0); return Number(disc).toLocaleString('id-ID'); })() }}\n• Harga Setelah Diskon : Rp {{ (() => { const root = $json?.data || {}; const finalPrice = root.total_amount != null ? root.total_amount : (root.summary?.total_amount || 0); return Number(finalPrice).toLocaleString('id-ID'); })() }}\n\nLayanan yang dipilih telah tercatat dalam sistem kami.\nTim workshop akan segera menghubungi Anda untuk konfirmasi lebih lanjut.\n\nTerima kasih atas kepercayaan Anda.\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +62 852-1888-8369 - Customer Service NINE Autoseries Garage_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -576
+      ],
+      "id": "3a128948-daa5-4f9f-9a96-9665fa20a9a7",
+      "name": "KITA UBAH1",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch7').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch7').item.json.body.conversation.id }}",
+        "content": "=Ada Error di pendaftaran akun\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +628 31-7327-1177 - Customer Service NINE Autoseries Mall_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "{}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        848
+      ],
+      "id": "0f22065d-f24b-4792-9095-48222686a71b",
+      "name": "error",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * \n    FROM customers \n    WHERE phone = $1 \n      AND deleted_at IS NULL",
+        "options": {
+          "queryReplacement": "={{ $json.whatsapp }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        912,
+        368
+      ],
+      "id": "ed04c8de-7b2f-423e-838d-3630aaa82be1",
+      "name": "Periksa akun sudah ada atau belum1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "iR2URgmbIelxyOve",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "Messages",
+        "operation": "Create A New Message In A Conversation",
+        "account_id": "={{ $('Switch7').item.json.body.account.id }}",
+        "conversation_id": "={{ $('Switch7').item.json.body.conversation.id }}",
+        "content": "=Halo, untuk proses order selanjutnya kamu dapat order di website ini ya https://mall.nine.co.id/\n\n\n_Nomor ini hanya digunakan untuk mengirim pesan satu arah. Untuk berkomunikasi dengan admin harap menghubungi +628 31-7327-1177 - Customer Service NINE Autoseries Mall_",
+        "private": false,
+        "content_type": "=",
+        "template_params": "=",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-chatwoot.chatWoot",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        224
+      ],
+      "id": "bdb4a9e4-1565-40b4-9c59-38a80058f7a8",
+      "name": "kabarin akun udah punya",
+      "credentials": {
+        "chatwootApi": {
+          "id": "NAeigJjRMIyr1s83",
+          "name": "ChatWoot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-created",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        752
+      ],
+      "id": "f9041794-be0f-499d-8892-316bc8b3ddc0",
+      "name": "pemberitahuan email jika da order",
+      "webhookId": "590f29db-74d4-402f-abe1-04a702c7632f"
+    },
+    {
+      "parameters": {
+        "sendTo": "=doni345ahdian@gmail.com",
+        "subject": "Ada Order Masuk di Nine Mall",
+        "message": "=<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Notifikasi Order Masuk</title>\n    <style>\n        body { margin: 0; padding: 0; background-color: #f4f7f6; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333333; line-height: 1.6; }\n        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }\n        .header { background-color: #1a202c; color: #ffffff; text-align: center; padding: 24px 20px; }\n        .header h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }\n        .content { padding: 32px 40px; }\n        .ticket-badge { display: inline-block; background-color: #edf2f7; color: #2b6cb0; padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 16px; margin-top: 5px; }\n        .section-title { font-size: 16px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 24px; margin-bottom: 16px; }\n        .data-table, .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }\n        .data-table td { padding: 6px 0; vertical-align: top; font-size: 14px; }\n        .summary-table td { padding: 8px 0; font-size: 14px; color: #2d3748; }\n        .btn-action { display: block; text-align: center; background-color: #2b6cb0; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 15px; margin-top: 24px; }\n        .footer { background-color: #edf2f7; padding: 24px 20px; text-align: center; font-size: 12px; color: #718096; }\n    </style>\n</head>\n<body>\n<div class=\"container\">\n    <div class=\"header\">\n        <h1>NINE MALL / AUTOSERIES</h1>\n    </div>\n    <div class=\"content\">\n        <p style=\"margin-top: 0; font-size: 15px; color: #2d3748;\">Halo Tim Marketing,</p>\n        <p style=\"font-size: 14px; color: #4a5568;\">Ada pesanan baru yang baru saja masuk ke sistem Mall. Berikut adalah detail transaksinya:</p>\n        \n        <div style=\"text-align: center; margin: 24px 0;\">\n            <span style=\"font-size: 12px; color: #4a5568; font-weight: 600; text-transform: uppercase;\">Nomor Pesanan (Order Number)</span><br>\n            <div class=\"ticket-badge\">{{ $json.body.order?.order_number || '-' }}</div>\n        </div>\n\n        <div class=\"section-title\">Informasi Pelanggan</div>\n        <table class=\"data-table\">\n            <tr><td style=\"width: 35%; color: #4a5568; font-weight: 500;\">Nama Pelanggan</td><td>: <strong style=\"color: #1a202c;\">{{ $json.body.customer?.name || '-' }}</strong></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Nomor Telepon</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.customer?.phone || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Email Pelanggan</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.customer?.email || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Tipe Order</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.order?.order_type || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Metode Pembayaran</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.order?.payment_method || '-' }}</span></td></tr>\n        </table>\n\n        <div class=\"section-title\">Catatan Pesanan</div>\n        <p style=\"font-size: 14px; background-color: #f7fafc; padding: 12px; border-radius: 4px; color: #2d3748; margin-top: 0; border: 1px solid #e2e8f0;\">\n            {{ $json.body.order?.notes || 'Tidak ada catatan khusus.' }}\n        </p>\n\n        <div class=\"section-title\">Rincian Pembayaran</div>\n        <table class=\"summary-table\">\n            <tr>\n                <td style=\"color: #4a5568; font-weight: 500;\">Subtotal</td>\n                <td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp {{ Number($json.body.order?.pricing?.subtotal || 0).toLocaleString('id-ID') }}</td>\n            </tr>\n            {{ \n              (() => {\n                const disc = Number($json.body.order?.pricing?.discount_amount || 0);\n                return disc > 0 ? `<tr><td style=\"color: #2b6cb0; font-weight: 500;\">Diskon</td><td align=\"right\" style=\"color: #2b6cb0; font-weight: 500;\">- Rp ${disc.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            {{ \n              (() => {\n                const ship = Number($json.body.order?.pricing?.shipping_cost || 0);\n                return ship > 0 ? `<tr><td style=\"color: #4a5568; font-weight: 500;\">Ongkos Kirim</td><td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp ${ship.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            {{ \n              (() => {\n                const admin = Number($json.body.order?.pricing?.admin_fee || 0);\n                return admin > 0 ? `<tr><td style=\"color: #4a5568; font-weight: 500;\">Biaya Admin</td><td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp ${admin.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            <tr style=\"border-top: 1px solid #e2e8f0;\">\n                <td style=\"font-weight: 700; padding-top: 12px; color: #1a202c;\">Total Pembayaran</td>\n                <td align=\"right\" style=\"font-weight: 700; color: #2b6cb0; font-size: 16px; padding-top: 12px;\">Rp {{ Number($json.body.order?.pricing?.total_amount || 0).toLocaleString('id-ID') }}</td>\n            </tr>\n        </table>\n\n        <a href=\"http://directus.nine.co.id/admin/content/orders/{{ $json.body.order?.order_id }}\" target=\"_blank\" class=\"btn-action\" style=\"color: #ffffff; text-decoration: none;\">Cek Detail Order di Dashboard</a>\n        \n        <p style=\"font-size: 12px; color: #4a5568; margin-top: 24px;\">Waktu Pesanan Dibuat: {{ $json.body.order?.created_at ? new Date($json.body.order.created_at).toLocaleString('id-ID') : '-' }}</p>\n    </div>\n</div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        1056
+      ],
+      "id": "426b85b0-7259-455d-8f30-a50d80c16db6",
+      "name": "kirim ke email doni",
+      "webhookId": "af425c1c-890b-435f-bac5-8947bcc2c517",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jh7tVG1WSDl0PsSr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "=utarauliaaa03@gmail.com",
+        "subject": "Ada Order Masuk di Nine Mall",
+        "message": "=<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Notifikasi Order Masuk</title>\n    <style>\n        body { margin: 0; padding: 0; background-color: #f4f7f6; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333333; line-height: 1.6; }\n        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }\n        .header { background-color: #1a202c; color: #ffffff; text-align: center; padding: 24px 20px; }\n        .header h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }\n        .content { padding: 32px 40px; }\n        .ticket-badge { display: inline-block; background-color: #edf2f7; color: #2b6cb0; padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 16px; margin-top: 5px; }\n        .section-title { font-size: 16px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 24px; margin-bottom: 16px; }\n        .data-table, .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }\n        .data-table td { padding: 6px 0; vertical-align: top; font-size: 14px; }\n        .summary-table td { padding: 8px 0; font-size: 14px; color: #2d3748; }\n        .btn-action { display: block; text-align: center; background-color: #2b6cb0; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 15px; margin-top: 24px; }\n        .footer { background-color: #edf2f7; padding: 24px 20px; text-align: center; font-size: 12px; color: #718096; }\n    </style>\n</head>\n<body>\n<div class=\"container\">\n    <div class=\"header\">\n        <h1>NINE MALL / AUTOSERIES</h1>\n    </div>\n    <div class=\"content\">\n        <p style=\"margin-top: 0; font-size: 15px; color: #2d3748;\">Halo Tim Marketing,</p>\n        <p style=\"font-size: 14px; color: #4a5568;\">Ada pesanan baru yang baru saja masuk ke sistem Mall. Berikut adalah detail transaksinya:</p>\n        \n        <div style=\"text-align: center; margin: 24px 0;\">\n            <span style=\"font-size: 12px; color: #4a5568; font-weight: 600; text-transform: uppercase;\">Nomor Pesanan (Order Number)</span><br>\n            <div class=\"ticket-badge\">{{ $json.body.order?.order_number || '-' }}</div>\n        </div>\n\n        <div class=\"section-title\">Informasi Pelanggan</div>\n        <table class=\"data-table\">\n            <tr><td style=\"width: 35%; color: #4a5568; font-weight: 500;\">Nama Pelanggan</td><td>: <strong style=\"color: #1a202c;\">{{ $json.body.customer?.name || '-' }}</strong></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Nomor Telepon</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.customer?.phone || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Email Pelanggan</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.customer?.email || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Tipe Order</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.order?.order_type || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Metode Pembayaran</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.order?.payment_method || '-' }}</span></td></tr>\n        </table>\n\n        <div class=\"section-title\">Catatan Pesanan</div>\n        <p style=\"font-size: 14px; background-color: #f7fafc; padding: 12px; border-radius: 4px; color: #2d3748; margin-top: 0; border: 1px solid #e2e8f0;\">\n            {{ $json.body.order?.notes || 'Tidak ada catatan khusus.' }}\n        </p>\n\n        <div class=\"section-title\">Rincian Pembayaran</div>\n        <table class=\"summary-table\">\n            <tr>\n                <td style=\"color: #4a5568; font-weight: 500;\">Subtotal</td>\n                <td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp {{ Number($json.body.order?.pricing?.subtotal || 0).toLocaleString('id-ID') }}</td>\n            </tr>\n            {{ \n              (() => {\n                const disc = Number($json.body.order?.pricing?.discount_amount || 0);\n                return disc > 0 ? `<tr><td style=\"color: #2b6cb0; font-weight: 500;\">Diskon</td><td align=\"right\" style=\"color: #2b6cb0; font-weight: 500;\">- Rp ${disc.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            {{ \n              (() => {\n                const ship = Number($json.body.order?.pricing?.shipping_cost || 0);\n                return ship > 0 ? `<tr><td style=\"color: #4a5568; font-weight: 500;\">Ongkos Kirim</td><td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp ${ship.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            {{ \n              (() => {\n                const admin = Number($json.body.order?.pricing?.admin_fee || 0);\n                return admin > 0 ? `<tr><td style=\"color: #4a5568; font-weight: 500;\">Biaya Admin</td><td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp ${admin.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            <tr style=\"border-top: 1px solid #e2e8f0;\">\n                <td style=\"font-weight: 700; padding-top: 12px; color: #1a202c;\">Total Pembayaran</td>\n                <td align=\"right\" style=\"font-weight: 700; color: #2b6cb0; font-size: 16px; padding-top: 12px;\">Rp {{ Number($json.body.order?.pricing?.total_amount || 0).toLocaleString('id-ID') }}</td>\n            </tr>\n        </table>\n\n        <a href=\"http://directus.nine.co.id/admin/content/orders/{{ $json.body.order?.order_id }}\" target=\"_blank\" class=\"btn-action\" style=\"color: #ffffff; text-decoration: none;\">Cek Detail Order di Dashboard</a>\n        \n        <p style=\"font-size: 12px; color: #4a5568; margin-top: 24px;\">Waktu Pesanan Dibuat: {{ $json.body.order?.created_at ? new Date($json.body.order.created_at).toLocaleString('id-ID') : '-' }}</p>\n    </div>\n</div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        640
+      ],
+      "id": "d68a6ae9-5ff3-47f7-90d3-4e692afc0e8e",
+      "name": "kirim ke email uta",
+      "webhookId": "4e677285-6509-4fc4-a7a6-28a031a18574",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jh7tVG1WSDl0PsSr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "=itnine369@gmail.com",
+        "subject": "Ada Order Masuk di Nine Mall",
+        "message": "=<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Notifikasi Order Masuk</title>\n    <style>\n        body { margin: 0; padding: 0; background-color: #f4f7f6; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333333; line-height: 1.6; }\n        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }\n        .header { background-color: #1a202c; color: #ffffff; text-align: center; padding: 24px 20px; }\n        .header h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }\n        .content { padding: 32px 40px; }\n        .ticket-badge { display: inline-block; background-color: #edf2f7; color: #2b6cb0; padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 16px; margin-top: 5px; }\n        .section-title { font-size: 16px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 24px; margin-bottom: 16px; }\n        .data-table, .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }\n        .data-table td { padding: 6px 0; vertical-align: top; font-size: 14px; }\n        .summary-table td { padding: 8px 0; font-size: 14px; color: #2d3748; }\n        .btn-action { display: block; text-align: center; background-color: #2b6cb0; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 15px; margin-top: 24px; }\n        .footer { background-color: #edf2f7; padding: 24px 20px; text-align: center; font-size: 12px; color: #718096; }\n    </style>\n</head>\n<body>\n<div class=\"container\">\n    <div class=\"header\">\n        <h1>NINE MALL / AUTOSERIES</h1>\n    </div>\n    <div class=\"content\">\n        <p style=\"margin-top: 0; font-size: 15px; color: #2d3748;\">Halo Tim Marketing,</p>\n        <p style=\"font-size: 14px; color: #4a5568;\">Ada pesanan baru yang baru saja masuk ke sistem Mall. Berikut adalah detail transaksinya:</p>\n        \n        <div style=\"text-align: center; margin: 24px 0;\">\n            <span style=\"font-size: 12px; color: #4a5568; font-weight: 600; text-transform: uppercase;\">Nomor Pesanan (Order Number)</span><br>\n            <div class=\"ticket-badge\">{{ $json.body.order?.order_number || '-' }}</div>\n        </div>\n\n        <div class=\"section-title\">Informasi Pelanggan</div>\n        <table class=\"data-table\">\n            <tr><td style=\"width: 35%; color: #4a5568; font-weight: 500;\">Nama Pelanggan</td><td>: <strong style=\"color: #1a202c;\">{{ $json.body.customer?.name || '-' }}</strong></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Nomor Telepon</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.customer?.phone || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Email Pelanggan</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.customer?.email || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Tipe Order</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.order?.order_type || '-' }}</span></td></tr>\n            <tr><td style=\"color: #4a5568; font-weight: 500;\">Metode Pembayaran</td><td>: <span style=\"color: #2d3748;\">{{ $json.body.order?.payment_method || '-' }}</span></td></tr>\n        </table>\n\n        <div class=\"section-title\">Catatan Pesanan</div>\n        <p style=\"font-size: 14px; background-color: #f7fafc; padding: 12px; border-radius: 4px; color: #2d3748; margin-top: 0; border: 1px solid #e2e8f0;\">\n            {{ $json.body.order?.notes || 'Tidak ada catatan khusus.' }}\n        </p>\n\n        <div class=\"section-title\">Rincian Pembayaran</div>\n        <table class=\"summary-table\">\n            <tr>\n                <td style=\"color: #4a5568; font-weight: 500;\">Subtotal</td>\n                <td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp {{ Number($json.body.order?.pricing?.subtotal || 0).toLocaleString('id-ID') }}</td>\n            </tr>\n            {{ \n              (() => {\n                const disc = Number($json.body.order?.pricing?.discount_amount || 0);\n                return disc > 0 ? `<tr><td style=\"color: #2b6cb0; font-weight: 500;\">Diskon</td><td align=\"right\" style=\"color: #2b6cb0; font-weight: 500;\">- Rp ${disc.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            {{ \n              (() => {\n                const ship = Number($json.body.order?.pricing?.shipping_cost || 0);\n                return ship > 0 ? `<tr><td style=\"color: #4a5568; font-weight: 500;\">Ongkos Kirim</td><td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp ${ship.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            {{ \n              (() => {\n                const admin = Number($json.body.order?.pricing?.admin_fee || 0);\n                return admin > 0 ? `<tr><td style=\"color: #4a5568; font-weight: 500;\">Biaya Admin</td><td align=\"right\" style=\"color: #1a202c; font-weight: 500;\">Rp ${admin.toLocaleString('id-ID')}</td></tr>` : '';\n              })() \n            }}\n            <tr style=\"border-top: 1px solid #e2e8f0;\">\n                <td style=\"font-weight: 700; padding-top: 12px; color: #1a202c;\">Total Pembayaran</td>\n                <td align=\"right\" style=\"font-weight: 700; color: #2b6cb0; font-size: 16px; padding-top: 12px;\">Rp {{ Number($json.body.order?.pricing?.total_amount || 0).toLocaleString('id-ID') }}</td>\n            </tr>\n        </table>\n\n        <a href=\"http://directus.nine.co.id/admin/content/orders/{{ $json.body.order?.order_id }}\" target=\"_blank\" class=\"btn-action\" style=\"color: #ffffff; text-decoration: none;\">Cek Detail Order di Dashboard</a>\n        \n        <p style=\"font-size: 12px; color: #4a5568; margin-top: 24px;\">Waktu Pesanan Dibuat: {{ $json.body.order?.created_at ? new Date($json.body.order.created_at).toLocaleString('id-ID') : '-' }}</p>\n    </div>\n</div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        848
+      ],
+      "id": "9a3c8e7c-8e38-4947-8b7b-77fae19b0a03",
+      "name": "kirim ke itnine369",
+      "webhookId": "4e677285-6509-4fc4-a7a6-28a031a18574",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jh7tVG1WSDl0PsSr",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook4": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.nine.co.id",
+            "user-agent": "Go-http-client/2.0",
+            "content-length": "983",
+            "accept-encoding": "gzip, br",
+            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3OTM4NzY0MzUsImlhdCI6MTc5Mzg3NjEzNSwic3ViIjoid2ViaG9vayJ9.wT08DlOphV-X8iITsWscy1JbP2Ty241VjTjm8d6EOoU",
+            "cdn-loop": "cloudflare; loops=1",
+            "cf-connecting-ip": "174.138.26.57",
+            "cf-ipcountry": "SG",
+            "cf-ray": "a55b53b46d595fec-SIN",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-warp-tag-id": "7dc9b28e-ac1a-4b27-bfce-9331cff63898",
+            "content-type": "application/json",
+            "x-forwarded-for": "174.138.26.57, 10.108.2.28",
+            "x-forwarded-host": "n8n.nine.co.id",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-75575dcb87-bhqmv",
+            "x-real-ip": "10.108.2.28"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "booking_date": "2026-11-06",
+            "booking_ticket": "TGR-3MV5-ITM7",
+            "cust_address": "Paku Jaya Blok A18/02",
+            "customer_email": "rizkymurdiansyahputra@gmail.com",
+            "customer_name": "Rizky Murdiansyah Putra",
+            "customer_phone": "6289602956610",
+            "estimated_minutes": 240,
+            "estimated_price": 929700,
+            "estimated_price_after_discount": 599900,
+            "hour": "13:00",
+            "is_ev": false,
+            "package_items": [
+              {
+                "name": "Q2 PRO - SET",
+                "price": 599900,
+                "services": [
+                  {
+                    "name": "Jasa Lampu Tembak",
+                    "price": 250000
+                  }
+                ],
+                "variants": [
+                  {
+                    "name": "Relay Set RL5",
+                    "price": 0,
+                    "qty": 1
+                  },
+                  {
+                    "name": "HB8 Kiri",
+                    "price": 0,
+                    "qty": 1
+                  },
+                  {
+                    "name": "Q2Pro-Ice Blue",
+                    "price": 0,
+                    "qty": 1
+                  }
+                ]
+              }
+            ],
+            "referral_source": "TikTok",
+            "service_items": [],
+            "total_price_after_discount": 599900,
+            "type": "booking",
+            "variant_items": [],
+            "vehicle_color": "Silver",
+            "vehicle_model": "Aerox",
+            "vehicle_plat": "B 4681 NLY",
+            "vehicle_type": "motorcycle",
+            "voucher_code": "",
+            "voucher_discount_value": 0,
+            "voucher_name": "",
+            "workshop_map_url": "https://maps.app.goo.gl/mggUcC8BjVUUthBK8",
+            "workshop_name": "Arcadia Daan Mogot"
+          },
+          "webhookUrl": "https://n8n.nine.co.id/webhook/send-message",
+          "executionMode": "production",
+          "jwtPayload": {
+            "exp": 1793876435,
+            "iat": 1793876135,
+            "sub": "webhook"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Webhook5": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.nine.co.id",
+            "user-agent": "NineGarage-ChatwootFilter/1.0",
+            "content-length": "2681",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1",
+            "cf-connecting-ip": "134.209.109.252",
+            "cf-ipcountry": "SG",
+            "cf-ray": "a55b4f5fbb4bf908-SIN",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-warp-tag-id": "7dc9b28e-ac1a-4b27-bfce-9331cff63898",
+            "content-type": "application/json",
+            "x-forwarded-for": "134.209.109.252, 10.108.2.28",
+            "x-forwarded-host": "n8n.nine.co.id",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-75575dcb87-hqcwv",
+            "x-real-ip": "10.108.2.28"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "account": {
+              "id": 3,
+              "name": "Nine Autoseries"
+            },
+            "additional_attributes": {},
+            "content_attributes": {},
+            "content_type": "text",
+            "content": "Halo nine bot, saya ingin meminta detail booking untuk kode : TGR-A187-LJQD",
+            "conversation": {
+              "additional_attributes": {},
+              "can_reply": true,
+              "channel": "Channel::Whatsapp",
+              "contact_inbox": {
+                "id": 492,
+                "contact_id": 312,
+                "inbox_id": 5,
+                "source_id": "6281299111369",
+                "created_at": "2026-11-05T10:52:37.107Z",
+                "updated_at": "2026-11-05T10:52:37.107Z",
+                "hmac_verified": false,
+                "pubsub_token": "5Ba6xybGogSVqRyezzwYMzVp"
+              },
+              "id": 422,
+              "inbox_id": 5,
+              "messages": [
+                {
+                  "id": 9912,
+                  "content": "Halo nine bot, saya ingin meminta detail booking untuk kode : TGR-A187-LJQD",
+                  "account_id": 3,
+                  "inbox_id": 5,
+                  "conversation_id": 422,
+                  "message_type": 0,
+                  "created_at": 1793875957,
+                  "updated_at": "2026-11-05T10:52:37.181Z",
+                  "private": false,
+                  "status": "sent",
+                  "source_id": "wamid.HBgNNjI4MTI5OTExMTM2ORUCABIYFjNFQjAxMzFCQjhFNDlFOTAzMzUwNkQA",
+                  "content_type": "text",
+                  "content_attributes": {},
+                  "sender_type": "Contact",
+                  "sender_id": 312,
+                  "external_source_ids": {},
+                  "additional_attributes": {},
+                  "processed_message_content": "Halo nine bot, saya ingin meminta detail booking untuk kode : TGR-A187-LJQD",
+                  "sentiment": {},
+                  "conversation": {
+                    "assignee_id": null,
+                    "unread_count": 1,
+                    "last_activity_at": 1793875957,
+                    "contact_inbox": {
+                      "source_id": "6281299111369"
+                    }
+                  },
+                  "sender": {
+                    "additional_attributes": {},
+                    "custom_attributes": {},
+                    "email": null,
+                    "id": 312,
+                    "identifier": null,
+                    "name": "Utari",
+                    "phone_number": "+6281299111369",
+                    "thumbnail": "",
+                    "blocked": false,
+                    "contact_type": "lead",
+                    "type": "contact"
+                  }
+                }
+              ],
+              "labels": [],
+              "meta": {
+                "sender": {
+                  "additional_attributes": {},
+                  "custom_attributes": {},
+                  "email": null,
+                  "id": 312,
+                  "identifier": null,
+                  "name": "Utari",
+                  "phone_number": "+6281299111369",
+                  "thumbnail": "",
+                  "blocked": false,
+                  "contact_type": "lead",
+                  "type": "contact"
+                },
+                "assignee": null,
+                "assignee_type": null,
+                "team": null,
+                "hmac_verified": false
+              },
+              "status": "open",
+              "custom_attributes": {},
+              "snoozed_until": null,
+              "unread_count": 1,
+              "first_reply_created_at": null,
+              "priority": null,
+              "waiting_since": 1793875957,
+              "agent_last_seen_at": 0,
+              "contact_last_seen_at": 0,
+              "last_activity_at": 1793875957,
+              "timestamp": 1793875957,
+              "created_at": 1793875957,
+              "updated_at": 1793875957.2309911,
+              "account": {
+                "id": 3,
+                "name": "Nine Autoseries"
+              }
+            },
+            "created_at": "2026-11-05T10:52:37.181Z",
+            "id": 9912,
+            "inbox": {
+              "id": 5,
+              "name": "Nine Autoseries Bot Garage"
+            },
+            "message_type": "incoming",
+            "private": false,
+            "sender": {
+              "account": {
+                "id": 3,
+                "name": "Nine Autoseries"
+              },
+              "additional_attributes": {},
+              "avatar": "",
+              "custom_attributes": {},
+              "email": null,
+              "id": 312,
+              "identifier": null,
+              "name": "Utari",
+              "phone_number": "+6281299111369",
+              "thumbnail": "",
+              "blocked": false,
+              "contact_type": "lead"
+            },
+            "source_id": "wamid.HBgNNjI4MTI5OTExMTM2ORUCABIYFjNFQjAxMzFCQjhFNDlFOTAzMzUwNkQA",
+            "event": "message_created"
+          },
+          "webhookUrl": "https://n8n.nine.co.id/webhook/whatsapp/send-message",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "ambil data dari api1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Account1": {
+      "main": [
+        [
+          {
+            "node": "Kirim data akun lewat email1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kirim data akun ke whatsapp1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Login1": {
+      "main": [
+        [
+          {
+            "node": "search id lokasi1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search id lokasi1": {
+      "main": [
+        [
+          {
+            "node": "Create Address1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sudah ada akun atau belum?1": {
+      "main": [
+        [
+          {
+            "node": "kabarin akun udah punya",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "generate random password1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generate random password1": {
+      "main": [
+        [
+          {
+            "node": "Register Account1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bersihin data1": {
+      "main": [
+        [
+          {
+            "node": "Periksa akun sudah ada atau belum1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cek spam minta booking via log di n8n1": {
+      "main": [
+        [
+          {
+            "node": "booking1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch5": {
+      "main": [
+        [
+          {
+            "node": "Switch6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "booking1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ketahuan spam2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch6": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "cek spam minta booking via log di n8n1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch7": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "kabarkan jika proses sedang berjalan sesudah isi form2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "verifikasi akun berhasil1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "verifikasi akun tidak berhasil1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "verifikasi berhasil1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "verisikasi gagal1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields5": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook5": {
+      "main": [
+        [
+          {
+            "node": "Switch8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch8": {
+      "main": [
+        [
+          {
+            "node": "Switch5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "kabarkan jika proses sedang berjalan sesudah isi form2": {
+      "main": [
+        [
+          {
+            "node": "bersihin data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil data dari api1": {
+      "main": [
+        [
+          {
+            "node": "KITA UBAH1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "KITA UBAH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kirim data akun lewat email1": {
+      "main": [
+        [
+          {
+            "node": "Login1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Periksa akun sudah ada atau belum1": {
+      "main": [
+        [
+          {
+            "node": "sudah ada akun atau belum?1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "pemberitahuan email jika da order": {
+      "main": [
+        [
+          {
+            "node": "kirim ke itnine369",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "kirim ke email uta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "kirim ke email doni",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "b0b32e8a-1b61-4f8d-98c9-88b3d5bd1912",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0705265e458a7271fb6b7d5cd9693b45f9110844b25797f6580c860aa310eee2"
+  },
+  "nodeGroups": [],
+  "id": "Jgz1uO-AcaRH7LbaLkZHO",
+  "tags": []
+}

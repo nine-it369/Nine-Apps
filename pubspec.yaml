@@ -77,7 +77,9 @@ flutter:
   uses-material-design: true
 
   # Listed one by one: a folder entry would ship every unused file in the app.
+  # assets/icons holds only the pictures named in NineArt.
   assets:
+    - assets/icons/
     - assets/images/dashcam_car_stream.jpg
     - assets/images/gps_map_view.jpg
     - assets/images/leaderboard_november_banner.jpg

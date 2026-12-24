@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../domain/entities/booking_entity.dart';
@@ -15,10 +15,7 @@ import 'dialogs/booking_detail_modal.dart';
 class BookingSummaryCard extends StatelessWidget {
   final BookingEntity booking;
 
-  /// Shows the vehicle in the footer instead of the total price.
-  final bool showVehicle;
-
-  const BookingSummaryCard({super.key, required this.booking, this.showVehicle = false});
+  const BookingSummaryCard({super.key, required this.booking});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +29,7 @@ class BookingSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
                   '#${booking.bookingTicket ?? ''}',
                   maxLines: 1,
@@ -48,7 +45,7 @@ class BookingSummaryCard extends StatelessWidget {
                 surface: NineStatusSurface.soft,
                 borderless: true,
               ),
-              const Spacer(),
+              const SizedBox(width: 4),
               const Icon(TablerIcons.chevron_right, size: 14, color: AppColors.ink),
             ],
           ),
@@ -67,7 +64,7 @@ class BookingSummaryCard extends StatelessWidget {
           const Divider(height: 20, color: AppColors.borderSubtle),
           Row(
             children: [
-              const Icon(TablerIcons.map_pin, size: 14, color: AppColors.limeText),
+              const NineArtImage(NineArt.address, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -78,22 +75,16 @@ class BookingSummaryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (showVehicle) ...[
-                const Icon(TablerIcons.car, size: 14, color: AppColors.ink),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    vehicle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: muted,
-                  ),
+              const NineArtImage(NineArt.car, size: 18),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  vehicle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: muted,
                 ),
-              ] else
-                Text(
-                  CurrencyFormatter.format(booking.totalAmount),
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
-                ),
+              ),
             ],
           ),
         ],

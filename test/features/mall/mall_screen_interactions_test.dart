@@ -242,14 +242,14 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilterPill, 'Projector'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('HASIL KATALOG'), findsOneWidget);
+    expect(find.text('Hasil Katalog'), findsOneWidget);
     expect(repo.queries.last.categoryIds, [3]);
     await tester.tap(find.text('Reset'));
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.enterText(find.byType(TextField).first, 'proj');
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining('HASIL KATALOG'), findsOneWidget);
+    expect(find.textContaining('Hasil Katalog'), findsOneWidget);
     expect(repo.queries.last.search, isEmpty); // waits until typing pauses
     await tester.pump(const Duration(milliseconds: 400));
     expect(repo.queries.last.search, 'proj');

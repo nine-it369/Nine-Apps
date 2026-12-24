@@ -45,7 +45,7 @@ void main() {
 
     // Verify Garage screen
     expect(find.text('Layanan Reservasi & Instalasi Resmi Nine'), findsOneWidget);
-    expect(find.text('CABANG RESMI'), findsWidgets);
+    expect(find.text('Cabang resmi'), findsWidgets);
     expect(find.text('Arcadia Daan Mogot'), findsOneWidget);
   });
 }

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
@@ -20,6 +21,7 @@ import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/media/nine_network_image.dart';
 import 'mall_shared_widgets.dart';
 import 'mall_video_player.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// Official store banners; the bundled one stands in while there are none.
 class MallBannerCarousel extends StatelessWidget {
@@ -70,7 +72,8 @@ class _MallAwbTrackerState extends State<MallAwbTracker> {
   String _awb = '';
 
   void _track() {
-    FocusScope.of(context).unfocus();
+    // Clears the field itself, or the keyboard returns when the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     context.read<MallBloc>().add(TrackMallShipmentEvent(_awb));
   }
 
@@ -84,8 +87,8 @@ class _MallAwbTrackerState extends State<MallAwbTracker> {
         children: [
           Row(
             children: [
-              const Icon(TablerIcons.truck_delivery, size: 16, color: AppColors.ink),
-              const SizedBox(width: 8),
+              const NineArtTile(NineArt.truck, size: 40),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Lacak Pengiriman Pesanan',
@@ -126,7 +129,7 @@ class _MallAwbTrackerState extends State<MallAwbTracker> {
   }
 }
 
-/// "JELAJAHI PRODUK KAMI": parent category cards, sub category tabs, four products.
+/// "Jelajahi Produk": parent category cards, sub category tabs, four products.
 class MallExploreSection extends StatefulWidget {
   final ValueChanged<MallProductEntity> onOpen;
   final ValueChanged<MallCategoryEntity> onSeeAll;
@@ -184,7 +187,7 @@ class _MallExploreSectionState extends State<MallExploreSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionTitle(
-            'JELAJAHI PRODUK KAMI',
+            'Jelajahi Produk',
             onAction: () => widget.onSeeAll(_child ?? _parent),
           ),
           const SizedBox(height: 8),
@@ -240,14 +243,14 @@ class _MallExploreSectionState extends State<MallExploreSection> {
               MallCatalogStatus.idle ||
               MallCatalogStatus.loading =>
                 const MallProductGridSkeleton(count: 2),
-              MallCatalogStatus.error => MallMessageCard(
+              MallCatalogStatus.error => NineMessageCard(
                   icon: TablerIcons.cloud_off,
                   title: 'Produk Belum Bisa Dimuat',
                   message: state.errorMessage ?? 'Periksa koneksi Anda lalu coba lagi.',
                   onAction: _load,
                 ),
-              MallCatalogStatus.loaded when state.items.isEmpty => const MallMessageCard(
-                  icon: TablerIcons.package_off,
+              MallCatalogStatus.loaded when state.items.isEmpty => const NineMessageCard(
+                  art: NineArt.order,
                   title: 'Belum Ada Produk',
                   message: 'Produk kategori ini segera hadir.',
                 ),
@@ -270,14 +273,14 @@ class _CategoryCard extends StatelessWidget {
 
   const _CategoryCard({required this.category, required this.selected, required this.onTap});
 
-  IconData get _icon {
+  NineArt get _art {
     final slug = category.slug.toLowerCase();
-    if (slug.contains('shooting')) return TablerIcons.target;
-    if (slug.contains('head') || slug.contains('biled')) return TablerIcons.bolt;
-    if (slug.contains('light')) return TablerIcons.arrows_exchange;
-    if (slug.contains('electric')) return TablerIcons.cpu;
-    if (slug.contains('interior')) return TablerIcons.armchair;
-    return TablerIcons.category;
+    if (slug.contains('shooting')) return NineArt.spot;
+    if (slug.contains('head') || slug.contains('biled')) return NineArt.headlamp;
+    if (slug.contains('light')) return NineArt.strip;
+    if (slug.contains('electric')) return NineArt.electric;
+    if (slug.contains('interior')) return NineArt.interior;
+    return NineArt.category;
   }
 
   @override
@@ -289,20 +292,13 @@ class _CategoryCard extends StatelessWidget {
         width: 92,
         child: BentoCard(
           padding: const EdgeInsets.all(12),
+          backgroundColor: selected ? AppColors.limeWash : null,
           borderColor: selected ? AppColors.primary : null,
           borderWidth: selected ? 2 : 1,
           onTap: onTap,
           child: Column(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceStudio,
-                  borderRadius: AppRadius.mdRadius,
-                ),
-                child: Icon(_icon, size: 20, color: AppColors.ink),
-              ),
+              NineArtTile(_art, size: 48),
               const SizedBox(height: 8),
               Text(
                 category.name,
@@ -310,7 +306,6 @@ class _CategoryCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.labelSmall.copyWith(
-                  fontWeight: FontWeight.w700,
                   color: selected ? AppColors.ink : AppColors.textSecondary,
                   height: 1.25,
                 ),
@@ -399,7 +394,7 @@ class MallVoucherSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionTitle('VOUCHER BELANJA'),
+        const SectionTitle('Voucher Belanja'),
         const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -614,7 +609,7 @@ class MallGarageBanner extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const NineTinyPill(
-                        'INSTALASI & SERVIS',
+                        'Instalasi & Servis',
                         background: AppColors.primary,
                       ),
                       Row(
@@ -672,7 +667,7 @@ class MallVideoSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionTitle('GALERI VIDEO PRODUK'),
+        const SectionTitle('Video Produk'),
         const SizedBox(height: 12),
         _FeaturedVideo(video: videos.first),
         for (final video in videos.skip(1).take(3)) ...[
@@ -887,7 +882,7 @@ class MallFlashSaleSection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'FLASH SALE NINE MALL',
+                      'Flash Sale',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.labelMedium.copyWith(
@@ -936,7 +931,7 @@ class MallHighlightSection extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: SectionTitle('PILIHAN NINE'),
+          child: SectionTitle('Pilihan Nine'),
         ),
         const SizedBox(height: 12),
         _ProductRail(
@@ -960,7 +955,7 @@ class MallConsultBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _InfoBanner(
-        icon: TablerIcons.brand_whatsapp,
+        art: NineArt.care,
         title: 'Bingung Pilih Produk?',
         message: 'Tanya tim Nine soal kecocokan produk dengan kendaraan Anda',
         action: 'Tanya',
@@ -975,7 +970,7 @@ class MallAssuranceBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _InfoBanner(
-        icon: TablerIcons.shield_check,
+        art: NineArt.warranty,
         title: '100% Produk Original Nine AutoSeries',
         message: 'Garansi Resmi Nasional 1–2 Tahun & Bisa Pasang di Bengkel Resmi',
         action: 'Bengkel',
@@ -984,14 +979,14 @@ class MallAssuranceBanner extends StatelessWidget {
 }
 
 class _InfoBanner extends StatelessWidget {
-  final IconData icon;
+  final NineArt art;
   final String title;
   final String message;
   final String action;
   final VoidCallback onTap;
 
   const _InfoBanner({
-    required this.icon,
+    required this.art,
     required this.title,
     required this.message,
     required this.action,
@@ -1004,15 +999,7 @@ class _InfoBanner extends StatelessWidget {
       backgroundColor: AppColors.surfaceMuted,
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              borderRadius: AppRadius.squircleRadius,
-            ),
-            child: Icon(icon, size: 24, color: AppColors.limeText),
-          ),
+          NineArtTile(art),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1061,7 +1048,7 @@ class MallCatalogSliver extends StatelessWidget {
       builder: (context, state) {
         if (state.status == MallCatalogStatus.error) {
           return _message(
-            MallMessageCard(
+            NineMessageCard(
               icon: TablerIcons.cloud_off,
               title: 'Produk Belum Bisa Dimuat',
               message: state.errorMessage ?? 'Periksa koneksi Anda lalu coba lagi.',
@@ -1074,8 +1061,8 @@ class MallCatalogSliver extends StatelessWidget {
         }
         if (state.items.isEmpty) {
           return _message(
-            MallMessageCard(
-              icon: TablerIcons.package_off,
+            NineMessageCard(
+              art: NineArt.order,
               title: emptyTitle,
               message: emptyMessage,
             ),

@@ -44,18 +44,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(HomeHeroLedCard), findsOneWidget);
-      expect(find.text('⚡ Khusus Nine (Matrix)'), findsOneWidget);
-      expect(find.text('🌐 Lampu Universal'), findsOneWidget);
-      expect(find.text('Buka Studio'), findsOneWidget);
+      expect(find.text('Khusus Nine'), findsOneWidget);
+      expect(find.text('Universal'), findsOneWidget);
 
-      // Tap Segment Switcher on Home -> "🌐 Lampu Universal"
-      await tester.tap(find.text('🌐 Lampu Universal'));
+      // Tap Segment Switcher on Home -> "Universal"
+      await tester.tap(find.text('Universal'));
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
       expect(find.text('Universal'), findsWidgets);
 
-      // Tap Segment Switcher on Home -> "⚡ Khusus Nine (Matrix)"
-      await tester.tap(find.text('⚡ Khusus Nine (Matrix)'));
+      // Tap Segment Switcher on Home -> "Khusus Nine"
+      await tester.tap(find.text('Khusus Nine'));
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
       expect(find.text('Khusus Nine'), findsWidgets);
@@ -89,17 +88,17 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verifikasi Halaman Studio Lampu Cockpit
-      expect(find.text('TEKS BERJALAN'), findsOneWidget);
+      expect(find.text('Teks Berjalan'), findsOneWidget);
       expect(find.text('NINE AUTOSERIES'), findsWidgets);
-      expect(find.text('Buka Editor Matriks DIY (7x4 Grid Pixel)'), findsOneWidget);
+      expect(find.text('Buka Editor Matriks DIY'), findsOneWidget);
 
       // Buka Modal 7x4 DIY Matrix Editor (Paritas NINE TL CB1..CB28)
-      await tester.tap(find.text('Buka Editor Matriks DIY (7x4 Grid Pixel)'));
+      await tester.tap(find.text('Buka Editor Matriks DIY'));
       await tester.pumpAndSettle();
 
       // Verifikasi elemen modal matriks
       expect(find.text('Matriks DIY Pixel 7x4'), findsOneWidget);
-      expect(find.text('Paritas Hardware NINE TL (CB1..CB28)'), findsOneWidget);
+      expect(find.text('Ketuk titik untuk menyalakan LED'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
       expect(find.text('28'), findsOneWidget);
       expect(find.text('Reset'), findsOneWidget);

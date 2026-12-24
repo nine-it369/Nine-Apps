@@ -55,10 +55,34 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
     return words.every(haystack.contains);
   }
 
-  /// Selected entries first so a choice never disappears behind "show more".
-  List<T> _ordered<T>(List<T> items, bool Function(T) isSelected) => [
-        ...items.where(isSelected),
-        ...items.where((i) => !isSelected(i)),
+  /// What was already chosen when the tab opened. It comes first, so a choice never
+  /// disappears behind "show more", while a card tapped now stays where it is.
+  Set<Object> _pinned = const {};
+
+  void _pinSelected() {
+    final state = widget.state;
+    _pinned = switch (_tab) {
+      0 => state.availablePackages.where(_hasPackage).toSet(),
+      1 => state.visibleServices.where(_hasService).toSet(),
+      _ => state.availableVariants.where((v) => _itemOf(v) != null).toSet(),
+    };
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pinSelected();
+  }
+
+  @override
+  void didUpdateWidget(ServiceSectionWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state.isCatalogLoading && !widget.state.isCatalogLoading) _pinSelected();
+  }
+
+  List<T> _ordered<T extends Object>(List<T> items) => [
+        ...items.where(_pinned.contains),
+        ...items.where((i) => !_pinned.contains(i)),
       ];
 
   bool _hasPackage(PackageEntity p) => widget.state.selectedPackages.any((s) => s.id == p.id);
@@ -72,17 +96,17 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
     switch (_tab) {
       case 0:
         return [
-          for (final p in _ordered(state.availablePackages, _hasPackage))
+          for (final p in _ordered(state.availablePackages))
             if (_matches([p.name, p.description])) _packageCard(p),
         ];
       case 1:
         return [
-          for (final s in _ordered(state.visibleServices, _hasService))
+          for (final s in _ordered(state.visibleServices))
             if (_matches([s.name, s.shortDesc])) _serviceCard(s),
         ];
       default:
         return [
-          for (final v in _ordered(state.availableVariants, (v) => _itemOf(v) != null))
+          for (final v in _ordered(state.availableVariants))
             if (_matches([v.name, v.productName, v.subtitle])) _variantCard(v),
         ];
     }
@@ -336,7 +360,7 @@ class _OptionCard extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
         child: Material(
-          color: selected ? AppColors.surface : AppColors.surfaceMuted,
+          color: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.squircleRadius,
             side: BorderSide(

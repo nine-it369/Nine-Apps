@@ -33,6 +33,9 @@ class ErrorSanitizer {
     'violates foreign key',
     'relation does not exist',
     'column does not exist',
+    // Dio's own English text for a failed response without a server message.
+    'requestoptions',
+    'status code of',
     'status code 5',
     'status code 4',
     'stack trace',
@@ -72,6 +75,10 @@ class ErrorSanitizer {
     _Rule(
       (m) => m.contains('registration session expired') || m.contains('registration session corrupted'),
       'Sesi pendaftaran sudah berakhir. Silakan daftar ulang.',
+    ),
+    _Rule(
+      (m) => m.contains('whatsapp message not received'),
+      'Pesan WhatsApp belum kami terima. Kirim pesannya, lalu coba lagi.',
     ),
     _Rule(
       (m) => _containsAny(m, const ['invalid phone number format', 'invalid email or phone format']),
@@ -127,7 +134,7 @@ class ErrorSanitizer {
       'Sistem membutuhkan waktu terlalu lama untuk merespons. Silakan coba lagi.',
     ),
     _Rule(
-      (m) => _containsAny(m, const ['unauthorized', '401']),
+      (m) => _containsAny(m, const ['unauthorized', 'authorization header', '401']),
       'Sesi akun Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.',
     ),
     _Rule(

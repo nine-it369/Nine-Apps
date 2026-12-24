@@ -106,20 +106,17 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       label: label,
       required: true,
       error: missing ? 'Pilih ${label.toLowerCase()}.' : null,
-      child: Opacity(
-        opacity: waiting ? 0.5 : 1,
-        child: NineSelectField(
-          value: form.selected[level]?.name,
-          hint: form.loading == level
-              ? 'Memuat...'
-              : form.failed == level
-                  ? 'Gagal dimuat, ketuk untuk mencoba lagi'
-                  : waiting
-                      ? 'Pilih ${_regionLabels[previous]!.toLowerCase()} dahulu'
-                      : 'Pilih ${label.toLowerCase()}',
-          hasError: missing || form.failed == level,
-          onTap: () => unawaited(_pick(level, form)),
-        ),
+      child: NineSelectField(
+        value: form.selected[level]?.name,
+        hint: form.loading == level
+            ? 'Memuat...'
+            : form.failed == level
+                ? 'Gagal dimuat, ketuk untuk mencoba lagi'
+                : waiting
+                    ? 'Pilih ${_regionLabels[previous]!.toLowerCase()} dahulu'
+                    : 'Pilih ${label.toLowerCase()}',
+        hasError: missing || form.failed == level,
+        onTap: () => unawaited(_pick(level, form)),
       ),
     );
   }

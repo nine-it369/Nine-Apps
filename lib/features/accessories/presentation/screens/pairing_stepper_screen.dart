@@ -4,10 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/accessory_hub_entity.dart';
 import '../blocs/pairing_bloc.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-20: IoT Device Pairing Stepper (`/iot/pairing`).
 class PairingStepperScreen extends StatefulWidget {
@@ -127,7 +130,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
                       ),
                     ),
                     const Spacer(),
-                    NineErrorState(
+                    NineMessageCard.error(
                       title: 'Tautkan Perangkat Belum Tersedia',
                       message: state.errorMessage ??
                           'Layanan penautan perangkat IoT sedang dalam persiapan backend.',
@@ -162,10 +165,11 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
 
   Widget _buildScannerStage(BuildContext context, PairingState state) {
     return SizedBox(
-      height: 340,
+      height: 356 + MediaQuery.paddingOf(context).top,
       width: double.infinity,
       child: NineQrScannerFrame(
         animateLaser: false,
+        reticleSize: 148, // Fits between the title and the instructions.
         cameraPreview: ColoredBox(
           color: NineColors.stageDark,
           child: Center(
@@ -195,7 +199,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
           ],
         ),
         instructionText:
-            'Arahkan kamera ke stiker QR pada boks atau perangkat Nine',
+            'Arahkan kamera ke stiker QR perangkat',
         bottomActions: [
           NineButton.smokedGlass(
             text: state.isTorchOn ? 'Senter ON' : 'Senter',
@@ -228,8 +232,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const NineSectionHeader(title: '1. PILIH JENIS PERANGKAT'),
-        const SizedBox(height: AppSpacing.space2),
+        const SectionTitle('1. Pilih jenis perangkat'),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -252,8 +255,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.space4),
-        const NineSectionHeader(title: '2. PILIH KENDARAAN TARGET'),
-        const SizedBox(height: AppSpacing.space2),
+        const SectionTitle('2. Pilih kendaraan'),
         for (var i = 0; i < state.availableVehicles.length; i++) ...[
           if (i > 0) const SizedBox(height: AppSpacing.space2),
           NineRadioSelectionTile(
@@ -266,12 +268,14 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
           ),
         ],
         const SizedBox(height: AppSpacing.space4),
-        const NineSectionHeader(title: '3. INPUT MANUAL IMEI / SERIAL'),
-        const SizedBox(height: AppSpacing.space2),
-        NineInput(
-          controller: _imeiController,
+        const SectionTitle('3. Masukkan IMEI atau serial'),
+        NineFieldGroup(
           label: 'Nomor IMEI / Serial Perangkat',
-          placeholder: 'Cth: 9F4A-99812 atau 4C-9902',
+          child: NineFormField(
+            controller: _imeiController,
+            hint: 'Cth: 9F4A-99812 atau 4C-9902',
+            onChanged: (_) {},
+          ),
         ),
         const SizedBox(height: AppSpacing.space4),
         NineButton.obsidian(

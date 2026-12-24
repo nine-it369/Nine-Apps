@@ -1,13 +1,14 @@
 import 'package:equatable/equatable.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 
 enum AuthStatus {
   initial,
   loading,
   authenticated,
   unauthenticated,
-  otpSent,
-  passwordResetSent,
+  awaitingWhatsapp,
+  passwordResetVerified,
   passwordResetCompleted,
   error,
 }
@@ -18,11 +19,11 @@ class AuthState extends Equatable {
   final String? errorMessage;
   final String? infoMessage;
 
-  /// Phone number waiting for registration OTP verification.
-  final String? otpPhone;
+  /// Side of the app the auth screens were opened from.
+  final AuthChannel channel;
 
-  /// Earliest time the registration OTP may be re-sent.
-  final DateTime? otpResendAvailableAt;
+  /// Phone number that still has to message the WhatsApp bot.
+  final PendingVerification? pending;
 
   /// Identifier (phone or email) carried from Forgot Password to Reset Confirm.
   final String? resetIdentifier;
@@ -32,12 +33,15 @@ class AuthState extends Equatable {
     this.user,
     this.errorMessage,
     this.infoMessage,
-    this.otpPhone,
-    this.otpResendAvailableAt,
+    this.channel = AuthChannel.garage,
+    this.pending,
     this.resetIdentifier,
   });
 
   bool get isLoading => status == AuthStatus.loading;
+
+  PendingVerification? pendingFor(VerificationPurpose purpose) =>
+      pending?.purpose == purpose ? pending : null;
 
   /// Feedback messages are one-shot: they are cleared unless passed again.
   AuthState copyWith({
@@ -46,10 +50,10 @@ class AuthState extends Equatable {
     bool clearUser = false,
     String? errorMessage,
     String? infoMessage,
-    String? otpPhone,
-    DateTime? otpResendAvailableAt,
+    AuthChannel? channel,
+    PendingVerification? pending,
     String? resetIdentifier,
-    bool clearOtp = false,
+    bool clearPending = false,
     bool clearResetIdentifier = false,
   }) {
     return AuthState(
@@ -57,9 +61,8 @@ class AuthState extends Equatable {
       user: clearUser ? null : (user ?? this.user),
       errorMessage: errorMessage,
       infoMessage: infoMessage,
-      otpPhone: clearOtp ? null : (otpPhone ?? this.otpPhone),
-      otpResendAvailableAt:
-          clearOtp ? null : (otpResendAvailableAt ?? this.otpResendAvailableAt),
+      channel: channel ?? this.channel,
+      pending: clearPending ? null : (pending ?? this.pending),
       resetIdentifier: clearResetIdentifier
           ? null
           : (resetIdentifier ?? this.resetIdentifier),
@@ -72,8 +75,8 @@ class AuthState extends Equatable {
         user,
         errorMessage,
         infoMessage,
-        otpPhone,
-        otpResendAvailableAt,
+        channel,
+        pending,
         resetIdentifier,
       ];
 }

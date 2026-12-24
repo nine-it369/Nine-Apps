@@ -20,7 +20,10 @@ class WhatsappLauncher {
     final number = phone.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp('^0'), '62');
     return openExternally(
       context,
-      Uri.https('wa.me', '/$number', {'text': ?message}),
+      // Percent-encoded: WhatsApp on iOS shows a "+" for spaces otherwise.
+      Uri.parse(
+        'https://wa.me/$number${message == null ? '' : '?text=${Uri.encodeComponent(message)}'}',
+      ),
       failure: 'WhatsApp tidak dapat dibuka. Hubungi +$number.',
     );
   }

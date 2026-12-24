@@ -214,7 +214,7 @@ class _SectionTitle extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                title.toUpperCase(),
+                title,
                 style: AppTextStyles.tabularSmall.copyWith(letterSpacing: 0.5),
               ),
             ),
@@ -242,7 +242,7 @@ class _BranchCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            color: AppColors.surface,
             borderRadius: AppRadius.squircleRadius,
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.borderSubtle,
@@ -306,7 +306,7 @@ class _DateChip extends StatelessWidget {
           width: 48,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            color: AppColors.surface,
             borderRadius: AppRadius.squircleRadius,
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.borderSubtle,
@@ -374,7 +374,7 @@ class _SlotButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected ? AppColors.surface : AppColors.surfaceMuted,
+              color: AppColors.surface,
               borderRadius: AppRadius.squircleRadius,
               border: Border.all(
                 color: selected ? AppColors.primary : AppColors.borderSubtle,

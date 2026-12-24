@@ -83,6 +83,14 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.ink,
+        contentTextStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textInverse),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        elevation: 0,
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
@@ -97,7 +105,8 @@ class AppTheme {
           backgroundColor: AppColors.ink,
           foregroundColor: AppColors.textInverse,
           elevation: 0,
-          minimumSize: const Size.fromHeight(48),
+          // Never an infinite width: that breaks buttons inside a Row.
+          minimumSize: const Size(64, 48),
           shape: const StadiumBorder(),
           textStyle: AppTextStyles.button,
         ),
@@ -108,6 +117,12 @@ class AppTheme {
         filled: false,
         border: InputBorder.none,
         hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        labelStyle: AppTextStyles.labelMedium,
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: AppColors.border),
       ),
       extensions: const <ThemeExtension<dynamic>>[nineExtension],
     );

@@ -5,9 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../shared/widgets/layout/tab_page_status_bar.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/whatsapp_launcher.dart';
@@ -24,6 +24,7 @@ import '../../../../shared/widgets/layout/section_title.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../../../shared/widgets/controls/header_icon_button.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-10: Mall home. Header and theme follow the prototype, sections and their
 /// order follow the web shop (`Frontend-Mall/app/pages/index.vue`).
@@ -173,7 +174,9 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
                   ),
                 )
               : null,
-          body: RefreshIndicator(
+          body: TabPageStatusBar(
+        headerExtent: 170,
+        child: RefreshIndicator(
             color: AppColors.primary,
             onRefresh: () async {
               _mall.add(const InitMallEvent());
@@ -193,6 +196,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
@@ -257,51 +261,16 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
     );
   }
 
-  Widget _buildSearchField() {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.only(left: 16, right: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.squircleRadius,
-      ),
-      child: Row(
-        children: [
-          const Icon(TablerIcons.search, size: 18, color: AppColors.ink),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              onSubmitted: (_) => _loadResults(),
-              textInputAction: TextInputAction.search,
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.ink),
-              decoration: InputDecoration(
-                hintText: 'Cari BiLED, foglamp, klakson...',
-                hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
-          if (_searchController.text.isNotEmpty)
-            IconButton(
-              tooltip: 'Hapus pencarian',
-              icon: const Icon(TablerIcons.x, size: 16, color: AppColors.ink),
-              onPressed: () {
-                _searchController.clear();
-                setState(() {});
-                _loadResults();
-              },
-            ),
-        ],
-      ),
-    );
-  }
+  Widget _buildSearchField() => NineSearchInput(
+        controller: _searchController,
+        hint: 'Cari BiLED, foglamp, klakson...',
+        onChanged: _onSearchChanged,
+        onSubmitted: (_) => _loadResults(),
+        onClear: () {
+          setState(() {});
+          _loadResults();
+        },
+      );
 
   // ---- Search and category results -----------------------------------------
 
@@ -318,7 +287,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'HASIL KATALOG',
+                      'Hasil Katalog',
                       style: AppTextStyles.labelMedium.copyWith(
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
@@ -367,7 +336,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
     if (state.status == MallStatus.error && state.products.isEmpty) {
       return [
         _box(
-          child: MallMessageCard(
+          child: NineMessageCard(
             icon: TablerIcons.cloud_off,
             title: 'Katalog Belum Tersedia',
             message: state.errorMessage ?? 'Koneksi ke server Nine Mall sedang terganggu.',
@@ -397,7 +366,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
       else if (state.newArrivals.isNotEmpty)
         _box(
           child: MallProductSection(
-            title: 'PRODUK TERBARU',
+            title: 'Produk Terbaru',
             products: state.newArrivals.take(4).toList(),
             onOpen: _openProduct,
             onSeeAll: () => _openCatalog(
@@ -428,7 +397,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
       if (state.popularProducts.isNotEmpty)
         _box(
           child: MallProductSection(
-            title: 'PRODUK TERLARIS',
+            title: 'Produk Terlaris',
             products: state.popularProducts,
             onOpen: _openProduct,
             onSeeAll: () => _openCatalog(
@@ -447,7 +416,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
         ),
       ),
       if (!loading) ...[
-        _box(child: const SectionTitle('SEMUA PRODUK')),
+        _box(child: const SectionTitle('Semua Produk')),
         MallCatalogSliver(cubit: _catalog, onOpen: _openProduct),
       ],
       _box(child: MallAssuranceBanner(onTap: () => unawaited(context.push(RouteNames.garage)))),

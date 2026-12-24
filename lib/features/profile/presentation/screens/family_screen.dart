@@ -172,7 +172,7 @@ class _MemberRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (member.isOwner)
-            const NineTinyPill('OWNER', foreground: AppColors.textSecondary)
+            const NineTinyPill('Pemilik', foreground: AppColors.textSecondary)
           else ...[
             IconButton(
               tooltip: 'Chat WhatsApp ${member.name}',

@@ -158,8 +158,8 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'GUNAKAN VOUCHER BENGKEL:',
-          style: AppTextStyles.tabularSmall.copyWith(letterSpacing: 0.5),
+          'Voucher Bengkel',
+          style: AppTextStyles.labelLarge,
         ),
         const SizedBox(height: 8),
         Row(

@@ -132,7 +132,10 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       isLoading: true,
       clearError: true,
       customerName: event.customerName,
-      customerPhone: event.customerPhone,
+      customerPhone: switch (event.customerPhone) {
+        final phone? => InputValidators.withoutCountryPrefix(phone),
+        null => null,
+      },
       customerEmail: event.customerEmail,
     ));
 
@@ -872,7 +875,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       workshops: workshops,
       selectedWorkshop: workshops.where((w) => w.id == booking.workshopId).firstOrNull,
       customerName: booking.customerName,
-      customerPhone: booking.customerPhone,
+      customerPhone: InputValidators.withoutCountryPrefix(booking.customerPhone),
       customerEmail: booking.customerEmail,
       custAddress: booking.custAddress,
       cityId: booking.cityId,

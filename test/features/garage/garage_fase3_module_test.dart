@@ -578,7 +578,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Layanan Reservasi & Instalasi Resmi Nine'), findsOneWidget);
-        expect(find.text('PILIHAN PAKET BENGKEL'), findsOneWidget);
+        expect(find.text('Pilihan Paket Bengkel'), findsOneWidget);
         expect(find.text('#BK-SUR-202611'), findsOneWidget);
         // Walk the lazily built list to the end so every section is laid out.
         for (final text in ['Arcadia Daan Mogot', 'Tanya Estimasi Biaya Servis']) {
@@ -624,7 +624,7 @@ void main() {
       expect(find.text('Salin Nomor Tiket'), findsOneWidget);
       // Full detail from /customers/me/bookings/:ticket replaces the list summary.
       expect(find.text('Budi Detail'), findsOneWidget);
-      expect(find.text('Ubah Jadwal Reservasi'), findsOneWidget); // pending → reschedulable
+      expect(find.text('Ubah Jadwal'), findsOneWidget); // pending → reschedulable
       await tester.ensureVisible(find.text('Salin Nomor Tiket'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Salin Nomor Tiket'));
@@ -679,6 +679,14 @@ void main() {
       bloc.add(const LoadSpkListEvent());
       await tester.pumpAndSettle();
       expect(find.text('Belum Ada Riwayat SPK'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // A guest is asked to sign in instead of shown the server's message.
+      repo.bookingsStatusCode = 401;
+      bloc.add(const LoadSpkListEvent());
+      await tester.pumpAndSettle();
+      expect(find.text('Masuk untuk Melihat Riwayat'), findsOneWidget);
+      expect(find.text('Lacak Nomor Tiket SPK'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -883,7 +891,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Detail reservasi tidak ditemukan.'), findsOneWidget);
-      expect(find.text('Ubah Jadwal Reservasi'), findsNothing); // completed
+      expect(find.text('Ubah Jadwal'), findsNothing); // completed
       expect(find.text('Salin Nomor Tiket'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

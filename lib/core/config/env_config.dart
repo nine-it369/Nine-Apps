@@ -57,6 +57,19 @@ class EnvConfig {
     defaultValue: true,
   );
 
+  /// OpenStreetMap tiles. The public server is fine for light use; point this at a
+  /// paid or own tile server before the app gets many users.
+  static const String mapTileUrl = String.fromEnvironment(
+    'MAP_TILE_URL',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  );
+
+  /// Names the app to the tile server. Set it per release, with a contact address.
+  static const String mapUserAgent = String.fromEnvironment(
+    'MAP_USER_AGENT',
+    defaultValue: 'mobile-app-map/1.0',
+  );
+
   /// Active environment resolved strictly at compile time for the current binary
   static final EnvConfig current = _resolveConfig();
 

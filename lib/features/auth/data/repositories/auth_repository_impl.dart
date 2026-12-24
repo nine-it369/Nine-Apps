@@ -2,6 +2,7 @@ import '../../../../core/errors/failure_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 import '../../domain/repositories/i_auth_repository.dart';
 import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -28,46 +29,58 @@ class AuthRepositoryImpl implements IAuthRepository {
       );
 
   @override
-  Future<Either<Failure, void>> register({
+  Future<Either<Failure, String>> register({
     required String name,
     required String phone,
     required String password,
     String? email,
+    required AuthChannel channel,
   }) =>
       _run(
-        () async {
-          await remoteDataSource.register(
-            name: name,
-            phone: phone,
-            password: password,
-            email: email,
-          );
-          await remoteDataSource.sendOtp(phone: phone);
-        },
+        () => remoteDataSource.register(
+          name: name,
+          phone: phone,
+          password: password,
+          email: email,
+          channel: channel,
+        ),
         fallback: 'Pendaftaran akun belum berhasil. Silakan coba lagi.',
       );
 
   @override
-  Future<Either<Failure, void>> resendRegistrationOtp({required String phone}) => _run(
-        () => remoteDataSource.sendOtp(phone: phone),
-        fallback: 'Kode OTP belum terkirim. Silakan coba lagi.',
+  Future<Either<Failure, WhatsappVerificationStatus>> checkVerification({
+    required String phone,
+    required AuthChannel channel,
+  }) =>
+      _run(
+        () => remoteDataSource.getVerificationStatus(phone: phone, channel: channel),
+        fallback: 'Status verifikasi belum dapat diperiksa. Silakan coba lagi.',
       );
 
   @override
   Future<Either<Failure, UserEntity>> verifyRegistration({
     required String phone,
-    required String otpCode,
+    required String verificationToken,
+    required AuthChannel channel,
     required bool rememberDevice,
   }) =>
       _startSession(
-        () => remoteDataSource.verifyRegistration(phone: phone, otpCode: otpCode),
+        () => remoteDataSource.verifyRegistration(
+          phone: phone,
+          verificationToken: verificationToken,
+          channel: channel,
+        ),
         rememberDevice: rememberDevice,
-        fallback: 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+        fallback: 'Verifikasi belum berhasil. Silakan coba lagi.',
       );
 
   @override
-  Future<Either<Failure, void>> requestPasswordReset({required String identifier}) => _run(
-        () => remoteDataSource.requestPasswordReset(identifier: identifier),
+  Future<Either<Failure, void>> requestPasswordReset({
+    required String identifier,
+    required AuthChannel channel,
+  }) =>
+      _run(
+        () => remoteDataSource.requestPasswordReset(identifier: identifier, channel: channel),
         fallback: 'Permintaan reset password belum terkirim. Silakan coba lagi.',
       );
 
@@ -76,12 +89,14 @@ class AuthRepositoryImpl implements IAuthRepository {
     required String identifier,
     required String newPassword,
     required String confirmPassword,
+    required AuthChannel channel,
   }) =>
       _run(
         () => remoteDataSource.confirmPasswordReset(
           identifier: identifier,
           newPassword: newPassword,
           confirmPassword: confirmPassword,
+          channel: channel,
         ),
         fallback: 'Gagal menyimpan password baru. Pastikan verifikasi WhatsApp sudah selesai.',
       );
@@ -136,13 +151,12 @@ class AuthRepositoryImpl implements IAuthRepository {
     }
   }
 
-  Future<Either<Failure, void>> _run(
-    Future<void> Function() action, {
+  Future<Either<Failure, T>> _run<T>(
+    Future<T> Function() action, {
     required String fallback,
   }) async {
     try {
-      await action();
-      return Either.right(null);
+      return Either.right(await action());
     } catch (e) {
       return Either.left(mapExceptionToFailure(e, fallback: fallback));
     }

@@ -14,6 +14,7 @@ import 'package:nine_apps/features/auth/data/datasources/auth_local_datasource.d
 import 'package:nine_apps/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:nine_apps/features/auth/data/models/user_model.dart';
 import 'package:nine_apps/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:nine_apps/features/auth/domain/entities/whatsapp_verification.dart';
 import 'package:nine_apps/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_bloc.dart';
 import 'package:nine_apps/features/auth/presentation/blocs/auth_event.dart';
@@ -73,12 +74,17 @@ const _me = {
   },
 };
 
+const _registered = {
+  'data': {'verification_token': 'verify-token'},
+};
+
 const _tokenBody = {
   'data': {'token': 'jwt-abc', 'customer_id': 7},
 };
 
 class _Harness {
   final backend = _FakeBackend();
+  final mallBackend = _FakeBackend();
   late final ApiClient api;
   late final AuthLocalDataSourceImpl local;
   late final AuthRepositoryImpl repo;
@@ -86,23 +92,27 @@ class _Harness {
   _Harness() {
     api = ApiClient.create(customBaseUrl: 'http://nine.test/api/v1');
     api.dio.httpClientAdapter = backend;
+    final mallApi = ApiClient.create(
+      customBaseUrl: 'http://mall.test/api/v1',
+      sharedAuth: api.authInterceptor,
+    );
+    mallApi.dio.httpClientAdapter = mallBackend;
     local = AuthLocalDataSourceImpl(api);
     repo = AuthRepositoryImpl(
-      remoteDataSource: AuthRemoteDataSourceImpl(api, mallClient: api),
+      remoteDataSource: AuthRemoteDataSourceImpl(api, mallClient: mallApi),
       localDataSource: local,
     );
   }
 
-  AuthBloc bloc({DateTime Function()? now}) => AuthBloc(
+  AuthBloc bloc() => AuthBloc(
         loginUseCase: LoginUseCase(repo),
         registerUseCase: RegisterUseCase(repo),
-        resendRegistrationOtpUseCase: ResendRegistrationOtpUseCase(repo),
+        checkVerificationUseCase: CheckWhatsappVerificationUseCase(repo),
         verifyRegistrationUseCase: VerifyRegistrationUseCase(repo),
         requestPasswordResetUseCase: RequestPasswordResetUseCase(repo),
         confirmPasswordResetUseCase: ConfirmPasswordResetUseCase(repo),
         getCurrentUserUseCase: GetCurrentUserUseCase(repo),
         logoutUseCase: LogoutUseCase(repo),
-        now: now,
       );
 }
 
@@ -206,8 +216,8 @@ void main() {
       expect(login.isLeft, isTrue);
       expect(ErrorSanitizer.isTechnicalError(_message(login)), isFalse);
 
-      // The old "123456" backdoor must be gone.
-      final otp = await h.repo.verifyRegistration(phone: '628199887766', otpCode: '123456', rememberDevice: true);
+      final otp = await h.repo.verifyRegistration(verificationToken: 'verify-token',
+        phone: '628199887766', channel: AuthChannel.garage, rememberDevice: true);
       expect(otp.isLeft, isTrue);
       expect(await h.local.getCachedUser(), isNull);
     });
@@ -223,20 +233,20 @@ void main() {
       expect(await h.local.getToken(), isNull);
     });
 
-    test('register creates the account then sends the OTP, without a token', () async {
+    test('register only opens the registration, without a token', () async {
       final h = _Harness()
-        ..backend.on('POST /auth/register', 200)
-        ..backend.on('POST /auth/otp/send', 200);
+        ..backend.on('POST /auth/register', 200, _registered);
 
       final result = await h.repo.register(
         name: 'Budi Santoso',
         phone: '628199887766',
         password: 'Nine2026!',
         email: 'budi@nine.id',
+        channel: AuthChannel.garage,
       );
 
       expect(result.isRight, isTrue);
-      expect(h.backend.calls, ['POST /auth/register', 'POST /auth/otp/send']);
+      expect(h.backend.calls, ['POST /auth/register']);
       expect(h.backend.requests.first.data, containsPair('confirm_password', 'Nine2026!'));
       expect(await h.local.getToken(), isNull);
     });
@@ -245,7 +255,7 @@ void main() {
       final h = _Harness()
         ..backend.on('POST /auth/register', 409, {'message': 'phone number already registered'});
 
-      final result = await h.repo.register(name: 'Budi', phone: '628199887766', password: 'Nine2026!');
+      final result = await h.repo.register(name: 'Budi', phone: '628199887766', password: 'Nine2026!', channel: AuthChannel.garage);
 
       expect(_message(result), contains('sudah terdaftar'));
       expect(h.backend.calls, ['POST /auth/register']);
@@ -254,7 +264,7 @@ void main() {
     test('password reset failure is not reported as sent', () async {
       final h = _Harness()..backend.offline.add('POST /auth/password/reset-request');
 
-      final result = await h.repo.requestPasswordReset(identifier: '628199887766');
+      final result = await h.repo.requestPasswordReset(identifier: '628199887766', channel: AuthChannel.garage);
 
       expect(result.isLeft, isTrue);
     });
@@ -267,6 +277,7 @@ void main() {
         identifier: '628199887766',
         newPassword: 'NewPassword2026!',
         confirmPassword: 'NewPassword2026!',
+        channel: AuthChannel.garage,
       );
 
       expect(result.isRight, isTrue);
@@ -288,6 +299,7 @@ void main() {
         identifier: '628199887766',
         newPassword: 'NewPassword2026!',
         confirmPassword: 'NewPassword2026!',
+        channel: AuthChannel.garage,
       );
 
       expect(result.isLeft, isTrue);
@@ -311,51 +323,152 @@ void main() {
     });
   });
 
-  group('AuthBloc registration & OTP cooldown (F1-07)', () {
-    test('register → OTP sent with 60s cooldown; early resend is blocked; verify signs in', () async {
-      var now = DateTime(2026, 12, 10, 13);
-      final h = _Harness()
-        ..backend.on('POST /auth/register', 200)
-        ..backend.on('POST /auth/otp/send', 200)
-        ..backend.on('POST /auth/register/verify', 201, _tokenBody)
-        ..backend.on('GET /customers/me', 200, _me);
-      final bloc = h.bloc(now: () => now);
-      addTearDown(bloc.close);
+  group('WhatsApp verification', () {
+    const phone = '628199887766';
+    const status = 'GET /user/verification-status';
+    Map<String, dynamic> body({bool phoneOk = false, bool resetOk = false}) => {
+          'data': {
+            'is_verified': false,
+            'is_wa_received': phoneOk,
+            'is_reset_verified': resetOk,
+          },
+        };
+    Matcher reaches(AuthStatus status) =>
+        emitsThrough(predicate<AuthState>((s) => s.status == status));
 
-      bloc.add(const RegisterCustomerEvent(name: 'Budi', phone: '628199887766', password: 'Nine2026!'));
-      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.status == AuthStatus.otpSent)));
-      expect(bloc.state.otpPhone, '628199887766');
-      expect(bloc.state.otpResendAvailableAt, now.add(AuthBloc.otpResendCooldown));
-
-      now = now.add(const Duration(seconds: 10));
-      bloc.add(const ResendRegistrationOtpEvent());
-      await expectLater(bloc.stream, emits(predicate<AuthState>((s) => s.errorMessage?.contains('Tunggu') ?? false)));
-      expect(h.backend.calls.where((c) => c == 'POST /auth/otp/send').length, 1);
-
-      now = now.add(const Duration(seconds: 60));
-      bloc.add(const ResendRegistrationOtpEvent());
-      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.status == AuthStatus.otpSent)));
-      expect(h.backend.calls.where((c) => c == 'POST /auth/otp/send').length, 2);
-
-      bloc.add(const VerifyRegistrationOtpEvent(otpCode: '654321'));
-      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.status == AuthStatus.authenticated)));
-      expect(bloc.state.user?.name, 'Budi Santoso');
-      expect(bloc.state.otpPhone, isNull);
-      expect(h.backend.requests.last.path, '/customers/me');
+    test('bot message is identical to the website', () {
+      expect(
+        const PendingVerification(phone, VerificationPurpose.register).message,
+        '#Jangan ubah pesan ini#\n\nKode Verifikasi Pendaftaran saya adalah : VERIFY_$phone',
+      );
+      expect(
+        const PendingVerification(phone, VerificationPurpose.passwordReset).message,
+        '#Jangan ubah pesan ini#\n\nKode Verifikasi Lupa Password saya adalah : VERIFY_$phone',
+      );
     });
 
-    test('cancelling the OTP step returns to the form', () async {
+    test('register waits for the message, then signs in', () async {
       final h = _Harness()
-        ..backend.on('POST /auth/register', 200)
-        ..backend.on('POST /auth/otp/send', 200);
+        ..backend.on('POST /auth/register', 200, _registered)
+        ..backend.on(status, 200, body())
+        ..backend.on('POST /auth/register/verify', 201, _tokenBody)
+        ..backend.on('GET /customers/me', 200, _me);
       final bloc = h.bloc();
       addTearDown(bloc.close);
 
-      bloc.add(const RegisterCustomerEvent(name: 'Budi', phone: '628199887766', password: 'Nine2026!'));
-      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.otpPhone != null)));
+      bloc.add(const RegisterCustomerEvent(name: 'Budi', phone: phone, password: 'Nine2026!'));
+      await expectLater(bloc.stream, reaches(AuthStatus.awaitingWhatsapp));
 
-      bloc.add(const CancelPendingRegistrationEvent());
-      await expectLater(bloc.stream, emits(predicate<AuthState>((s) => s.otpPhone == null)));
+      // A background check is silent, a manual one explains what is missing.
+      bloc.add(const CheckWhatsappVerificationEvent(isManual: true));
+      await expectLater(
+        bloc.stream,
+        emitsThrough(predicate<AuthState>((s) => s.errorMessage?.contains('belum kami terima') ?? false)),
+      );
+      expect(h.backend.calls, isNot(contains('POST /auth/register/verify')));
+
+      h.backend.on(status, 200, body(phoneOk: true));
+      bloc.add(const CheckWhatsappVerificationEvent());
+      await expectLater(bloc.stream, reaches(AuthStatus.authenticated));
+      expect(bloc.state.pending, isNull);
+      final verify = h.backend.requests.firstWhere((r) => r.path == '/auth/register/verify');
+      expect(verify.data, {'customer_phone': phone, 'verification_token': 'verify-token'});
+    });
+
+    test('an unverified account must verify after login and holds no session', () async {
+      final me = {
+        'data': {
+          'user': {..._me['data']!['user']!, 'is_verified': false},
+        },
+      };
+      final h = _Harness()
+        ..backend.on('POST /auth/login', 200, _tokenBody)
+        ..backend.on('GET /customers/me', 200, me);
+      final bloc = h.bloc();
+      addTearDown(bloc.close);
+
+      bloc.add(const LoginWithPhonePasswordEvent(phone: phone, password: 'Nine2026!'));
+      await expectLater(bloc.stream, reaches(AuthStatus.awaitingWhatsapp));
+
+      expect(bloc.state.pendingFor(VerificationPurpose.login)?.phone, phone);
+      expect(bloc.state.user, isNull);
+      expect(await h.local.getToken(), isNull);
+
+      // Once confirmed, the same credentials sign in; there is no registration token here.
+      h.backend
+        ..on(status, 200, body(phoneOk: true))
+        ..on('GET /customers/me', 200, _me);
+      bloc.add(const CheckWhatsappVerificationEvent());
+      await expectLater(bloc.stream, reaches(AuthStatus.authenticated));
+      expect(h.backend.calls, isNot(contains('POST /auth/register/verify')));
+      expect(h.backend.calls.where((c) => c == 'POST /auth/login'), hasLength(2));
+    });
+
+    test('password reset needs its own confirmation', () async {
+      final h = _Harness()
+        ..backend.on('POST /auth/password/reset-request', 200)
+        ..backend.on(status, 200, body(phoneOk: true));
+      final bloc = h.bloc();
+      addTearDown(bloc.close);
+
+      bloc.add(const RequestPasswordResetEvent(phone));
+      await expectLater(bloc.stream, reaches(AuthStatus.awaitingWhatsapp));
+      bloc.add(const CheckWhatsappVerificationEvent(isManual: true));
+      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.errorMessage != null)));
+
+      h.backend.on(status, 200, body(resetOk: true));
+      bloc.add(const CheckWhatsappVerificationEvent());
+      await expectLater(bloc.stream, reaches(AuthStatus.passwordResetVerified));
+      expect(bloc.state.resetIdentifier, phone);
+    });
+
+    test('Garage and Mall keep their own bot and server', () async {
+      expect(AuthChannel.garage.botPhone, '62895622655759');
+      expect(AuthChannel.mall.botPhone, '62895622655758');
+
+      final h = _Harness()..backend.on('GET /customers/me', 200, _me);
+      h.mallBackend
+        ..on('POST /auth/register', 200, _registered)
+        ..on(status, 200, body(phoneOk: true))
+        ..on('POST /auth/register/verify', 201, _tokenBody);
+      final bloc = h.bloc();
+      addTearDown(bloc.close);
+
+      bloc
+        ..add(const OpenAuthEvent(AuthChannel.mall))
+        ..add(const RegisterCustomerEvent(name: 'Budi', phone: phone, password: 'Nine2026!'));
+      await expectLater(bloc.stream, reaches(AuthStatus.awaitingWhatsapp));
+      bloc.add(const CheckWhatsappVerificationEvent());
+      await expectLater(bloc.stream, reaches(AuthStatus.authenticated));
+
+      expect(h.mallBackend.calls, [
+        'POST /auth/register',
+        status,
+        'POST /auth/register/verify',
+      ]);
+      expect(h.backend.calls, ['GET /customers/me']);
+    });
+
+    test('opening the other channel drops an unfinished verification', () async {
+      final h = _Harness()..backend.on('POST /auth/register', 200, _registered);
+      final bloc = h.bloc();
+      addTearDown(bloc.close);
+
+      bloc.add(const RegisterCustomerEvent(name: 'Budi', phone: phone, password: 'Nine2026!'));
+      await expectLater(bloc.stream, reaches(AuthStatus.awaitingWhatsapp));
+      bloc.add(const OpenAuthEvent(AuthChannel.mall));
+      await expectLater(bloc.stream, emits(predicate<AuthState>((s) => s.pending == null)));
+    });
+
+    test('cancelling returns to the form', () async {
+      final h = _Harness()..backend.on('POST /auth/register', 200, _registered);
+      final bloc = h.bloc();
+      addTearDown(bloc.close);
+
+      bloc.add(const RegisterCustomerEvent(name: 'Budi', phone: phone, password: 'Nine2026!'));
+      await expectLater(bloc.stream, reaches(AuthStatus.awaitingWhatsapp));
+      bloc.add(const CancelVerificationEvent());
+      await expectLater(bloc.stream, emits(predicate<AuthState>((s) => s.pending == null)));
     });
   });
 
@@ -406,7 +519,7 @@ void main() {
       addTearDown(bloc.close);
 
       bloc.add(const RequestPasswordResetEvent('628199887766'));
-      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.status == AuthStatus.passwordResetSent)));
+      await expectLater(bloc.stream, emitsThrough(predicate<AuthState>((s) => s.status == AuthStatus.awaitingWhatsapp)));
       expect(h.backend.requests.single.data, {'identifier': '628199887766'});
 
       h.backend.offline.add('POST /auth/password/reset-request');
@@ -439,7 +552,7 @@ void main() {
         ..backend.on('GET /customers/me', 200, _me);
       final bloc = await pump(tester, h, const LoginScreen());
 
-      await tester.tap(find.text('Masuk ke Akun'));
+      await tester.tap(find.text('Masuk'));
       await tester.pump();
       expect(find.text('Password akun wajib diisi'), findsOneWidget);
       expect(h.backend.requests, isEmpty);
@@ -447,24 +560,23 @@ void main() {
       final fields = find.byType(EditableText);
       await tester.enterText(fields.at(0), '8199887766');
       await tester.enterText(fields.at(1), 'Nine2026!');
-      await tester.tap(find.text('Masuk ke Akun'));
+      await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
 
       expect(bloc.state.status, AuthStatus.authenticated);
       expect(h.backend.requests.first.data, containsPair('customer_phone', '628199887766'));
     });
 
-    testWidgets('register validates, then moves to the OTP step', (tester) async {
+    testWidgets('register validates, then waits for WhatsApp', (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final h = _Harness()
-        ..backend.on('POST /auth/register', 200)
-        ..backend.on('POST /auth/otp/send', 200);
+        ..backend.on('POST /auth/register', 200, _registered);
       await pump(tester, h, const RegisterScreen());
 
-      await tester.tap(find.text('Daftar & Kirim Kode OTP'));
+      await tester.tap(find.text('Daftar dengan WhatsApp'));
       await tester.pump();
       expect(find.text('Nama lengkap minimal 3 karakter'), findsOneWidget);
 
@@ -473,41 +585,63 @@ void main() {
       await tester.enterText(fields.at(1), '8199887766');
       await tester.enterText(fields.at(2), 'budi@nine.id');
       await tester.enterText(fields.at(3), 'Nine2026!');
-      await tester.tap(find.text('Daftar & Kirim Kode OTP'));
+      await tester.tap(find.text('Daftar dengan WhatsApp'));
+      await tester.pump();
+      expect(h.backend.calls, isEmpty, reason: 'consent is never given in advance');
+
+      await tester.tap(find.textContaining('Saya menyetujui'));
+      await tester.tap(find.text('Daftar dengan WhatsApp'));
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Verifikasi Nomor WhatsApp'), findsOneWidget);
-      expect(h.backend.calls, ['POST /auth/register', 'POST /auth/otp/send']);
+      expect(find.text('Verifikasi WhatsApp'), findsOneWidget);
+      expect(h.backend.calls, ['POST /auth/register']);
+
+      // Polls by itself; no code has to be typed.
+      await tester.pump(const Duration(seconds: 3));
+      expect(h.backend.calls.last, 'GET /user/verification-status');
+      await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('forgot password validates, then shows the sent notice', (tester) async {
+    testWidgets('forgot password validates, then waits for WhatsApp', (tester) async {
       final h = _Harness()..backend.on('POST /auth/password/reset-request', 200);
       await pump(tester, h, const ForgotPasswordScreen());
 
-      await tester.tap(find.text('Kirim Permintaan Reset'));
+      await tester.tap(find.text('Verifikasi dengan WhatsApp'));
       await tester.pump();
       expect(h.backend.requests, isEmpty);
 
-      await tester.enterText(find.byType(EditableText).first, 'budi@nine.id');
-      await tester.tap(find.text('Kirim Permintaan Reset'));
-      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).first, '8199887766');
+      await tester.tap(find.text('Verifikasi dengan WhatsApp'));
+      await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.textContaining('Permintaan terkirim'), findsOneWidget);
-      expect(find.text('Sudah Verifikasi? Buat Password Baru'), findsOneWidget);
+      expect(find.text('Verifikasi WhatsApp'), findsOneWidget);
+      expect(h.backend.requests.first.data, {'identifier': '628199887766'});
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('ResetPasswordConfirmScreen validates mismatch and submits confirm reset', (tester) async {
       final h = _Harness()
         ..backend.on('POST /auth/password/reset-confirm', 200, {'message': 'ok'});
+      h.backend
+        ..on('POST /auth/password/reset-request', 200)
+        ..on('GET /user/verification-status', 200, {
+          'data': {'is_reset_verified': true},
+        });
       final bloc = h.bloc();
       addTearDown(bloc.close);
+      bloc.add(const RequestPasswordResetEvent('628199887766'));
+      await tester.pump(const Duration(milliseconds: 100));
+      bloc.add(const CheckWhatsappVerificationEvent());
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(bloc.state.resetIdentifier, '628199887766');
+      h.backend.requests.clear();
 
       await tester.pumpWidget(
         BlocProvider.value(
           value: bloc,
           child: MaterialApp(
             theme: AppTheme.lightTheme,
-            home: const ResetPasswordConfirmScreen(initialIdentifier: '628199887766'),
+            home: const ResetPasswordConfirmScreen(),
           ),
         ),
       );
@@ -515,8 +649,8 @@ void main() {
 
       // Mismatch password validation blocks submit
       final fields = find.byType(EditableText);
-      await tester.enterText(fields.at(1), 'NineNewPass2026!');
-      await tester.enterText(fields.at(2), 'DifferentPass!');
+      await tester.enterText(fields.at(0), 'NineNewPass2026!');
+      await tester.enterText(fields.at(1), 'DifferentPass!');
       await tester.ensureVisible(find.text('Simpan Password Baru'));
       await tester.tap(find.text('Simpan Password Baru'));
       await tester.pump();
@@ -524,7 +658,7 @@ void main() {
       expect(h.backend.requests, isEmpty);
 
       // Matching passwords submit to /auth/password/reset-confirm
-      await tester.enterText(fields.at(2), 'NineNewPass2026!');
+      await tester.enterText(fields.at(1), 'NineNewPass2026!');
       await tester.ensureVisible(find.text('Simpan Password Baru'));
       await tester.tap(find.text('Simpan Password Baru'));
       await tester.pumpAndSettle();
@@ -557,8 +691,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         final h = _Harness()
-          ..backend.on('POST /auth/register', 200)
-          ..backend.on('POST /auth/otp/send', 200);
+          ..backend.on('POST /auth/register', 200, _registered);
         final bloc = h.bloc();
         addTearDown(bloc.close);
 
@@ -567,34 +700,33 @@ void main() {
         FlutterError.onError = (details) => errors.add(details.toString());
         try {
           await pumpScreen(tester, bloc, const LoginScreen());
-          expect(find.text('Masuk ke Akun Nine'), findsOneWidget);
+          expect(find.text('Masuk ke Nine'), findsOneWidget);
           expect(find.text('Ingat perangkat ini'), findsOneWidget);
           expect(find.text('Lupa Password?'), findsOneWidget);
           expect(find.textContaining('Google'), findsNothing);
-          expect(find.text('WhatsApp OTP'), findsNothing);
 
           await pumpScreen(tester, bloc, const RegisterScreen());
-          expect(find.text('Bergabung dengan Nine®'), findsOneWidget);
+          expect(find.text('Buat akun Nine'), findsOneWidget);
           expect(find.textContaining('Google'), findsNothing);
 
           bloc.add(const RegisterCustomerEvent(name: 'Budi', phone: '628199887766', password: 'Nine2026!'));
           await tester.pump(const Duration(milliseconds: 100));
           await tester.pump(const Duration(milliseconds: 100));
-          expect(find.text('Verifikasi Nomor WhatsApp'), findsOneWidget);
-          expect(find.text('Ubah Data Pendaftaran'), findsOneWidget);
-          bloc.add(const CancelPendingRegistrationEvent());
+          expect(find.text('Verifikasi WhatsApp'), findsOneWidget);
+          expect(find.text('Gunakan nomor lain'), findsOneWidget);
+          bloc.add(const CancelVerificationEvent());
           await tester.pumpAndSettle();
 
           await pumpScreen(tester, bloc, const ForgotPasswordScreen());
-          expect(find.text('Lupa Password'), findsOneWidget);
-          expect(find.text('Kirim Permintaan Reset'), findsOneWidget);
+          expect(find.text('Lupa password?'), findsOneWidget);
+          expect(find.text('Verifikasi dengan WhatsApp'), findsOneWidget);
 
           await pumpScreen(
             tester,
             bloc,
-            const ResetPasswordConfirmScreen(initialIdentifier: '628199887766'),
+            const ResetPasswordConfirmScreen(),
           );
-          expect(find.text('Buat Password Baru'), findsOneWidget);
+          expect(find.text('Buat password baru'), findsOneWidget);
           expect(find.text('Simpan Password Baru'), findsOneWidget);
         } finally {
           FlutterError.onError = prevOnError;

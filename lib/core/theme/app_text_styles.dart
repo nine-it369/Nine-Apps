@@ -53,12 +53,11 @@ class AppTextStyles {
   static final TextStyle labelSmall = _style(11, 14, _semibold);
   static final TextStyle button = _style(15, 20, _semibold, color: null);
 
-  /// Uppercase eyebrow above a value.
-  static final TextStyle microHeader =
-      _style(11, 14, _bold, color: AppColors.textMuted, tracking: 0.6);
+  /// Small label above a value.
+  static final TextStyle microHeader = _style(12, 16, _medium, color: AppColors.textMuted);
 
-  /// Uppercase title of a section or card.
-  static final TextStyle sectionTitle = _style(13, 18, _bold, tracking: 0.5);
+  /// Title of a section on a screen. Cards use [h3].
+  static final TextStyle sectionTitle = _style(20, 25, _bold, tracking: -0.3);
 
   // Numbers
   static final TextStyle tabularLarge = _style(17, 22, _bold);

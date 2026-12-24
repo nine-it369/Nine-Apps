@@ -85,7 +85,7 @@ void main() {
       }
 
       expect(find.text('Booking Servis & Instalasi'), findsOneWidget);
-      expect(find.text('DATA KONTAK PEMESAN'), findsOneWidget);
+      expect(find.text('Data Kontak Pemesan'), findsOneWidget);
       expect(errors, isEmpty, reason: errors.map((e) => e.toString()).join('\n---\n'));
 
       // Verify BookingSuccessScreen responsiveness + QR rendering

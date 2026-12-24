@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -9,8 +12,10 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/buttons/nine_primary_button.dart';
 import '../../../../shared/widgets/buttons/nine_secondary_button.dart';
-import '../../../../shared/widgets/pills/borderless_status_tag.dart';
+import '../../../../shared/widgets/layout/pop_in.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_status.dart';
+import '../widgets/dialogs/booking_detail_modal.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
   final BookingEntity? booking;
@@ -19,7 +24,8 @@ class BookingSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ticket = booking?.bookingTicket ?? 'TGR-2026-0000';
+    final ticket = booking?.bookingTicket ?? '-';
+    final status = booking?.bookingStatus ?? BookingStatus.pending;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -31,19 +37,7 @@ class BookingSuccessScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE8F7D4),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.check_circle_rounded,
-                size: 46,
-                color: AppColors.primaryDark,
-              ),
-            ),
+            const PopIn(child: NineArtImage(NineArt.booking, size: 104)),
             const SizedBox(height: 16),
             Text(
               'Reservasi Servis Berhasil!',
@@ -67,7 +61,7 @@ class BookingSuccessScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'DIGITAL WORK ORDER',
+                          'Digital Work Order',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.mono.copyWith(
@@ -77,8 +71,11 @@ class BookingSuccessScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      BorderlessStatusTag.success(
-                        (booking?.status ?? 'pending').toUpperCase(),
+                      NineStatusPill(
+                        label: GarageStatusHelper.label(status),
+                        tone: GarageStatusHelper.tone(status),
+                        surface: NineStatusSurface.soft,
+                        borderless: true,
                       ),
                     ],
                   ),
@@ -125,8 +122,10 @@ class BookingSuccessScreen extends StatelessWidget {
                   ),
                   _buildTicketRow(
                     'Jadwal',
-                    '${booking?.bookingDate ?? "-"}, ${booking?.hour ?? "-"} WIB',
+                    '${DateTimeUtils.apiDateLabel(booking?.bookingDate ?? '-')}, ${booking?.hour ?? '-'} WIB',
                   ),
+                  if (booking?.workshopName case final workshop?)
+                    _buildTicketRow('Cabang', workshop),
                   if (booking != null && booking!.itemNames.isNotEmpty)
                     _buildTicketRow('Layanan', booking!.itemNames.join(', ')),
                   _buildTicketRow(

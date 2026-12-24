@@ -6,7 +6,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/router/route_names.dart';
+import '../../../auth/domain/entities/whatsapp_verification.dart';
+import '../../../auth/presentation/widgets/auth_feedback.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -29,6 +32,7 @@ import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../../../shared/widgets/layout/centered_message.dart';
 import '../../../../shared/widgets/controls/header_icon_button.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-05: Garage landing (`screen-garage-landing` in the prototype).
 ///
@@ -64,6 +68,7 @@ class GarageLandingScreen extends StatelessWidget {
           ..showSnackBar(
             SnackBar(
               content: Text(state.errorMessage!),
+              persist: false,
               action: SnackBarAction(
                 label: 'Coba Lagi',
                 onPressed: () =>
@@ -109,7 +114,7 @@ class GarageLandingScreen extends StatelessWidget {
     }
     if (state.status == GarageLandingStatus.error) {
       return CenteredMessage(
-        child: NineErrorState(
+        child: NineMessageCard.error(
           title: 'Layanan Bengkel Belum Tersedia',
           message: state.errorMessage ?? 'Gagal memuat data cabang bengkel.',
           onRetry: reload,
@@ -132,11 +137,17 @@ class GarageLandingScreen extends StatelessWidget {
               action: 'Riwayat',
               onAction: () => _push(context, RouteNames.garageSpk),
             ),
-            BookingSummaryCard(booking: booking, showVehicle: true),
+            BookingSummaryCard(booking: booking),
           ],
         )
       else if (state.bookingsRequireLogin)
-        _LoginCard(onLogin: () => _push(context, RouteNames.login)),
+        _LoginCard(
+          onLogin: () async {
+            final bloc = context.read<GarageLandingBloc>();
+            await openAuthScreen(context, channel: AuthChannel.garage);
+            if (!bloc.isClosed) bloc.add(const LoadGarageLandingEvent());
+          },
+        ),
       if (state.vouchers.isNotEmpty)
         _VouchersSection(
           vouchers: state.vouchers,
@@ -175,7 +186,7 @@ class _PackagesSection extends StatelessWidget {
         SectionTitle(
           'Pilihan Paket Bengkel',
           subtitle: 'Paket lengkap suku cadang + jasa instalasi & garansi resmi',
-          badge: const NineTinyPill('JASA + PART', background: AppColors.primary),
+          badge: const NineTinyPill('Jasa + part', background: AppColors.primary),
           action: 'Lihat Semua',
           onAction: onBook,
         ),
@@ -226,7 +237,7 @@ class _PackageCard extends StatelessWidget {
                       runSpacing: 4,
                       children: [
                         NineTinyPill('${package.estimatedMinutes(false)} MENIT'),
-                        const NineTinyPill.green('CABANG RESMI'),
+                        const NineTinyPill.green('Cabang resmi'),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -322,7 +333,7 @@ class _LoginCard extends StatelessWidget {
     return BentoCard(
       child: Row(
         children: [
-          const Icon(TablerIcons.lock, size: 20, color: AppColors.textSecondary),
+          const NineArtTile(NineArt.password),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -401,32 +412,26 @@ class _VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppColors.textInverse.withValues(alpha: 0.7);
     return Container(
       width: 172,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: AppRadius.squircleRadius,
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF2B3D1F), Color(0xFF1E2820), Color(0xFF121F15)],
-        ),
+        color: AppColors.primary,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(TablerIcons.ticket, size: 16, color: AppColors.primary),
+              const NineArtImage(NineArt.voucher, size: 24),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'VOUCHER SERVIS',
+                  'Voucher Servis',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.tabularXs.copyWith(color: AppColors.primary),
+                  style: AppTextStyles.tabularXs.copyWith(color: AppColors.ink),
                 ),
               ),
             ],
@@ -436,7 +441,7 @@ class _VoucherCard extends StatelessWidget {
             voucher.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(color: muted),
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.ink),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -444,7 +449,7 @@ class _VoucherCard extends StatelessWidget {
               _amount,
               style: AppTextStyles.tabularLarge.copyWith(
                 fontSize: 20,
-                color: AppColors.textInverse,
+                color: AppColors.ink,
               ),
             ),
           ),
@@ -452,15 +457,14 @@ class _VoucherCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.textInverse.withValues(alpha: 0.1),
+              color: AppColors.textInverse.withValues(alpha: 0.45),
               borderRadius: AppRadius.smRadius,
-              border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.15)),
             ),
             child: Text(
               voucher.code,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.mono.copyWith(fontSize: 11, color: AppColors.textInverse),
+              style: AppTextStyles.mono.copyWith(fontSize: 11, color: AppColors.ink),
             ),
           ),
           if (voucher.minPurchase > 0) ...[
@@ -469,12 +473,12 @@ class _VoucherCard extends StatelessWidget {
               'Min. ${CurrencyFormatter.format(voucher.minPurchase)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption.copyWith(color: muted),
+              style: AppTextStyles.caption.copyWith(color: AppColors.ink),
             ),
           ],
           const Spacer(),
           Material(
-            color: AppColors.primary,
+            color: AppColors.ink,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -490,12 +494,14 @@ class _VoucherCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(TablerIcons.copy, size: 14, color: AppColors.ink),
+                    const Icon(TablerIcons.copy, size: 14, color: AppColors.textInverse),
                     const SizedBox(width: 8),
                     Text(
                       'Salin',
-                      style:
-                          AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textInverse,
+                      ),
                     ),
                   ],
                 ),
@@ -525,7 +531,7 @@ class _WorkshopsSection extends StatelessWidget {
                 if (i > 0) const Divider(height: 22, color: AppColors.borderSubtle),
                 Row(
                   children: [
-                    const Icon(TablerIcons.map_pin, size: 17, color: AppColors.limeText),
+                    const NineArtTile(NineArt.address, size: 40),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -779,15 +785,7 @@ class _AdvisorCard extends StatelessWidget {
     return BentoCard(
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.successBg,
-              borderRadius: AppRadius.mdRadius,
-            ),
-            child: const Icon(TablerIcons.shield_check, size: 22, color: AppColors.limeText),
-          ),
+          const NineArtTile(NineArt.care),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -810,7 +808,6 @@ class _AdvisorCard extends StatelessWidget {
             label: 'Tanya',
             height: 38,
             leading: TablerIcons.brand_whatsapp,
-            leadingColor: AppColors.primary,
             onPressed: () => unawaited(
               WhatsappLauncher.openCare(
                 context,

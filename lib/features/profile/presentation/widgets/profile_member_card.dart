@@ -7,7 +7,7 @@ BoxDecoration get _memberCardDecoration => BoxDecoration(
       boxShadow: AppShadows.bentoCard,
     );
 
-/// Name, contact and the dark wallet bar.
+/// Name, contact, N-Coins and vouchers.
 class _MemberCard extends StatelessWidget {
   final ProfileState state;
 
@@ -36,12 +36,12 @@ class _MemberCard extends StatelessWidget {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.ink,
+                  color: AppColors.primary,
                   borderRadius: AppRadius.squircleRadius,
                 ),
                 child: Text(
                   initials,
-                  style: AppTextStyles.tabularLarge.copyWith(color: AppColors.primary),
+                  style: AppTextStyles.tabularLarge,
                 ),
               ),
               const SizedBox(width: 16),
@@ -70,41 +70,27 @@ class _MemberCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF141716), Color(0xFF1E2328), Color(0xFF141716)],
-              ),
-              borderRadius: AppRadius.cardRadius,
-              border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.1)),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.border)),
             ),
             child: IntrinsicHeight(
               child: Row(
                 children: [
                   Expanded(
                     child: _WalletItem(
-                      icon: TablerIcons.coin,
-                      iconBackground: AppColors.warning,
-                      iconColor: AppColors.textInverse,
-                      label: 'N-COINS',
-                      labelColor: const Color(0xFFFBBF24),
+                      art: NineArt.coin,
+                      label: 'N-Coins',
                       value: coins,
                       unit: 'Poin',
                       onTap: () => unawaited(context.push(RouteNames.loyalty)),
                     ),
                   ),
-                  VerticalDivider(
-                    width: 25,
-                    color: AppColors.textInverse.withValues(alpha: 0.1),
-                  ),
+                  const VerticalDivider(width: 25, color: AppColors.border),
                   Expanded(
                     child: _WalletItem(
-                      icon: TablerIcons.ticket,
-                      iconBackground: AppColors.primary,
-                      iconColor: AppColors.ink,
-                      label: 'VOUCHER',
-                      labelColor: AppColors.primary,
+                      art: NineArt.voucher,
+                      label: 'Voucher',
                       value: '${state.vouchers.where((v) => v.isActive).length}',
                       unit: 'Kupon',
                       onTap: () => unawaited(context.push(RouteNames.vouchers)),
@@ -121,21 +107,15 @@ class _MemberCard extends StatelessWidget {
 }
 
 class _WalletItem extends StatelessWidget {
-  final IconData icon;
-  final Color iconBackground;
-  final Color iconColor;
+  final NineArt art;
   final String label;
-  final Color labelColor;
   final String value;
   final String unit;
   final VoidCallback onTap;
 
   const _WalletItem({
-    required this.icon,
-    required this.iconBackground,
-    required this.iconColor,
+    required this.art,
     required this.label,
-    required this.labelColor,
     required this.value,
     required this.unit,
     required this.onTap,
@@ -154,36 +134,25 @@ class _WalletItem extends StatelessWidget {
         child: Row(
           children: [
             // Touch height of the item.
-            const SizedBox(height: 52),
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconBackground,
-                borderRadius: AppRadius.mdRadius,
-              ),
-              child: Icon(icon, size: 18, color: iconColor),
-            ),
-            const SizedBox(width: 12),
+            const SizedBox(height: 60),
+            NineArtTile(art, size: 38),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: AppTextStyles.microHeader.copyWith(color: labelColor)),
+                  Text(label, style: AppTextStyles.microHeader),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text.rich(
                       TextSpan(
                         text: value,
-                        style: AppTextStyles.tabularMedium
-                            .copyWith(color: AppColors.textInverse),
+                        style: AppTextStyles.tabularLarge,
                         children: [
                           TextSpan(
                             text: ' $unit',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.textInverse.withValues(alpha: 0.7),
-                            ),
+                            style: AppTextStyles.bodySmall,
                           ),
                         ],
                       ),
@@ -192,11 +161,7 @@ class _WalletItem extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              TablerIcons.chevron_right,
-              size: 12,
-              color: AppColors.textInverse.withValues(alpha: 0.4),
-            ),
+            const Icon(TablerIcons.chevron_right, size: 16, color: AppColors.textMuted),
           ],
         ),
       ),
@@ -231,14 +196,18 @@ class _SignInCard extends StatelessWidget {
           NinePillButton(
             label: 'Masuk',
             isLoading: isLoading,
-            onPressed: () => unawaited(context.push(RouteNames.login)),
+            onPressed: () => openAuthScreen(context, channel: AuthChannel.garage),
           ),
           const SizedBox(height: 8),
           NinePillButton(
             label: 'Daftar Akun Baru',
             secondary: true,
             height: 44,
-            onPressed: () => unawaited(context.push(RouteNames.register)),
+            onPressed: () => openAuthScreen(
+              context,
+              channel: AuthChannel.garage,
+              route: RouteNames.register,
+            ),
           ),
         ],
       ),

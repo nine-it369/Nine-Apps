@@ -1,0 +1,6 @@
+import fs from 'fs';import {execFileSync} from 'child_process';
+const out=process.argv[2],names=fs.readdirSync('out').filter(f=>f.endsWith('.svg')).map(f=>f.slice(0,-4));
+const data=Object.fromEntries(names.map(n=>[n,'data:image/svg+xml;base64,'+fs.readFileSync(`out/${n}.svg`).toString('base64')]));
+fs.writeFileSync('out/x.html',`<body><pre id=o></pre><script>(async()=>{const d=${JSON.stringify(data)},r={};for(const n in d){const i=new Image();i.src=d[n];await i.decode();const c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,0,0,192,192);r[n]=c.toDataURL('image/png').split(',')[1]}document.getElementById('o').textContent='@@'+JSON.stringify(r)+'@@'})()</script>`);
+const h=execFileSync('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--disable-gpu','--user-data-dir='+process.cwd()+'\\prof','--virtual-time-budget=8000','--dump-dom','file:///'+process.cwd().replace(/\\/g,'/')+'/out/x.html'],{maxBuffer:1e8,timeout:50000}).toString();
+const m=JSON.parse(h.split('@@').filter(x=>x.startsWith('{"')).at(-1));fs.mkdirSync(out,{recursive:true});let t=0;for(const n in m){const b=Buffer.from(m[n],'base64');t+=b.length;fs.writeFileSync(`${out}/${n}.png`,b)}console.log(Object.keys(m).length,Math.round(t/1024)+' KB');

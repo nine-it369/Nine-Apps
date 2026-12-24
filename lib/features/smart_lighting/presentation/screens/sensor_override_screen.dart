@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/buttons/nine_primary_button.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../blocs/smart_lighting_bloc.dart';
 import '../blocs/smart_lighting_event.dart';
 import '../blocs/smart_lighting_state.dart';
@@ -18,32 +19,31 @@ class SensorOverrideScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: Text('Sensor Override Rem & Sein', style: AppTextStyles.h3),
-        leading: IconButton(
-          icon: const Icon(Icons.chevron_left_rounded, size: 28),
-          onPressed: () => context.pop(),
+      body: SafeArea(
+        child: Column(
+          children: [
+            NineSubScreenHeader(
+              title: 'Sensor Rem & Sein',
+              subtitle: 'Standar keselamatan jalan raya',
+              onBack: () => context.pop(),
+            ),
+            Expanded(child: _buildContent()),
+          ],
         ),
       ),
-      body: BlocBuilder<SmartLightingBloc, SmartLightingState>(
+    );
+  }
+
+  Widget _buildContent() => BlocBuilder<SmartLightingBloc, SmartLightingState>(
         builder: (context, state) {
           final lamp = state.lampState;
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: BentoCard(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceMuted,
-                      borderRadius: AppRadius.squircleRadius,
-                      border: Border.all(color: AppColors.borderSubtle),
-                    ),
-                    child: const Icon(Icons.traffic_rounded, size: 30, color: AppColors.textPrimary),
-                  ),
+                  const Icon(TablerIcons.traffic_lights, size: 32, color: AppColors.ink),
                   const SizedBox(height: 12),
                   Text('SOP Keamanan Standar Jalan Raya', style: AppTextStyles.h3),
                   const SizedBox(height: 8),
@@ -124,7 +124,5 @@ class SensorOverrideScreen extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
+      );
 }

@@ -1,10 +1,21 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 
 abstract class AuthEvent extends Equatable {
   const AuthEvent();
 
   @override
   List<Object?> get props => [];
+}
+
+/// The auth screens are opened from [channel].
+class OpenAuthEvent extends AuthEvent {
+  final AuthChannel channel;
+
+  const OpenAuthEvent(this.channel);
+
+  @override
+  List<Object?> get props => [channel];
 }
 
 class CheckAuthSessionEvent extends AuthEvent {
@@ -26,7 +37,7 @@ class LoginWithPhonePasswordEvent extends AuthEvent {
   List<Object?> get props => [phone, password, rememberDevice];
 }
 
-/// Step 1 of registration: create the account and send the WhatsApp OTP.
+/// Opens the registration; the WhatsApp message completes it.
 class RegisterCustomerEvent extends AuthEvent {
   final String name;
   final String phone;
@@ -44,37 +55,28 @@ class RegisterCustomerEvent extends AuthEvent {
   List<Object?> get props => [name, phone, password, email];
 }
 
-/// Re-sends the registration OTP to the pending phone number.
-class ResendRegistrationOtpEvent extends AuthEvent {
-  const ResendRegistrationOtpEvent();
-}
+/// Asks whether the bot has received the message. Background checks stay silent.
+class CheckWhatsappVerificationEvent extends AuthEvent {
+  final bool isManual;
 
-/// Step 2 of registration: verify the OTP and sign in.
-class VerifyRegistrationOtpEvent extends AuthEvent {
-  final String otpCode;
-  final bool rememberDevice;
-
-  const VerifyRegistrationOtpEvent({
-    required this.otpCode,
-    this.rememberDevice = true,
-  });
+  const CheckWhatsappVerificationEvent({this.isManual = false});
 
   @override
-  List<Object?> get props => [otpCode, rememberDevice];
+  List<Object?> get props => [isManual];
 }
 
-/// Leaves the OTP step to correct the registration data.
-class CancelPendingRegistrationEvent extends AuthEvent {
-  const CancelPendingRegistrationEvent();
+/// Leaves the verification step to use another number.
+class CancelVerificationEvent extends AuthEvent {
+  const CancelVerificationEvent();
 }
 
 class RequestPasswordResetEvent extends AuthEvent {
-  final String identifier;
+  final String phone;
 
-  const RequestPasswordResetEvent(this.identifier);
+  const RequestPasswordResetEvent(this.phone);
 
   @override
-  List<Object?> get props => [identifier];
+  List<Object?> get props => [phone];
 }
 
 class ConfirmPasswordResetEvent extends AuthEvent {

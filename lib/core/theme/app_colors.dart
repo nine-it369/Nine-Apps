@@ -17,22 +17,29 @@ class AppColors {
   static const Color limeText = Color(0xFF166534); // Green copy on white (totals, active hints)
   static const Color limeWash = Color(0xFFF6FBF0); // Selected option background
 
-  // Surface & Canvas (Never pure #000000 or #FFFFFF as screen canvas)
+  // Surface & Canvas. Screens are white by product decision: cards stand out by
+  // their hairline border and soft shadow, not by a grey page behind them.
   static const Color obsidian = Color(0xFF141518); // Rich Smoked Obsidian
   /// Modal barrier: slate-900 @ 45% (matches `NineInfoDetailSheet`), never pure black.
   static const Color scrim = Color(0x730F172A);
   static const Color obsidianSurface = ink;
   static const Color headerCarbon = Color(0xFF14171A);
   static const Color headerCircuit = Color(0xFF12171C);
-  static const Color canvas = Color(0xFFFAFAFB); // Soft Silk Off-White
-  static const Color surface = Color(0xFFFFFFFF); // Cards, sheets, modals only
-  static const Color surfaceMuted = Color(0xFFF8FAFC);
-  static const Color surfaceStudio = Color(0xFFF8F9FA);
-  static const Color surfaceSubtle = Color(0xFFF1F5F9);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color canvas = surface;
+
+  /// Panel inside a card, set apart by its border.
+  static const Color surfaceMuted = surface;
+
+  /// Photo backdrop while loading.
+  static const Color surfaceStudio = Color(0xFFFAFAFA);
+
+  /// Small accents only: icon tiles, tags, skeletons. Never a page or a field.
+  static const Color surfaceSubtle = Color(0xFFF5F5F7);
 
   // Border & Dividers
   static const Color border = Color(0xFFE2E8F0);
-  static const Color borderSubtle = Color(0x0F000000);
+  static const Color borderSubtle = Color(0x14000000);
   static const Color brandLightGrey = Color(0xFFD1D3D4);
 
   // Text
@@ -68,4 +75,11 @@ class AppColors {
   static const Color gold = Color(0xFFBA983D);
   static const Color goldBg = Color(0xFFFEF9C3);
   static const Color goldText = Color(0xFF854D0E);
+
+  // Washes behind the coloured icons (NineArt).
+  static const Color amberWash = Color(0xFFFFF3D6);
+  static const Color coralWash = Color(0xFFFFE9E4);
+  static const Color blueWash = Color(0xFFE4EEFF);
+  static const Color violetWash = Color(0xFFEDE8FF);
+  static const Color tealWash = Color(0xFFDDF7F3);
 }

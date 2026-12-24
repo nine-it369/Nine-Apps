@@ -1,6 +1,7 @@
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/user_entity.dart';
+import '../entities/whatsapp_verification.dart';
 import '../repositories/i_auth_repository.dart';
 
 class LoginParams {
@@ -33,48 +34,63 @@ class RegisterParams {
   final String phone;
   final String password;
   final String? email;
+  final AuthChannel channel;
 
   const RegisterParams({
     required this.name,
     required this.phone,
     required this.password,
     this.email,
+    required this.channel,
   });
 }
 
-/// Creates an unverified account and sends the WhatsApp OTP.
-class RegisterUseCase implements UseCase<void, RegisterParams> {
+/// Opens a registration that is completed by messaging the WhatsApp bot. Returns the
+/// verification token.
+class RegisterUseCase implements UseCase<String, RegisterParams> {
   final IAuthRepository repository;
 
   const RegisterUseCase(this.repository);
 
   @override
-  Future<Either<Failure, void>> call(RegisterParams params) => repository.register(
+  Future<Either<Failure, String>> call(RegisterParams params) => repository.register(
         name: params.name,
         phone: params.phone,
         password: params.password,
         email: params.email,
+        channel: params.channel,
       );
 }
 
-class ResendRegistrationOtpUseCase implements UseCase<void, String> {
+/// Phone number together with the channel that verifies it.
+class VerificationParams {
+  final String phone;
+  final AuthChannel channel;
+
+  const VerificationParams({required this.phone, required this.channel});
+}
+
+class CheckWhatsappVerificationUseCase
+    implements UseCase<WhatsappVerificationStatus, VerificationParams> {
   final IAuthRepository repository;
 
-  const ResendRegistrationOtpUseCase(this.repository);
+  const CheckWhatsappVerificationUseCase(this.repository);
 
   @override
-  Future<Either<Failure, void>> call(String phone) =>
-      repository.resendRegistrationOtp(phone: phone);
+  Future<Either<Failure, WhatsappVerificationStatus>> call(VerificationParams params) =>
+      repository.checkVerification(phone: params.phone, channel: params.channel);
 }
 
 class VerifyRegistrationParams {
   final String phone;
-  final String otpCode;
+  final String verificationToken;
+  final AuthChannel channel;
   final bool rememberDevice;
 
   const VerifyRegistrationParams({
     required this.phone,
-    required this.otpCode,
+    required this.verificationToken,
+    required this.channel,
     required this.rememberDevice,
   });
 }
@@ -88,30 +104,33 @@ class VerifyRegistrationUseCase implements UseCase<UserEntity, VerifyRegistratio
   Future<Either<Failure, UserEntity>> call(VerifyRegistrationParams params) =>
       repository.verifyRegistration(
         phone: params.phone,
-        otpCode: params.otpCode,
+        verificationToken: params.verificationToken,
+        channel: params.channel,
         rememberDevice: params.rememberDevice,
       );
 }
 
-class RequestPasswordResetUseCase implements UseCase<void, String> {
+class RequestPasswordResetUseCase implements UseCase<void, VerificationParams> {
   final IAuthRepository repository;
 
   const RequestPasswordResetUseCase(this.repository);
 
   @override
-  Future<Either<Failure, void>> call(String identifier) =>
-      repository.requestPasswordReset(identifier: identifier);
+  Future<Either<Failure, void>> call(VerificationParams params) =>
+      repository.requestPasswordReset(identifier: params.phone, channel: params.channel);
 }
 
 class ConfirmPasswordResetParams {
   final String identifier;
   final String newPassword;
   final String confirmPassword;
+  final AuthChannel channel;
 
   const ConfirmPasswordResetParams({
     required this.identifier,
     required this.newPassword,
     required this.confirmPassword,
+    required this.channel,
   });
 }
 
@@ -126,6 +145,7 @@ class ConfirmPasswordResetUseCase implements UseCase<void, ConfirmPasswordResetP
         identifier: params.identifier,
         newPassword: params.newPassword,
         confirmPassword: params.confirmPassword,
+        channel: params.channel,
       );
 }
 

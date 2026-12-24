@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
 import '../../features/accessories/presentation/blocs/accessories_event.dart';
 import '../../features/accessories/presentation/blocs/pairing_bloc.dart';
@@ -71,9 +70,11 @@ import '../../features/smart_lighting/presentation/screens/sensor_override_scree
 import '../../features/smart_lighting/presentation/screens/smart_lamp_studio_screen.dart';
 import '../../shared/widgets/layout/centered_message.dart';
 import '../../shared/widgets/navigation/main_navigation_shell.dart';
+import '../../shared/widgets/navigation/open_sheets.dart';
 import '../theme/app_colors.dart';
 import '../di/injection.dart';
 import 'route_names.dart';
+import '../../shared/widgets/layout/message_card.dart';
 
 class AppRouter {
   AppRouter._();
@@ -83,7 +84,7 @@ class AppRouter {
     errorBuilder: (context, state) => Scaffold(
       backgroundColor: AppColors.canvas,
       body: CenteredMessage(
-        child: NineErrorState(
+        child: NineMessageCard.error(
           title: 'Halaman Tidak Ditemukan',
           message: 'Tautan ini tidak tersedia di aplikasi.',
           retryLabel: 'Ke Beranda',
@@ -100,6 +101,7 @@ class AppRouter {
         branches: [
           // Branch 0: Home
           StatefulShellBranch(
+            observers: [SheetObserver()],
             routes: [
               GoRoute(
                 path: RouteNames.home,
@@ -110,6 +112,7 @@ class AppRouter {
           ),
           // Branch 1: Aksesoris
           StatefulShellBranch(
+            observers: [SheetObserver()],
             routes: [
               GoRoute(
                 path: RouteNames.accessories,
@@ -123,6 +126,7 @@ class AppRouter {
           ),
           // Branch 2: Mall
           StatefulShellBranch(
+            observers: [SheetObserver()],
             routes: [
               GoRoute(
                 path: RouteNames.mall,
@@ -133,6 +137,7 @@ class AppRouter {
           ),
           // Branch 3: Profile
           StatefulShellBranch(
+            observers: [SheetObserver()],
             routes: [
               GoRoute(
                 path: RouteNames.profile,
@@ -452,10 +457,7 @@ class AppRouter {
       GoRoute(
         path: RouteNames.resetPasswordConfirm,
         name: 'resetPasswordConfirm',
-        builder: (context, state) {
-          final identifier = state.extra as String?;
-          return ResetPasswordConfirmScreen(initialIdentifier: identifier);
-        },
+        builder: (context, state) => const ResetPasswordConfirmScreen(),
       ),
     ],
   );

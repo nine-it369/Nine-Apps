@@ -31,10 +31,12 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     emit(state.copyWith(status: ProfileStatus.loading));
-    final profileResult = await getProfileUseCase(const NoParams());
-    final vouchersResult = await getCustomerVouchersUseCase(const NoParams());
-    final addressesResult = await getAddressesUseCase(const NoParams());
-    final ordersResult = await getOrdersUseCase(const NoParams());
+    final (profileResult, vouchersResult, addressesResult, ordersResult) = await (
+      getProfileUseCase(const NoParams()),
+      getCustomerVouchersUseCase(const NoParams()),
+      getAddressesUseCase(const NoParams()),
+      getOrdersUseCase(const NoParams()),
+    ).wait;
 
     profileResult.fold(
       (failure) => emit(state.copyWith(

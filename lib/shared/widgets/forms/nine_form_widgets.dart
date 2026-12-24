@@ -83,7 +83,7 @@ class NineSquareIconButton extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Material(
-          color: filled ? AppColors.ink : AppColors.surfaceMuted,
+          color: filled ? AppColors.ink : AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.squircleRadius,
             side: BorderSide(color: filled ? AppColors.ink : AppColors.borderSubtle),
@@ -106,7 +106,7 @@ class NineSquareIconButton extends StatelessWidget {
   }
 }
 
-/// Icon, uppercase title and helper text above a hairline, used on form cards.
+/// Icon, title and helper text above a hairline, used on form cards.
 class NineCardHeader extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -136,12 +136,20 @@ class NineCardHeader extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, size: 15, color: AppColors.ink),
-                    const SizedBox(width: 8),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(icon, size: 17, color: AppColors.limeText),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        title.toUpperCase(),
-                        style: AppTextStyles.sectionTitle,
+                        title,
+                        style: AppTextStyles.h3,
                       ),
                     ),
                   ],
@@ -255,7 +263,27 @@ class NineFieldGroup extends StatelessWidget {
   }
 }
 
-/// Text input of the prototype: 48px tall, slate fill, lime border on focus.
+/// The one look of every field: white, round, with a lime ring while [active].
+BoxDecoration nineFieldDecoration({bool active = false, bool hasError = false}) => BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: AppRadius.fieldRadius,
+      border: Border.all(
+        color: hasError
+            ? AppColors.danger
+            : active
+                ? AppColors.primary
+                : AppColors.border,
+      ),
+      boxShadow: [
+        if (active)
+          BoxShadow(
+            color: (hasError ? AppColors.danger : AppColors.primary).withValues(alpha: 0.16),
+            spreadRadius: 3,
+          ),
+      ],
+    );
+
+/// Text input, 48px tall, in the [nineFieldDecoration] shell.
 /// Give it a [value], or a [controller] that the caller owns.
 class NineFormField extends StatefulWidget {
   final String value;
@@ -265,6 +293,9 @@ class NineFormField extends StatefulWidget {
   final IconData? icon;
   final Color iconColor;
   final Widget? prefix;
+
+  /// Action at the end of the field, 48px wide.
+  final Widget? suffix;
   final TextInputType? keyboardType;
   final TextCapitalization textCapitalization;
   final List<TextInputFormatter>? inputFormatters;
@@ -290,6 +321,7 @@ class NineFormField extends StatefulWidget {
     this.icon,
     this.iconColor = AppColors.ink,
     this.prefix,
+    this.suffix,
     this.keyboardType,
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
@@ -354,18 +386,13 @@ class _NineFormFieldState extends State<NineFormField> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           constraints: const BoxConstraints(minHeight: 48),
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: multiline ? 12 : 0),
-          decoration: BoxDecoration(
-            color: _focus.hasFocus ? AppColors.surface : AppColors.surfaceMuted,
-            borderRadius: AppRadius.squircleRadius,
-            border: Border.all(
-              color: widget.hasError
-                  ? AppColors.danger
-                  : _focus.hasFocus
-                      ? AppColors.primary
-                      : AppColors.borderSubtle,
-            ),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            multiline ? 12 : 0,
+            widget.isPassword || widget.suffix != null ? 0 : 16,
+            multiline ? 12 : 0,
           ),
+          decoration: nineFieldDecoration(active: _focus.hasFocus, hasError: widget.hasError),
           child: Row(
             crossAxisAlignment:
                 multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
@@ -423,10 +450,57 @@ class _NineFormFieldState extends State<NineFormField> {
                       ),
                     ),
                   ),
-                ),
+                )
+              else
+                ?widget.suffix,
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Search input with a clear button while it holds text.
+class NineSearchInput extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  /// Called after the text was emptied with the clear button.
+  final VoidCallback onClear;
+  final ValueChanged<String>? onSubmitted;
+
+  const NineSearchInput({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    required this.onClear,
+    this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => NineFormField(
+        controller: controller,
+        hint: hint,
+        icon: TablerIcons.search,
+        textInputAction: TextInputAction.search,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        suffix: controller.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(TablerIcons.x, size: 16, color: AppColors.ink),
+                onPressed: () {
+                  controller.clear();
+                  onClear();
+                },
+              ),
       ),
     );
   }
@@ -456,21 +530,12 @@ class NineSelectField extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.squircleRadius,
-        child: Container(
+        borderRadius: AppRadius.fieldRadius,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
-            borderRadius: AppRadius.squircleRadius,
-            border: Border.all(
-              color: hasError
-                  ? AppColors.danger
-                  : isOpen
-                      ? AppColors.primary
-                      : AppColors.borderSubtle,
-            ),
-          ),
+          decoration: nineFieldDecoration(active: isOpen, hasError: hasError),
           child: Row(
             children: [
               Expanded(
@@ -569,13 +634,12 @@ class NineOptionPanel extends StatelessWidget {
   }
 }
 
-/// Dark (or slate) pill action. A [height] below 48 only changes how it looks: the
+/// Lime (or white, outlined) pill action. A [height] below 48 only changes how it looks: the
 /// touch area stays 48px.
 class NinePillButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? leading;
-  final Color? leadingColor;
   final IconData? trailing;
   final bool secondary;
   final bool isLoading;
@@ -589,7 +653,6 @@ class NinePillButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.leading,
-    this.leadingColor,
     this.trailing,
     this.secondary = false,
     this.isLoading = false,
@@ -599,8 +662,8 @@ class NinePillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = secondary ? AppColors.ink : AppColors.textInverse;
-    final background = secondary ? AppColors.surfaceSubtle : AppColors.ink;
+    const foreground = AppColors.ink;
+    final background = secondary ? AppColors.surface : AppColors.primary;
     // Loading keeps the full colours; only a missing action looks disabled.
     final fade = onPressed == null && !isLoading ? 0.45 : 1.0;
     return FilledButton(
@@ -610,6 +673,7 @@ class NinePillButton extends StatelessWidget {
         foregroundColor: foreground,
         disabledBackgroundColor: background.withValues(alpha: fade),
         disabledForegroundColor: foreground.withValues(alpha: fade),
+        side: secondary ? const BorderSide(color: AppColors.border) : null,
         minimumSize: Size(0, height),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         tapTargetSize: MaterialTapTargetSize.padded,
@@ -627,7 +691,7 @@ class NinePillButton extends StatelessWidget {
             )
           else ...[
             if (leading != null) ...[
-              Icon(leading, size: 18, color: leadingColor),
+              Icon(leading, size: 18),
               const SizedBox(width: 8),
             ],
             Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),

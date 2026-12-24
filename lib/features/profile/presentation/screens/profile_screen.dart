@@ -6,7 +6,12 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../shared/widgets/layout/tab_page_status_bar.dart';
+import '../../../../shared/widgets/controls/art_dropdown.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/router/route_names.dart';
+import '../../../auth/presentation/widgets/auth_feedback.dart';
+import '../../../auth/domain/entities/whatsapp_verification.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
@@ -21,7 +26,6 @@ import '../../../auth/presentation/blocs/auth_event.dart';
 import '../../../home/domain/entities/home_cockpit_entity.dart';
 import '../../../home/presentation/blocs/home_bloc.dart';
 import '../../../home/presentation/blocs/home_event.dart';
-import '../../../home/presentation/blocs/home_state.dart';
 import '../../../mall/domain/entities/mall_entities.dart';
 import '../../domain/entities/account_extras_entity.dart';
 import '../../domain/entities/customer_order_summary_entity.dart';
@@ -36,12 +40,6 @@ import '../../../../shared/widgets/controls/header_icon_button.dart';
 part '../widgets/profile_member_card.dart';
 part '../widgets/profile_tiles.dart';
 
-
-
-IconData _vehicleIcon(HomeVehicleEntity? vehicle) =>
-    vehicle?.category == HomeVehicleCategory.motorcycle
-        ? TablerIcons.motorbike
-        : TablerIcons.car;
 
 /// SCR-24: Akun.
 class ProfileScreen extends StatelessWidget {
@@ -58,7 +56,9 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      body: SingleChildScrollView(
+      body: TabPageStatusBar(
+        headerExtent: 60,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: AppSpacing.dockBottomBuffer),
         child: Column(
           children: [
@@ -77,35 +77,41 @@ class ProfileScreen extends StatelessWidget {
                   if (isSignedIn)
                     _Group('Akun', [
                       _Tile(
-                        icon: TablerIcons.user,
+                        art: NineArt.profile,
                         title: 'Edit Profil',
                         subtitle: 'Perbarui identitas akun & kontak utama',
                         onTap: () => open(RouteNames.editProfile),
                       ),
                       _Tile(
-                        icon: TablerIcons.lock,
+                        art: NineArt.password,
                         title: 'Ganti Password',
                         subtitle: 'Perbarui kata sandi keamanan login Anda',
                         onTap: () => open(RouteNames.changePassword),
                       ),
                     ]),
                   _Group('Kendaraan', [
-                    _Tile(
-                      icon: _vehicleIcon(vehicle),
-                      dot: vehicle == null ? null : AppColors.primary,
-                      title: vehicle?.name ?? 'Kendaraan Saya',
-                      subtitle: vehicle == null
-                          ? 'Segera hadir'
-                          : _vehicleSummary(vehicle, extras.family),
-                      onTap: () => vehicle == null
-                          ? showAccountMessage(context, 'Garasi digital segera hadir.')
-                          : unawaited(_showVehicles(context)),
-                    ),
+                    if (vehicle == null)
+                      _Tile(
+                        art: NineArt.car,
+                        title: 'Kendaraan Saya',
+                        subtitle: 'Segera hadir',
+                        onTap: () => showAccountMessage(context, 'Garasi digital segera hadir.'),
+                      )
+                    else
+                      ArtDropdown(
+                        items: _vehicleItems(context, vehicle),
+                        builder: (_, isOpen, toggle) => _Tile(
+                          art: _vehicleArt(vehicle),
+                          title: vehicle.name,
+                          subtitle: _vehicleSummary(vehicle, extras.family),
+                          isOpen: isOpen,
+                          onTap: toggle,
+                        ),
+                      ),
                   ]),
                   _Group('Keluarga Saya', [
                     _Tile(
-                      icon: TablerIcons.users_group,
-                      dot: extras.family == null ? null : AppColors.primary,
+                      art: NineArt.family,
                       title: extras.family == null
                           ? 'Lingkaran Keluarga'
                           : 'Lingkaran Keluarga ${extras.family!.name}',
@@ -117,20 +123,19 @@ class ProfileScreen extends StatelessWidget {
                   ]),
                   _Group('Aktivitas', [
                     _Tile(
-                      icon: TablerIcons.truck_delivery,
-                      dot: _activeOrder(state.orders) == null ? null : AppColors.ink,
+                      art: NineArt.order,
                       title: 'Pesanan Nine Mall',
                       subtitle: _orderSummary(state.orders),
                       onTap: () => open(RouteNames.orderHistory),
                     ),
                     _Tile(
-                      icon: TablerIcons.tool,
+                      art: NineArt.booking,
                       title: 'Booking Bengkel',
                       subtitle: 'Riwayat reservasi & E-SPK resmi',
                       onTap: () => open(RouteNames.garageSpk),
                     ),
                     _Tile(
-                      icon: TablerIcons.map_pin,
+                      art: NineArt.address,
                       title: 'Daftar Alamat Pengiriman',
                       subtitle: _addressSummary(state),
                       onTap: () => open(RouteNames.savedAddresses),
@@ -138,14 +143,13 @@ class ProfileScreen extends StatelessWidget {
                   ]),
                   _Group('Perangkat', [
                     _Tile(
-                      icon: TablerIcons.cpu,
-                      dot: AppColors.primary,
+                      art: NineArt.devices,
                       title: 'Hub Aksesoris IoT',
                       subtitle: 'Dashcam 4K, Smart Lamp, GPS Tracker',
                       onTap: () => context.go(RouteNames.accessories),
                     ),
                     _Tile(
-                      icon: TablerIcons.plus,
+                      art: NineArt.link,
                       title: 'Tautkan Aksesoris Baru',
                       subtitle: 'Pindai barcode atau hubungkan perangkat IoT baru',
                       onTap: () => open(RouteNames.iotPairing),
@@ -153,18 +157,18 @@ class ProfileScreen extends StatelessWidget {
                   ]),
                   _Group('Bantuan', [
                     _Tile(
-                      icon: TablerIcons.headset,
+                      art: NineArt.care,
                       title: 'Nine Care Center 24/7',
                       subtitle: WhatsappLauncher.careNumberLabel,
                       action: _TileAction(
                         label: 'Panggil',
                         icon: TablerIcons.phone_call,
-                        isDark: true,
+                        isPrimary: true,
                         onTap: () => unawaited(WhatsappLauncher.callCare(context)),
                       ),
                     ),
                     _Tile(
-                      icon: TablerIcons.brand_whatsapp,
+                      art: NineArt.whatsapp,
                       title: 'WhatsApp Official Care',
                       subtitle: WhatsappLauncher.careNumberLabel,
                       action: _TileAction(
@@ -184,6 +188,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -234,47 +239,26 @@ class ProfileScreen extends StatelessWidget {
     showAccountMessage(context, 'Anda telah keluar dari akun.');
   }
 
-  Future<void> _showVehicles(BuildContext context) {
+  static NineArt _vehicleArt(HomeVehicleEntity vehicle) =>
+      vehicle.category == HomeVehicleCategory.motorcycle ? NineArt.motor : NineArt.car;
+
+  static List<ArtDropdownItem> _vehicleItems(BuildContext context, HomeVehicleEntity active) {
     final home = context.read<HomeBloc>();
-    return NineBottomSheet.show<void>(
-      context: context,
-      title: 'Kendaraan Terdaftar',
-      description: 'Pilih kendaraan yang ingin dipantau',
-      child: BlocBuilder<HomeBloc, HomeState>(
-        bloc: home,
-        builder: (sheetContext, state) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final vehicle in state.summary?.vehicles ?? const <HomeVehicleEntity>[])
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(_vehicleIcon(vehicle), color: AppColors.ink),
-                title: Text(vehicle.name, style: AppTextStyles.labelLarge),
-                subtitle: Text(
-                  _vehicleSummary(vehicle, null),
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-                ),
-                trailing: vehicle.id == state.activeVehicle?.id
-                    ? const Icon(TablerIcons.circle_check_filled, color: AppColors.primary)
-                    : null,
-                onTap: () {
-                  home.add(SelectHomeVehicleEvent(vehicle.id));
-                  Navigator.of(sheetContext).pop();
-                },
-              ),
-            const SizedBox(height: 8),
-            NinePillButton(
-              label: 'Kesehatan & Odometer',
-              leading: TablerIcons.heartbeat,
-              secondary: true,
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                unawaited(context.push(RouteNames.vehicleHealth));
-              },
-            ),
-          ],
+    return [
+      for (final vehicle in home.state.summary?.vehicles ?? const <HomeVehicleEntity>[])
+        ArtDropdownItem(
+          art: _vehicleArt(vehicle),
+          title: vehicle.name,
+          subtitle: _vehicleSummary(vehicle, null),
+          selected: vehicle.id == active.id,
+          onTap: () => home.add(SelectHomeVehicleEvent(vehicle.id)),
         ),
+      ArtDropdownItem(
+        art: NineArt.health,
+        title: 'Kesehatan & Odometer',
+        subtitle: 'Kondisi komponen & jarak tempuh',
+        onTap: () => unawaited(context.push(RouteNames.vehicleHealth)),
       ),
-    );
+    ];
   }
 }

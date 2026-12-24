@@ -27,9 +27,11 @@ class ProfileRepositoryImpl implements IProfileRepository {
     try {
       return Either.right(await remote());
     } catch (e) {
+      final failure = mapExceptionToFailure(e, fallback: fallbackMessage);
       final demoSource = demoDataSource;
-      if (demoSource != null) return Either.right(demo(demoSource));
-      return Either.left(mapExceptionToFailure(e, fallback: fallbackMessage));
+      // A guest must not be shown the demo customer as if it were them.
+      if (demoSource != null && failure.code != 401) return Either.right(demo(demoSource));
+      return Either.left(failure);
     }
   }
 

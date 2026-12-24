@@ -15,6 +15,7 @@ import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_payment_bloc.dart';
 import '../widgets/mall_shared_widgets.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-13: Mall Payment QRIS / VA Real-Time SSE Screen (`/mall/payment/:orderId`).
 class MallPaymentSseScreen extends StatelessWidget {
@@ -30,8 +31,12 @@ class MallPaymentSseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<MallPaymentBloc, MallPaymentState>(
-      listenWhen: (prev, curr) => prev.errorMessage != curr.errorMessage,
+      listenWhen: (prev, curr) =>
+          prev.errorMessage != curr.errorMessage || prev.status != curr.status,
       listener: (context, state) {
+        if (state.status == MallPaymentStatus.paid) {
+          unawaited(HapticFeedback.successNotification());
+        }
         if (state.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(state.errorMessage!)),
@@ -58,7 +63,7 @@ class MallPaymentSseScreen extends StatelessWidget {
                       : session == null
                       ? Padding(
                           padding: const EdgeInsets.all(AppSpacing.screenGutter),
-                          child: NineErrorState(
+                          child: NineMessageCard.error(
                             title: 'Instruksi Pembayaran Belum Tersedia',
                             message: state.errorMessage ??
                                 'Silakan coba lagi atau bayar dari Riwayat Pesanan.',
@@ -123,7 +128,7 @@ class MallPaymentSseScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('NOMOR PESANAN', style: AppTextStyles.microHeader),
+                    Text('Nomor pesanan', style: AppTextStyles.microHeader),
                     const SizedBox(height: AppSpacing.space1),
                     Text(
                       session.orderNumber,
@@ -148,7 +153,7 @@ class MallPaymentSseScreen extends StatelessWidget {
             height: AppSpacing.space6,
             color: AppColors.borderSubtle,
           ),
-          Text('TOTAL TAGIHAN', style: AppTextStyles.microHeader),
+          Text('Total tagihan', style: AppTextStyles.microHeader),
           const SizedBox(height: AppSpacing.space1),
           Text(
             formatMallRupiah(session.amount),
@@ -188,7 +193,7 @@ class MallPaymentSseScreen extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: NineCountdownTimer(
               duration: session.remainingAt(DateTime.now()),
-              prefixLabel: 'BATAS BAYAR',
+              prefixLabel: 'Batas bayar',
               showHours: true,
               onExpired: () =>
                   context.read<MallPaymentBloc>().add(const MallPaymentExpiredEvent()),
@@ -269,7 +274,7 @@ class MallPaymentSseScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(copyLabel.toUpperCase(), style: AppTextStyles.microHeader),
+          Text(copyLabel, style: AppTextStyles.microHeader),
           if (session.vaBank != null)
             Text(session.vaBank!.toUpperCase(), style: AppTextStyles.labelMedium),
           const SizedBox(height: AppSpacing.space2),

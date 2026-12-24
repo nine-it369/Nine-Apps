@@ -56,7 +56,7 @@ class ChildVariantSelector extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                title.toUpperCase(),
+                title,
                 style: AppTextStyles.tabularXs.copyWith(letterSpacing: 0.5),
               ),
             ),
@@ -174,7 +174,7 @@ class _Pill extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            color: AppColors.surface,
             borderRadius: AppRadius.mdRadius,
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.borderSubtle,

@@ -8,6 +8,7 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../mall/domain/entities/mall_entities.dart';
 import '../../../mall/presentation/blocs/mall_bloc.dart';
@@ -20,6 +21,7 @@ import '../blocs/profile_state.dart';
 import '../widgets/account_sub_screen.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/layout/centered_message.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-14: Mall Order History Screen (`/profile/orders`).
 class OrderHistoryScreen extends StatefulWidget {
@@ -31,6 +33,13 @@ class OrderHistoryScreen extends StatefulWidget {
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   MallOrderStatus? _activeFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    // Orders change on the backend: paid, shipped, expired.
+    context.read<ProfileBloc>().add(const LoadProfileEvent());
+  }
 
   String _filterLabel(MallOrderStatus? status) {
     if (status == null) return 'Semua';
@@ -147,7 +156,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     return Padding(
                       padding: const EdgeInsets.all(AppSpacing.screenGutter),
                       child: CenteredMessage(
-                        child: NineErrorState(
+                        child: NineMessageCard.error(
                           title: 'Riwayat Pesanan Belum Dapat Dimuat',
                           message: ordersError,
                           onRetry: () =>
@@ -161,16 +170,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     return Padding(
                       padding: const EdgeInsets.all(AppSpacing.screenGutter),
                       child: CenteredMessage(
-                        child: NineEmptyState(
+                        child: NineMessageCard(
+                          art: NineArt.order,
                           title: state.orders.isEmpty
-                              ? 'Belum ada transaksi di Nine Mall'
-                              : 'Tidak ada pesanan pada status ini',
-                          description:
-                              'Pesanan suku cadang dan aksesoris Anda akan muncul di sini.',
-                          icon: const NineIconBox(
-                            icon: Icon(TablerIcons.package_off),
-                            size: NineSize.xl,
-                          ),
+                              ? 'Belum Ada Transaksi'
+                              : 'Tidak Ada Pesanan pada Status Ini',
+                          message: 'Pesanan suku cadang dan aksesoris Anda akan muncul di sini.',
                         ),
                       ),
                     );

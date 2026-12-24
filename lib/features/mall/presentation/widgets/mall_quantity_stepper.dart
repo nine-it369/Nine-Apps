@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
-/// Compact slate "- 1 +" control of the prototype.
+/// Compact outlined "- 1 +" control of the prototype.
 class MallQuantityStepper extends StatelessWidget {
   final int value;
   final int max;
@@ -21,9 +21,9 @@ class MallQuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        borderRadius: AppRadius.mdRadius,
-        border: Border.all(color: AppColors.borderSubtle),
+        color: AppColors.surface,
+        borderRadius: AppRadius.pillRadius,
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

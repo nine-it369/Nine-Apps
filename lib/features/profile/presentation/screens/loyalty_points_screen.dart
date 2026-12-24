@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -47,19 +47,15 @@ class _PassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppColors.ink, borderRadius: AppRadius.cardRadius),
+      decoration: BoxDecoration(color: AppColors.primary, borderRadius: AppRadius.dialogRadius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              NineTinyPill(
-                'VIP GOLD PASS',
-                background: AppColors.primary.withValues(alpha: 0.2),
-                foreground: AppColors.primary,
-              ),
+              Text('Saldo N-Coins', style: AppTextStyles.labelLarge),
               const Spacer(),
-              const Icon(TablerIcons.crown, size: 20, color: AppColors.gold),
+              const NineArtImage(NineArt.coin, size: 48),
             ],
           ),
           const SizedBox(height: 12),
@@ -69,14 +65,12 @@ class _PassCard extends StatelessWidget {
               style: AppTextStyles.monoLarge.copyWith(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textInverse,
+                color: AppColors.ink,
               ),
               children: [
                 TextSpan(
                   text: ' N-Coins',
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textInverse.withValues(alpha: 0.6),
-                  ),
+                  style: AppTextStyles.labelMedium,
                 ),
               ],
             ),
@@ -85,22 +79,23 @@ class _PassCard extends StatelessWidget {
           Text(
             // The backend values one coin at one rupiah.
             'Setara dengan potongan tunai ${formatMallRupiah(balance)} saat checkout',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textInverse.withValues(alpha: 0.75),
-            ),
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.ink),
           ),
           const SizedBox(height: 16),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.ink,
+              backgroundColor: AppColors.ink,
+              foregroundColor: AppColors.textInverse,
               minimumSize: const Size.fromHeight(44),
               shape: const StadiumBorder(),
             ),
             onPressed: () => context.push(RouteNames.mallCart),
             child: Text(
               'Gunakan Poin di Keranjang',
-              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+              style: AppTextStyles.labelMedium.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textInverse,
+              ),
             ),
           ),
         ],
@@ -127,7 +122,7 @@ class _HistoryCard extends StatelessWidget {
             color: AppColors.surfaceMuted,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Text(
-              'RIWAYAT POIN TERBARU',
+              'Riwayat Poin',
               style: AppTextStyles.tabularSmall.copyWith(letterSpacing: 0.6),
             ),
           ),

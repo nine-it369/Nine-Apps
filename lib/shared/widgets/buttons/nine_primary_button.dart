@@ -30,7 +30,7 @@ class NinePrimaryButton extends StatelessWidget {
         loading: isLoading,
         block: width == null || width == double.infinity,
         leadingIcon: icon != null ? Icon(icon, size: 18) : null,
-        variant: NineButtonVariant.obsidian,
+        variant: NineButtonVariant.primary,
         size: height >= 52 ? NineSize.lg : (height <= 38 ? NineSize.sm : NineSize.md),
         rounded: NineRounded.pill,
       ),

@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -14,6 +12,9 @@ import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 import '../widgets/auth_feedback.dart';
+import '../widgets/whatsapp_verification_panel.dart';
+import '../../domain/entities/whatsapp_verification.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../../shared/widgets/controls/text_link.dart';
 
 /// SCR-27: Login (`screen-auth-whatsapp`) — WhatsApp number + password.
@@ -80,15 +81,11 @@ class _LoginScreenState extends State<LoginScreen> {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: _onStateChanged,
       builder: (context, state) => AuthScaffold(
-        title: 'Masuk ke Akun Nine',
-        subtitle: 'Garansi nasional & super-app',
-        trailing: NineButton.obsidian(
-          text: 'Daftar',
-          size: NineSize.sm,
-          trailingIcon: const Icon(TablerIcons.arrow_up_right, size: 14, color: AppColors.primary),
-          onPressed: () => _openRoute(RouteNames.register),
-        ),
-        child: _buildForm(state.isLoading),
+        child: switch (state.pendingFor(VerificationPurpose.login)) {
+          final pending? =>
+            WhatsappVerificationPanel(pending: pending, isLoading: state.isLoading),
+          null => _buildForm(state.isLoading),
+        },
       ),
     );
   }
@@ -97,11 +94,11 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AuthCardHeading(
-          title: 'Selamat Datang Kembali',
-          subtitle: 'Masuk dengan nomor WhatsApp dan kata sandi akun Nine Anda.',
+        const AuthHeading(
+          title: 'Masuk ke Nine',
+          subtitle: 'Gunakan nomor WhatsApp dan password akun Anda.',
         ),
-        const SizedBox(height: AppSpacing.space4),
+        const SizedBox(height: AppSpacing.space6),
         AuthField(
           controller: _phoneController,
           label: 'Nomor WhatsApp',
@@ -136,12 +133,9 @@ class _LoginScreenState extends State<LoginScreen> {
           onChanged: (val) => setState(() => _rememberDevice = val),
         ),
         const SizedBox(height: AppSpacing.space4),
-        NineButton.obsidian(
-          text: 'Masuk ke Akun',
-          block: true,
-          size: NineSize.lg,
-          loading: isLoading,
-          trailingIcon: const Icon(TablerIcons.arrow_right, size: 16, color: AppColors.primary),
+        NinePillButton(
+          label: 'Masuk',
+          isLoading: isLoading,
           onPressed: _submit,
         ),
         const SizedBox(height: AppSpacing.space4),

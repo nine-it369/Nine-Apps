@@ -160,7 +160,7 @@ class _TypeButton extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: selected ? AppColors.limeWash : AppColors.surfaceMuted,
+            color: selected ? AppColors.limeWash : AppColors.surface,
             borderRadius: AppRadius.squircleRadius,
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.borderSubtle,

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../../core/utils/date_time_utils.dart';
 import '../../../../../core/router/route_names.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/currency_formatter.dart';
@@ -90,7 +91,7 @@ class BookingDetailModal {
         if (workshop.isNotEmpty) NineInfoDetailRow(label: 'Cabang Bengkel', value: workshop),
         NineInfoDetailRow(
           label: 'Jadwal Kedatangan',
-          value: '${booking.bookingDate} • ${booking.hour} WIB',
+          value: '${DateTimeUtils.apiDateLabel(booking.bookingDate)} • ${booking.hour} WIB',
         ),
         NineInfoDetailRow(
           label: 'Kendaraan',
@@ -117,7 +118,7 @@ class BookingDetailModal {
       ],
       primaryActionLabel: ticket.isNotEmpty ? 'Salin Nomor Tiket' : null,
       onPrimaryAction: ticket.isEmpty ? null : () => _copyTicket(hostContext, ticket),
-      secondaryActionLabel: status.isReschedulable ? 'Ubah Jadwal Reservasi' : null,
+      secondaryActionLabel: status.isReschedulable ? 'Ubah Jadwal' : null,
       onSecondaryAction:
           status.isReschedulable ? () => _reschedule(hostContext, ticket) : null,
     );

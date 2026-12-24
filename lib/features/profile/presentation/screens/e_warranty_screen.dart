@@ -45,7 +45,7 @@ class EWarrantyScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'NOMOR PASPOR',
+                          'Nomor paspor',
                           style: AppTextStyles.microHeader
                               .copyWith(color: AppColors.textSecondary),
                         ),
@@ -89,7 +89,7 @@ class EWarrantyScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'RIWAYAT KLAIM & CEK',
+                'Riwayat klaim & cek',
                 style: AppTextStyles.microHeader.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
@@ -212,7 +212,7 @@ class _QrTileState extends State<_QrTile> {
       child: Column(
         children: [
           Text(
-            'PINDAI SERVICE ADVISOR',
+            'Pindai Service Advisor',
             textAlign: TextAlign.center,
             style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondary),
           ),

@@ -58,6 +58,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
   bool _cityOpen = false;
   String _cityQuery = '';
   Timer? _searchDelay;
+  final _cityKey = GlobalKey();
 
   @override
   void dispose() {
@@ -72,6 +73,24 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
       const Duration(milliseconds: 300),
       () => widget.onSearchRegency(query),
     );
+  }
+
+  void _toggleCity() {
+    setState(() => _cityOpen = !_cityOpen);
+    if (!_cityOpen) return;
+    // Once the keyboard is up, the field moves to the top so the results stay in view.
+    _searchDelay?.cancel();
+    _searchDelay = Timer(const Duration(milliseconds: 350), () {
+      final field = _cityKey.currentContext;
+      if (field == null || !field.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          field,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
   }
 
   @override
@@ -119,17 +138,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
               value: state.customerPhone,
               hint: 'Contoh: 81234567890',
               semanticLabel: 'Nomor WhatsApp',
-              prefix: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: AppRadius.smRadius,
-                ),
-                child: Text(
-                  '+62',
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
+              prefix: const NineTinyPill('+62'),
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               hasError: errors.containsKey('phone'),
@@ -245,6 +254,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
             ? 'Kota tersimpan'
             : null;
     return Column(
+      key: _cityKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         NineSelectField(
@@ -252,7 +262,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
           hint: 'Pilih kota / kabupaten',
           isOpen: _cityOpen,
           hasError: hasError,
-          onTap: () => setState(() => _cityOpen = !_cityOpen),
+          onTap: _toggleCity,
         ),
         if (_cityOpen)
           NineOptionPanel(
@@ -336,7 +346,7 @@ class _VisitedCheckbox extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
+            color: AppColors.surface,
             borderRadius: AppRadius.squircleRadius,
             border: Border.all(color: AppColors.borderSubtle),
           ),

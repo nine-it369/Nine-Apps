@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -13,12 +12,14 @@ import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 import '../widgets/auth_feedback.dart';
+import '../widgets/whatsapp_verification_panel.dart';
+import '../../domain/entities/whatsapp_verification.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 
 /// SCR-27-REG: Register (`screen-auth-register`).
 ///
-/// Step 1 creates the account and sends a WhatsApp OTP; step 2 verifies the
-/// OTP and signs the customer in (backend `/auth/register` → `/auth/otp/send`
-/// → `/auth/register/verify`).
+/// The form opens a registration, then WhatsApp opens with a prepared message.
+/// Once the bot has received it the customer is signed in, like on the website.
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
 
@@ -34,26 +35,15 @@ class RegisterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<AuthBloc, AuthState>(
-      listener: _onStateChanged,
+    return AuthStateConsumer(
+      purpose: VerificationPurpose.register,
+      onChanged: _onStateChanged,
       builder: (context, state) {
-        final otpPhone = state.otpPhone;
+        final pending = state.pendingFor(VerificationPurpose.register);
         return AuthScaffold(
-          title: 'Daftar Akun Baru',
-          subtitle: 'Garansi nasional & reward poin',
-          trailing: NineButton.obsidian(
-            text: 'Masuk',
-            size: NineSize.sm,
-            trailingIcon: const Icon(TablerIcons.arrow_up_right, size: 14, color: AppColors.primary),
-            onPressed: () => closeAuthScreen(context),
-          ),
-          child: otpPhone == null
+          child: pending == null
               ? _RegisterForm(isLoading: state.isLoading)
-              : _OtpVerification(
-                  phone: otpPhone,
-                  resendAvailableAt: state.otpResendAvailableAt,
-                  isLoading: state.isLoading,
-                ),
+              : WhatsappVerificationPanel(pending: pending, isLoading: state.isLoading),
         );
       },
     );
@@ -75,7 +65,7 @@ class _RegisterFormState extends State<_RegisterForm> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _acceptedPrivacy = true;
+  bool _acceptedPrivacy = false;
   String? _nameError;
   String? _phoneError;
   String? _emailError;
@@ -124,11 +114,11 @@ class _RegisterFormState extends State<_RegisterForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AuthCardHeading(
-          title: 'Bergabung dengan Nine®',
-          subtitle: 'Nikmati garansi digital resmi, booking bengkel & reward poin.',
+        const AuthHeading(
+          title: 'Buat akun Nine',
+          subtitle: 'Satu akun untuk belanja, booking bengkel, dan garansi.',
         ),
-        const SizedBox(height: AppSpacing.space4),
+        const SizedBox(height: AppSpacing.space6),
         AuthField(
           controller: _nameController,
           label: 'Nama Lengkap',
@@ -194,12 +184,10 @@ class _RegisterFormState extends State<_RegisterForm> {
           ),
         ],
         const SizedBox(height: AppSpacing.space4),
-        NineButton.obsidian(
-          text: 'Daftar & Kirim Kode OTP',
-          block: true,
-          size: NineSize.lg,
-          loading: widget.isLoading,
-          trailingIcon: const Icon(TablerIcons.arrow_right, size: 16, color: AppColors.primary),
+        NinePillButton(
+          label: 'Daftar dengan WhatsApp',
+          leading: TablerIcons.brand_whatsapp,
+          isLoading: widget.isLoading,
           onPressed: _submit,
         ),
         const SizedBox(height: AppSpacing.space4),
@@ -209,118 +197,6 @@ class _RegisterFormState extends State<_RegisterForm> {
           onTap: () => closeAuthScreen(context),
         ),
       ],
-    );
-  }
-}
-
-class _OtpVerification extends StatefulWidget {
-  final String phone;
-  final DateTime? resendAvailableAt;
-  final bool isLoading;
-
-  const _OtpVerification({
-    required this.phone,
-    required this.resendAvailableAt,
-    required this.isLoading,
-  });
-
-  @override
-  State<_OtpVerification> createState() => _OtpVerificationState();
-}
-
-class _OtpVerificationState extends State<_OtpVerification> {
-  String _otpCode = '';
-  String? _otpError;
-
-  bool get _canResend {
-    final availableAt = widget.resendAvailableAt;
-    return availableAt == null || !DateTime.now().isBefore(availableAt);
-  }
-
-  void _verify([String? completed]) {
-    unawaited(HapticFeedback.lightImpact());
-    final code = completed ?? _otpCode;
-    setState(() => _otpError = InputValidators.otpCode(code));
-    if (_otpError != null) return;
-    context.read<AuthBloc>().add(VerifyRegistrationOtpEvent(otpCode: code));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AuthCardHeading(
-          title: 'Verifikasi Nomor WhatsApp',
-          subtitle: 'Masukkan 6 digit kode OTP yang dikirim ke ${widget.phone}.',
-        ),
-        const SizedBox(height: AppSpacing.space4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: NineOtpInput(
-            autoFocus: false,
-            disabled: widget.isLoading,
-            errorText: _otpError,
-            onChanged: (code) => setState(() {
-              _otpCode = code;
-              _otpError = null;
-            }),
-            onCompleted: _verify,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        Center(child: _buildResend()),
-        const SizedBox(height: AppSpacing.space4),
-        NineButton.obsidian(
-          text: 'Verifikasi & Masuk',
-          block: true,
-          size: NineSize.lg,
-          loading: widget.isLoading,
-          trailingIcon: const Icon(TablerIcons.arrow_right, size: 16, color: AppColors.primary),
-          onPressed: _verify,
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        TextButton(
-          onPressed: widget.isLoading
-              ? null
-              : () => context.read<AuthBloc>().add(const CancelPendingRegistrationEvent()),
-          child: Text(
-            'Ubah Data Pendaftaran',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              decoration: TextDecoration.underline,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildResend() {
-    final availableAt = widget.resendAvailableAt;
-    if (!_canResend && availableAt != null) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: NineCountdownTimer(
-          key: ValueKey(availableAt),
-          duration: availableAt.difference(DateTime.now()),
-          prefixLabel: 'Kirim ulang',
-          darkSurface: false,
-          onExpired: () => mounted ? setState(() {}) : null,
-        ),
-      );
-    }
-    return TextButton(
-      onPressed: widget.isLoading
-          ? null
-          : () => context.read<AuthBloc>().add(const ResendRegistrationOtpEvent()),
-      child: Text(
-        'Kirim Ulang Kode OTP',
-        style: AppTextStyles.labelMedium.copyWith(
-          color: AppColors.primaryDark,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }

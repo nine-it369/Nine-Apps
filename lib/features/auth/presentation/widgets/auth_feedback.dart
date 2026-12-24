@@ -10,6 +10,7 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../domain/entities/whatsapp_verification.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
@@ -20,6 +21,7 @@ import '../../../../core/theme/app_radius.dart';
 /// Shared building blocks for the Login, Register and Forgot Password screens.
 
 void showAuthSnackBar(BuildContext context, String message, {bool success = false}) {
+  if (success) unawaited(HapticFeedback.successNotification());
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       backgroundColor: success ? AppColors.successText : AppColors.obsidian,
@@ -33,12 +35,24 @@ void showAuthFeedback(BuildContext context, AuthState state) {
   final error = state.errorMessage;
   final info = state.infoMessage;
   if (error != null) {
+    unawaited(HapticFeedback.errorNotification());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(backgroundColor: AppColors.dangerText, content: Text(error)),
     );
   } else if (info != null) {
     showAuthSnackBar(context, info);
   }
+}
+
+/// Opens an auth screen for [channel], which decides the server and WhatsApp bot.
+/// Completes when the customer comes back, signed in or not.
+Future<void> openAuthScreen(
+  BuildContext context, {
+  required AuthChannel channel,
+  String route = RouteNames.login,
+}) async {
+  context.read<AuthBloc>().add(OpenAuthEvent(channel));
+  await context.push(route);
 }
 
 /// Leaves the auth flow: back to the previous screen, or to Profile.
@@ -56,15 +70,11 @@ void closeAuthScreen(BuildContext context) {
 }
 
 class AuthScaffold extends StatelessWidget {
-  final String title;
-  final String subtitle;
   final Widget? trailing;
   final Widget child;
 
   const AuthScaffold({
     super.key,
-    required this.title,
-    required this.subtitle,
     required this.child,
     this.trailing,
   });
@@ -84,18 +94,19 @@ class AuthScaffold extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              NinePageHeader(
-                title: title,
-                subtitle: subtitle,
-                onBackPressed: () => closeAuthScreen(context),
-                trailing: trailing,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  NineSquareIconButton(
+                    icon: TablerIcons.chevron_left,
+                    tooltip: 'Kembali',
+                    onPressed: () => closeAuthScreen(context),
+                  ),
+                  ?trailing,
+                ],
               ),
-              const SizedBox(height: AppSpacing.space4),
-              NineCard(
-                radius: NineCardRadius.card,
-                padding: NineCardPadding.lg,
-                child: child,
-              ),
+              const SizedBox(height: AppSpacing.space6),
+              child,
             ],
           ),
         ),
@@ -104,22 +115,21 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-class AuthCardHeading extends StatelessWidget {
+class AuthHeading extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  const AuthCardHeading({super.key, required this.title, required this.subtitle});
+  const AuthHeading({super.key, required this.title, required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, textAlign: TextAlign.center, style: AppTextStyles.h2),
-        const SizedBox(height: AppSpacing.space1),
+        Text(title, style: AppTextStyles.h1),
+        const SizedBox(height: AppSpacing.space2),
         Text(
           subtitle,
-          textAlign: TextAlign.center,
           style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
         ),
       ],

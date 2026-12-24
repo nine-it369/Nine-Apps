@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../shared/widgets/layout/tab_page_status_bar.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -24,6 +26,7 @@ import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/controls/header_icon_button.dart';
 import '../../../../shared/widgets/controls/text_link.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-15: Aksesoris Terpasang (IoT Hub).
 class AccessoriesScreen extends StatelessWidget {
@@ -83,7 +86,9 @@ class _AccessoriesHubView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      body: BlocBuilder<AccessoriesBloc, AccessoriesState>(
+      body: TabPageStatusBar(
+        headerExtent: 100,
+        child: BlocBuilder<AccessoriesBloc, AccessoriesState>(
         builder: (context, state) {
           final summary = state.summary;
 
@@ -105,6 +110,7 @@ class _AccessoriesHubView extends StatelessWidget {
           );
         },
       ),
+      ),
     );
   }
 
@@ -121,7 +127,7 @@ class _AccessoriesHubView extends StatelessWidget {
     }
 
     if (state.status == AccessoriesStatus.failure && summary == null) {
-      return NineErrorState(
+      return NineMessageCard.error(
         title: 'Gagal Memuat Aksesoris',
         message: state.errorMessage ??
             'Terjadi kendala saat memuat data aksesoris.',
@@ -173,15 +179,7 @@ class _AccessoriesHubView extends StatelessWidget {
           onTap: () => _openPairingFlow(context),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: AppRadius.squircleRadius,
-                ),
-                child: const Icon(TablerIcons.plus, size: 24, color: AppColors.ink),
-              ),
+              const NineArtTile(NineArt.link, size: 48),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(
@@ -229,10 +227,10 @@ class _AccessoriesHubView extends StatelessWidget {
       PairingDeviceKind.dashcam => RouteNames.iotDashcam,
       PairingDeviceKind.smartLed => RouteNames.smartLampStudio,
     };
-    final icon = switch (item.kind) {
-      PairingDeviceKind.gps => TablerIcons.map_pin,
-      PairingDeviceKind.dashcam => TablerIcons.video,
-      PairingDeviceKind.smartLed => TablerIcons.bulb,
+    final art = switch (item.kind) {
+      PairingDeviceKind.gps => NineArt.gps,
+      PairingDeviceKind.dashcam => NineArt.dashcam,
+      PairingDeviceKind.smartLed => NineArt.lamp,
     };
 
     return NineCard(
@@ -241,7 +239,7 @@ class _AccessoriesHubView extends StatelessWidget {
       onTap: () => _openRoute(context, route),
       child: Row(
         children: [
-          NineIconBox(icon: Icon(icon)),
+          NineArtTile(art, size: 48),
           const SizedBox(width: AppSpacing.space3),
           Expanded(
             child: Column(
@@ -368,15 +366,7 @@ class _AccessoriesHubView extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: AppRadius.mdRadius,
-                ),
-                child: const Icon(TablerIcons.bulb, size: 22, color: AppColors.textPrimary),
-              ),
+              const NineArtTile(NineArt.lamp, size: 48),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(
@@ -479,19 +469,7 @@ class _AccessoriesHubView extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: AppRadius.mdRadius,
-                ),
-                child: const Icon(
-                  TablerIcons.map_pin,
-                  size: 22,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              const NineArtTile(NineArt.gps, size: 48),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(
@@ -602,19 +580,7 @@ class _AccessoriesHubView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: AppRadius.mdRadius,
-            ),
-            child: const Icon(
-              TablerIcons.video,
-              size: 22,
-              color: AppColors.textPrimary,
-            ),
-          ),
+          const NineArtTile(NineArt.dashcam, size: 48),
           const SizedBox(width: AppSpacing.space3),
           Expanded(
             child: Column(
@@ -678,19 +644,7 @@ class _AccessoriesHubView extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: AppRadius.mdRadius,
-                ),
-                child: const Icon(
-                  TablerIcons.gauge,
-                  size: 22,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              const NineArtTile(NineArt.health, size: 48),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(

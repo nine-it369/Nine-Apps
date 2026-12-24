@@ -532,7 +532,7 @@ void main() {
         expect(find.text('GPS Tracker'), findsOneWidget);
         expect(find.text('Hai, Aditya'), findsOneWidget);
         expect(find.text('2.450 Poin'), findsOneWidget);
-        expect(find.text('LEADERBOARD'), findsOneWidget);
+        expect(find.text('Leaderboard'), findsOneWidget);
         expect(find.text('Budi Santoso'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -584,8 +584,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dashcam 4K'));
       await tester.pumpAndSettle();
-      expect(find.text('Ganti Kamera'), findsOneWidget);
-      await tester.tap(find.text('Ganti Kamera'));
+      await tester.tap(find.byTooltip('Ganti Kamera'));
       await tester.pump();
       expect(find.text('Kamera Belakang'), findsOneWidget);
 
@@ -629,13 +628,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('PENCARIAN POPULER'), findsOneWidget);
-        expect(find.text('JELAJAHI CEPAT'), findsOneWidget);
+        expect(find.text('Pencarian Populer'), findsOneWidget);
+        expect(find.text('Jelajahi Cepat'), findsOneWidget);
 
         // Tap popular chip
         await tester.tap(find.text('BiLED Matrix'));
         await tester.pumpAndSettle();
-        expect(find.text('HASIL PENCARIAN'), findsOneWidget);
+        expect(find.text('Hasil Pencarian'), findsOneWidget);
 
         // Switch scope to Bengkel
         await tester.tap(find.text('Bengkel'));
@@ -800,7 +799,7 @@ void main() {
       );
       expect(find.text('Hai, Sobat Nine'), findsOneWidget);
       expect(find.textContaining('Aditya'), findsNothing);
-      expect(find.text('PRODUK TERBAIK'), findsNothing);
+      expect(find.text('Produk Terbaik'), findsNothing);
       expect(find.textContaining('Luminos'), findsNothing);
     });
 
@@ -814,7 +813,7 @@ void main() {
         profileBloc: _createProfileBloc(),
         mallBloc: _createMallBloc(const [product])..add(const InitMallEvent()),
       );
-      expect(find.text('PRODUK TERBAIK'), findsOneWidget);
+      expect(find.text('Produk Terbaik'), findsOneWidget);
       expect(find.text('Luximos Foglamp PF2 Tri-Color'), findsOneWidget);
       expect(find.text('-20%'), findsOneWidget);
       expect(find.text('4.9'), findsNothing);

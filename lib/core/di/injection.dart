@@ -295,8 +295,8 @@ void ensureDependenciesRegistered() {
   _registerSingletonIfAbsent<RegisterUseCase>(
     () => RegisterUseCase(sl<IAuthRepository>()),
   );
-  _registerSingletonIfAbsent<ResendRegistrationOtpUseCase>(
-    () => ResendRegistrationOtpUseCase(sl<IAuthRepository>()),
+  _registerSingletonIfAbsent<CheckWhatsappVerificationUseCase>(
+    () => CheckWhatsappVerificationUseCase(sl<IAuthRepository>()),
   );
   _registerSingletonIfAbsent<VerifyRegistrationUseCase>(
     () => VerifyRegistrationUseCase(sl<IAuthRepository>()),
@@ -480,7 +480,7 @@ void ensureDependenciesRegistered() {
     () => AuthBloc(
       loginUseCase: sl<LoginUseCase>(),
       registerUseCase: sl<RegisterUseCase>(),
-      resendRegistrationOtpUseCase: sl<ResendRegistrationOtpUseCase>(),
+      checkVerificationUseCase: sl<CheckWhatsappVerificationUseCase>(),
       verifyRegistrationUseCase: sl<VerifyRegistrationUseCase>(),
       requestPasswordResetUseCase: sl<RequestPasswordResetUseCase>(),
       confirmPasswordResetUseCase: sl<ConfirmPasswordResetUseCase>(),

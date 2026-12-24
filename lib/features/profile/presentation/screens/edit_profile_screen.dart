@@ -98,13 +98,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   label: 'Nomor WhatsApp',
                   helper: 'Dipakai untuk masuk. Hubungi CS bila nomor berganti.',
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
+                    constraints: const BoxConstraints(minHeight: 48),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
-                      borderRadius: AppRadius.squircleRadius,
-                      border: Border.all(color: AppColors.borderSubtle),
-                    ),
+                    decoration: nineFieldDecoration(),
                     child: Row(
                       children: [
                         Expanded(

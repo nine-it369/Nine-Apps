@@ -107,6 +107,10 @@ class InputValidators {
     return '0$value';
   }
 
+  /// The digits shown after a fixed `+62` field (`0899…`, `62899…` → `899…`).
+  static String withoutCountryPrefix(String raw) =>
+      raw.replaceAll(_phoneCleanRegex, '').replaceFirst(RegExp('^(62|0)'), '');
+
   /// Same rule as the garage website: 08…, 628… or 8…, at least 10 digits.
   static bool isIndonesianMobile(String raw) {
     final digits = raw.replaceAll(_phoneCleanRegex, '');

@@ -5,6 +5,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/whatsapp_launcher.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../mall/domain/entities/mall_entities.dart';
@@ -14,6 +15,7 @@ import '../blocs/profile_bloc.dart';
 import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
 import '../widgets/account_sub_screen.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-26E: e-Faktur & Invoice, listing the paid Nine Mall orders.
 class InvoicesScreen extends StatelessWidget {
@@ -37,15 +39,15 @@ class InvoicesScreen extends StatelessWidget {
           children: [
             if (invoices.isEmpty)
               error != null
-                  ? MallMessageCard(
+                  ? NineMessageCard(
                       icon: TablerIcons.cloud_off,
                       title: 'Invoice Belum Dapat Dimuat',
                       message: error,
                       onAction: () =>
                           context.read<ProfileBloc>().add(const LoadProfileEvent()),
                     )
-                  : const MallMessageCard(
-                      icon: TablerIcons.file_invoice,
+                  : const NineMessageCard(
+                      art: NineArt.spk,
                       title: 'Belum Ada Invoice',
                       message: 'Invoice muncul di sini setelah pesanan dibayar.',
                     )

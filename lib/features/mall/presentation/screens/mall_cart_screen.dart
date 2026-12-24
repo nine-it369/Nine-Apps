@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
+import '../../../auth/domain/entities/whatsapp_verification.dart';
+import '../../../auth/presentation/widgets/auth_feedback.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../profile/presentation/blocs/profile_bloc.dart';
@@ -18,6 +22,7 @@ import '../blocs/mall_state.dart';
 import '../widgets/mall_quantity_stepper.dart';
 import '../widgets/mall_shared_widgets.dart';
 import '../../../../shared/widgets/media/nine_network_image.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-11: cart (`/mall/cart`).
 class MallCartScreen extends StatelessWidget {
@@ -58,8 +63,8 @@ class MallCartScreen extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                       children: items.isEmpty
                           ? [
-                              MallMessageCard(
-                                icon: TablerIcons.shopping_cart_x,
+                              NineMessageCard(
+                                art: NineArt.emptyCart,
                                 title: 'Keranjang Belanja Masih Kosong',
                                 message:
                                     'Jelajahi suku cadang dan lampu berkualitas di Nine Mall.',
@@ -124,7 +129,10 @@ class _Tick extends StatelessWidget {
         checked: value,
         label: label,
         child: InkResponse(
-          onTap: onTap,
+          onTap: () {
+            unawaited(HapticFeedback.selectionClick());
+            onTap();
+          },
           radius: 22,
           child: SizedBox.square(
             dimension: 44,
@@ -452,11 +460,14 @@ class _SummaryCard extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           NinePillButton(
-            label: 'Lanjut ke Checkout',
+            label: state.isSignedIn ? 'Lanjut ke Checkout' : 'Masuk untuk Checkout',
             trailing: TablerIcons.arrow_right,
             onPressed: selected.isEmpty || shortage
                 ? null
-                : () => unawaited(context.push(RouteNames.mallCheckout)),
+                : state.isSignedIn
+                    ? () => unawaited(context.push(RouteNames.mallCheckout))
+                    // The guest cart is kept and moves to the account after signing in.
+                    : () => openAuthScreen(context, channel: AuthChannel.mall),
           ),
         ],
       ),

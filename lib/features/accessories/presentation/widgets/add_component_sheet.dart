@@ -93,7 +93,7 @@ class _AddComponentFormState extends State<_AddComponentForm> {
         ),
         const SizedBox(height: 16),
         Text(
-          'PRESET CEPAT',
+          'Preset cepat',
           style: AppTextStyles.microHeader.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
@@ -104,7 +104,7 @@ class _AddComponentFormState extends State<_AddComponentForm> {
             for (final (name, km) in _presets)
               ActionChip(
                 label: Text('$name (${km ~/ 1000}rb)', style: AppTextStyles.labelSmall),
-                backgroundColor: AppColors.surfaceSubtle,
+                backgroundColor: AppColors.surface,
                 shape: const StadiumBorder(),
                 side: BorderSide.none,
                 onPressed: () => setState(() {

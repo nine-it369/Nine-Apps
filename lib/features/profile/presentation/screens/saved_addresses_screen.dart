@@ -6,15 +6,16 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
-import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
 import '../../domain/entities/customer_address_entity.dart';
 import '../blocs/account_action_cubit.dart';
 import '../blocs/profile_bloc.dart';
 import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
 import '../widgets/account_sub_screen.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-26D: Daftar Alamat.
 class SavedAddressesScreen extends StatelessWidget {
@@ -58,8 +59,8 @@ class SavedAddressesScreen extends StatelessWidget {
             subtitle: 'Kelola alamat pengiriman belanja Nine Mall',
             children: [
               if (state.addresses.isEmpty) ...[
-                const MallMessageCard(
-                  icon: TablerIcons.map_pin,
+                const NineMessageCard(
+                  art: NineArt.address,
                   title: 'Belum Ada Alamat',
                   message: 'Tambahkan alamat agar pesanan Nine Mall bisa dikirim.',
                 ),

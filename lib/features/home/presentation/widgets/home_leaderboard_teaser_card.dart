@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -48,7 +49,7 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         NineTinyPill(
-                          teaser.categoryLabel.toUpperCase(),
+                          teaser.categoryLabel,
                           background: AppColors.warningSurface,
                           foreground: AppColors.warningText,
                         ),
@@ -71,10 +72,8 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'KAMU',
+                    'Kamu',
                     style: AppTextStyles.labelSmall.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -105,28 +104,15 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.space2),
           Row(
             children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: const BoxDecoration(
-                  color: AppColors.warningBg,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  TablerIcons.flame,
-                  size: 13,
-                  color: AppColors.warningText,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
+              const NineArtImage(NineArt.trophy, size: 22),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   teaser.rewardHeadline,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.successText,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -152,15 +138,13 @@ class _LeaderAvatar extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppColors.obsidian,
+            color: AppColors.amberWash,
             borderRadius: AppRadius.squircleRadius,
           ),
           alignment: Alignment.center,
           child: Text(
             initials,
-            style: AppTextStyles.tabularMedium.copyWith(
-              color: AppColors.textInverse,
-            ),
+            style: AppTextStyles.tabularMedium.copyWith(color: AppColors.warningText),
           ),
         ),
         Positioned(

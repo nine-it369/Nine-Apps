@@ -9,13 +9,17 @@ import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../shared/widgets/media/nine_art.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../auth/domain/entities/whatsapp_verification.dart';
+import '../../../auth/presentation/widgets/auth_feedback.dart';
 import '../blocs/spk_list_bloc.dart';
 import '../blocs/spk_list_event.dart';
 import '../blocs/spk_list_state.dart';
 import '../widgets/booking_summary_card.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/layout/centered_message.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-07: Daftar Riwayat Booking & Digital SPK (`screen-garage-spk`).
 class SpkListScreen extends StatelessWidget {
@@ -85,8 +89,11 @@ class SpkListScreen extends StatelessWidget {
                 Expanded(
                   child: _SpkListBody(
                     state: state,
-                    onRetry: () =>
-                        context.read<SpkListBloc>().add(const LoadSpkListEvent()),
+                    onRetry: () {
+                      if (context.mounted) {
+                        context.read<SpkListBloc>().add(const LoadSpkListEvent());
+                      }
+                    },
                     onNewBooking: () => _push(context, RouteNames.booking),
                     onLookupTicket: () => _push(context, RouteNames.ticketLookup),
                     onLoadMore: () =>
@@ -162,7 +169,7 @@ class _SpkListBody extends StatelessWidget {
     }
     if (state.status == SpkListStatus.error) {
       return CenteredMessage(
-        child: NineErrorState(
+        child: NineMessageCard.error(
           title: 'Riwayat SPK Belum Tersedia',
           message: state.errorMessage ?? 'Gagal memuat daftar reservasi Anda.',
           onRetry: onRetry,
@@ -170,36 +177,34 @@ class _SpkListBody extends StatelessWidget {
       );
     }
 
+    if (state.status == SpkListStatus.signedOut) {
+      return CenteredMessage(
+        child: NineMessageCard(
+          art: NineArt.profile,
+          title: 'Masuk untuk Melihat Riwayat',
+          message: 'Booking dan SPK tersimpan di akun Nine Anda. Punya nomor tiket? Lacak tanpa masuk.',
+          actionLabel: 'Masuk',
+          onAction: () async {
+            await openAuthScreen(context, channel: AuthChannel.garage);
+            onRetry();
+          },
+          secondaryLabel: 'Lacak Nomor Tiket SPK',
+          onSecondary: onLookupTicket,
+        ),
+      );
+    }
+
     final bookings = state.filteredBookings;
     if (bookings.isEmpty) {
       return CenteredMessage(
-        child: NineEmptyState(
-          icon: const Icon(TablerIcons.file_certificate),
+        child: NineMessageCard(
+          art: NineArt.spk,
           title: 'Belum Ada Riwayat SPK',
-          description:
-              'Buat reservasi bengkel baru atau lacak nomor tiket SPK Anda secara langsung.',
-          action: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              NineButton.obsidian(
-                text: 'Buat Booking Baru',
-                block: true,
-                leadingIcon: const Icon(
-                  TablerIcons.calendar_plus,
-                  size: 16,
-                  color: AppColors.primary,
-                ),
-                onPressed: onNewBooking,
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              NineButton.secondary(
-                text: 'Lacak Nomor Tiket SPK',
-                block: true,
-                leadingIcon: const Icon(TablerIcons.qrcode, size: 16),
-                onPressed: onLookupTicket,
-              ),
-            ],
-          ),
+          message: 'Buat reservasi bengkel baru atau lacak nomor tiket SPK Anda secara langsung.',
+          actionLabel: 'Buat Booking Baru',
+          onAction: onNewBooking,
+          secondaryLabel: 'Lacak Nomor Tiket SPK',
+          onSecondary: onLookupTicket,
         ),
       );
     }

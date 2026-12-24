@@ -42,26 +42,26 @@ String mallSortOptionLabel(MallSortOption option) {
 ) {
   switch (status) {
     case MallPaymentStatus.waiting:
-      return (label: 'MENUNGGU BAYAR', tone: NineTone.warning);
+      return (label: 'Menunggu bayar', tone: NineTone.warning);
     case MallPaymentStatus.paid:
-      return (label: 'LUNAS', tone: NineTone.green);
+      return (label: 'Lunas', tone: NineTone.green);
     case MallPaymentStatus.expired:
-      return (label: 'KADALUWARSA', tone: NineTone.danger);
+      return (label: 'Kedaluwarsa', tone: NineTone.danger);
     case MallPaymentStatus.failed:
-      return (label: 'GAGAL', tone: NineTone.danger);
+      return (label: 'Gagal', tone: NineTone.danger);
   }
 }
 
 ({String label, NineTone tone}) mallOrderStatusMeta(MallOrderStatus status) {
   switch (status) {
     case MallOrderStatus.awaitingPayment:
-      return (label: 'MENUNGGU BAYAR', tone: NineTone.warning);
+      return (label: 'Menunggu bayar', tone: NineTone.warning);
     case MallOrderStatus.shipping:
-      return (label: 'DALAM PENGIRIMAN', tone: NineTone.info);
+      return (label: 'Dalam pengiriman', tone: NineTone.info);
     case MallOrderStatus.completed:
-      return (label: 'SELESAI', tone: NineTone.green);
+      return (label: 'Selesai', tone: NineTone.green);
     case MallOrderStatus.cancelled:
-      return (label: 'DIBATALKAN', tone: NineTone.danger);
+      return (label: 'Dibatalkan', tone: NineTone.danger);
   }
 }
 
@@ -216,12 +216,10 @@ class MallProductGridCard extends StatelessWidget {
                   children: [
                     if (top.isNotEmpty)
                       Text(
-                        top.toUpperCase(),
+                        top,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
                           color: eyebrow != null ? AppColors.limeText : AppColors.textSecondary,
                         ),
                       ),
@@ -243,7 +241,6 @@ class MallProductGridCard extends StatelessWidget {
                         style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                       ),
                     const Spacer(),
-                    const Divider(height: 9, thickness: 1, color: AppColors.borderSubtle),
                     if (product.hasDiscount)
                       Text(
                         formatMallRupiah(product.price),
@@ -439,7 +436,7 @@ class MallWarehouseBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'DIKIRIM DARI GUDANG',
+                        'Dikirim dari gudang',
                         style: AppTextStyles.caption.copyWith(
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
@@ -504,55 +501,6 @@ class MallGuaranteeCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Centered message in a card, for empty and failed lists.
-class MallMessageCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  const MallMessageCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return BentoCard(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-      child: Column(
-        children: [
-          Icon(icon, size: 26, color: AppColors.textSecondary),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              height: 1.45,
-            ),
-          ),
-          if (onAction != null) ...[
-            const SizedBox(height: 16),
-            NinePillButton(label: actionLabel ?? 'Coba Lagi', height: 44, onPressed: onAction),
-          ],
         ],
       ),
     );

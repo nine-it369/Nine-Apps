@@ -145,6 +145,10 @@ void main() {
 
       expect(find.text('BiLED Matrix Pro 3.0'), findsOneWidget);
       expect(find.text('Keranjang Belanja'), findsOneWidget);
+      // A guest signs in from the cart before checking out.
+      expect(mallBloc.state.isSignedIn, isFalse);
+      expect(find.text('Masuk untuk Checkout'), findsOneWidget);
+      expect(find.text('Lanjut ke Checkout'), findsNothing);
 
       await tester.tap(find.text('Hapus'));
       await tester.pumpAndSettle();

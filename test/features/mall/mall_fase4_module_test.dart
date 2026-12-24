@@ -1037,7 +1037,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
           expect(find.text('Nine Mall Official Store'), findsOneWidget);
           await tester.scrollUntilVisible(
-            find.text('FLASH SALE NINE MALL'),
+            find.text('Flash Sale'),
             300,
             scrollable: find
                 .descendant(

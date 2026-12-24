@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -11,6 +12,7 @@ import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../profile/domain/entities/customer_address_entity.dart';
 import '../../../profile/presentation/blocs/profile_bloc.dart';
+import '../../../profile/presentation/blocs/profile_event.dart';
 import '../../../profile/presentation/blocs/profile_state.dart';
 import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_bloc.dart';
@@ -19,6 +21,7 @@ import '../blocs/mall_event.dart';
 import '../widgets/mall_shared_widgets.dart';
 import '../../../../shared/widgets/media/nine_network_image.dart';
 import 'mall_cart_screen.dart' show MallKoinCard;
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-12: Mall Checkout Screen (`/mall/checkout`).
 /// Every amount comes from `POST /orders/preview`; couriers from its
@@ -68,6 +71,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
     final session = state.paymentSession;
     if (state.status == MallCheckoutStatus.paymentReady && session != null) {
       context.read<MallBloc>().add(const MallOrderPlacedEvent());
+      context.read<ProfileBloc>().add(const LoadProfileEvent());
       context.pushReplacement(RouteNames.mallPaymentPath(session.orderNumber), extra: session);
       return;
     }
@@ -82,7 +86,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<ProfileBloc, ProfileState>(
-      listenWhen: (prev, curr) => prev.addresses != curr.addresses,
+      listenWhen: (prev, curr) => !listEquals(prev.addresses, curr.addresses),
       listener: (_, _) => _start(),
       child: BlocConsumer<MallCheckoutBloc, MallCheckoutState>(
         listenWhen: (prev, curr) =>
@@ -122,7 +126,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
                             ),
                           if (checkout.status == MallCheckoutStatus.error) ...[
                             gap,
-                            MallMessageCard(
+                            NineMessageCard(
                               icon: TablerIcons.cloud_off,
                               title: 'Checkout Belum Bisa Diproses',
                               message: checkout.errorMessage ?? 'Silakan coba lagi.',
@@ -169,7 +173,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
 }
 
 Text _heading(String text) => Text(
-      text.toUpperCase(),
+      text,
       style: AppTextStyles.bodySmall.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
@@ -251,7 +255,7 @@ class _WarehouseCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'DIKIRIM DARI',
+                  'Dikirim dari',
                   style: AppTextStyles.caption.copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
@@ -415,7 +419,7 @@ class _ChoiceTile extends StatelessWidget {
           button: true,
           selected: selected,
           child: Material(
-            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            color: AppColors.surface,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: AppRadius.mdRadius,
@@ -499,7 +503,7 @@ class _ShippingCard extends StatelessWidget {
             _ChoiceTile(
               title: '${option.courierName} ${option.serviceType}'.trim(),
               subtitle: option.etd.isEmpty ? '' : 'Estimasi ${option.etd}',
-              trailing: option.cost == 0 ? 'GRATIS' : formatMallRupiah(option.cost),
+              trailing: option.cost == 0 ? 'Gratis' : formatMallRupiah(option.cost),
               trailingColor: option.cost == 0 ? AppColors.successText : null,
               selected: option.sameService(checkout.selectedShipping),
               onTap: () => context.read<MallCheckoutBloc>().add(SelectMallShippingEvent(option)),
@@ -525,7 +529,10 @@ class _PaymentMethodCard extends StatelessWidget {
               _ChoiceTile(
                 icon: method.isQris ? TablerIcons.qrcode : TablerIcons.building_bank,
                 title: method.name,
-                subtitle: method.description,
+                // The backend repeats the name for methods without a description.
+                subtitle: method.isQris && method.description == method.name
+                    ? 'Semua bank & e-wallet, terkonfirmasi otomatis'
+                    : method.description,
                 selected: checkout.selectedPaymentSlug == method.slug,
                 onTap: () => context
                     .read<MallCheckoutBloc>()
@@ -639,7 +646,7 @@ class _BillCard extends StatelessWidget {
             label: label,
             value: minus
                 ? '-${formatMallRupiah(amount)}'
-                : (amount == 0 ? 'GRATIS' : formatMallRupiah(amount)),
+                : (amount == 0 ? 'Gratis' : formatMallRupiah(amount)),
             valueColor: minus || amount == 0 ? AppColors.successText : null,
           ),
         );

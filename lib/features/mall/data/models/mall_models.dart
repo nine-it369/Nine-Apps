@@ -208,10 +208,10 @@ class MallVoucherModel extends MallVoucherEntity {
       badgeLabel: isShipping
           ? 'ONGKIR'
           : switch (target) {
-              'package' => 'SEMUA PAKET',
-              'product' || 'variant' => 'SEMUA PRODUK',
-              'custom' => 'PRODUK PILIHAN',
-              _ => 'SEMUA BELANJA',
+              'package' => 'Semua Paket',
+              'product' || 'variant' => 'Semua Produk',
+              'custom' => 'Produk Pilihan',
+              _ => 'Semua Belanja',
             },
       discountLabel: discountLabel,
       discountUnit: isShipping ? 'ONGKIR' : 'OFF',
@@ -376,7 +376,7 @@ class MallHighlightModel extends MallHighlightEntity {
     if (variant is! Map<String, dynamic>) return null;
     final product = MallProductModel.fromJson(variant);
     return MallHighlightModel(
-      badgeLabel: _nonEmpty(json['badge_label']) ?? 'PILIHAN KAMI',
+      badgeLabel: _nonEmpty(json['badge_label']) ?? 'Pilihan Kami',
       title: _nonEmpty(json['custom_title']) ?? product.name,
       product: product,
     );

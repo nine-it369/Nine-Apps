@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -18,6 +20,7 @@ import '../blocs/global_search_state.dart';
 import '../widgets/home_coming_soon_state.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/layout/centered_message.dart';
+import '../../../../shared/widgets/layout/message_card.dart';
 
 /// SCR-02B: Global Search Screen (`screen-home-search`).
 /// Supports scope filtering (Semua, Produk Mall, Bengkel, Perangkat IoT),
@@ -158,10 +161,9 @@ class _SearchHeader extends StatelessWidget {
               NineBackButton(onPressed: onBack),
               const SizedBox(width: AppSpacing.space2),
               Expanded(
-                child: NineSearchField(
+                child: NineSearchInput(
                   controller: controller,
-                  placeholder: 'Cari produk, bengkel, GPS, LED...',
-                  roundedPill: false,
+                  hint: 'Cari produk, bengkel, GPS, LED...',
                   onChanged: onQueryChanged,
                   onClear: onClear,
                 ),
@@ -221,7 +223,7 @@ class _SearchBody extends StatelessWidget {
     }
     if (state.status == SearchLoadStatus.error) {
       return Center(
-        child: NineErrorState(
+        child: NineMessageCard.error(
           title: 'Pencarian Gagal Dimuat',
           message: state.errorMessage ?? 'Silakan coba lagi.',
           onRetry: onRetry,
@@ -263,8 +265,7 @@ class _DiscoveryView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const NineSectionHeader(title: 'Pencarian Populer'),
-          const SizedBox(height: AppSpacing.space3),
+          const SectionTitle('Pencarian Populer'),
           Wrap(
             spacing: AppSpacing.space2,
             children: [
@@ -273,8 +274,7 @@ class _DiscoveryView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.space6),
-          const NineSectionHeader(title: 'Jelajahi Cepat'),
-          const SizedBox(height: AppSpacing.space3),
+          const SectionTitle('Jelajahi Cepat'),
           NineActivityTile(
             icon: TablerIcons.shopping_bag,
             title: 'Katalog Resmi Nine Mall',
@@ -342,10 +342,10 @@ class _SearchResultsView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (results.isEmpty) {
       return CenteredMessage(
-        child: NineEmptyState(
-          icon: const Icon(TablerIcons.search_off),
+        child: NineMessageCard(
+          icon: TablerIcons.search_off,
           title: 'Hasil Tidak Ditemukan',
-          description: query.trim().isEmpty
+          message: query.trim().isEmpty
               ? 'Belum ada item untuk kategori ini.'
               : 'Tidak ada hasil yang cocok untuk "$query". Coba kata kunci lain.',
         ),
@@ -364,7 +364,7 @@ class _SearchResultsView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'HASIL PENCARIAN',
+                  'Hasil Pencarian',
                   style: AppTextStyles.labelSmall.copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,

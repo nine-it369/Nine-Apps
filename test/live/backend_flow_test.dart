@@ -133,9 +133,13 @@ void main() {
       bloc.add(NextStepEvent());
       await until(bloc, (s) => s.currentStep == step, 'langkah $step');
     }
-    final date = DateTime.now().add(Duration(days: daysAhead));
-    bloc.add(SelectDateEvent(date));
-    await until(bloc, (s) => s.selectedDate == date && s.selectedHour != null && !s.isLoadingSlots, 'jam');
+    // Earlier runs may have filled a day, so move on to the next one with room.
+    for (var day = daysAhead; day < daysAhead + 14 && (day == daysAhead || bloc.state.selectedHour == null); day++) {
+      final date = DateTime.now().add(Duration(days: day));
+      bloc.add(SelectDateEvent(date));
+      await until(bloc, (s) => s.selectedDate == date && !s.isLoadingSlots, 'jadwal');
+    }
+    expect(bloc.state.selectedHour, isNotNull, reason: 'No free slot in two weeks');
     bloc.add(NextStepEvent());
     await until(bloc, (s) => s.currentStep == 5, 'preview');
     final beforeSubmit = bloc.state;

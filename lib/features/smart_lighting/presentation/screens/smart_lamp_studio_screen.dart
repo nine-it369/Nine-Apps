@@ -2,10 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../../shared/widgets/hero/hero_hud.dart';
 import '../../domain/entities/led_rgb_color.dart';
 import '../../domain/entities/smart_lamp_state_entity.dart';
 import '../blocs/smart_lighting_bloc.dart';
@@ -267,65 +271,22 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            GestureDetector(
+                            HeroHudButton(
+                              icon: TablerIcons.power,
+                              tooltip: lamp.isPowerOn ? 'Matikan lampu' : 'Nyalakan lampu',
+                              isActive: lamp.isPowerOn,
                               onTap: () {
                                 unawaited(HapticFeedback.lightImpact());
                                 context.read<SmartLightingBloc>().add(const ToggleLampPowerEvent());
                               },
-                              child: Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: AppColors.obsidian.withValues(alpha: 0.72),
-                                  borderRadius: AppRadius.squircleRadius,
-                                  border: Border.all(
-                                    color: lamp.isPowerOn
-                                        ? AppColors.primary.withAlpha(160)
-                                        : AppColors.textInverse.withAlpha(45),
-                                  ),
-                                ),
-                                child: Icon(
-                                  Icons.power_settings_new_rounded,
-                                  size: 20,
-                                  color: lamp.isPowerOn
-                                      ? AppColors.primary
-                                      : AppColors.textInverse.withValues(alpha: 0.54),
-                                ),
-                              ),
                             ),
-                            GestureDetector(
-                              onTap: () {
-                                unawaited(HapticFeedback.lightImpact());
-                                showStoplampModeSheet(context, context.read<SmartLightingBloc>());
-                              },
-                              child: Container(
-                                height: 44,
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: AppRadius.squircleRadius,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withValues(alpha: 0.35),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.tune_rounded, size: 18, color: AppColors.textPrimary),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Mode: ${lamp.activeMode.label}',
-                                      style: AppTextStyles.labelMedium.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            FilterPill(
+                              label: 'Mode: ${lamp.activeMode.label}',
+                              selected: true,
+                              onDark: true,
+                              onTap: () => showStoplampModeSheet(
+                                context,
+                                context.read<SmartLightingBloc>(),
                               ),
                             ),
                           ],
@@ -534,29 +495,20 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
         children: [
           const _SlideHeader(
             icon: Icons.text_fields_rounded,
-            title: 'TEKS BERJALAN',
+            title: 'Teks Berjalan',
             subtitle: 'Atur pesan yang tampil di panel LED',
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: NineFormField(
                   controller: _textController,
-                  maxLength: 32,
+                  hint: 'Ketik teks berjalan...',
+                  inputFormatters: [LengthLimitingTextInputFormatter(32)],
                   textCapitalization: TextCapitalization.characters,
                   style: AppTextStyles.mono.copyWith(fontWeight: FontWeight.w700),
-                  decoration: InputDecoration(
-                    counterText: '',
-                    hintText: 'Ketik teks berjalan...',
-                    filled: true,
-                    fillColor: AppColors.surfaceMuted,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: AppRadius.squircleRadius,
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                  ),
+                  onChanged: (_) {},
                 ),
               ),
               const SizedBox(width: 8),
@@ -569,7 +521,6 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   minimumSize: const Size(84, 48),
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: AppRadius.squircleRadius),
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.send_rounded, size: 16),
@@ -669,25 +620,14 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
           ),
           const SizedBox(height: 12),
           // Direct Access: DIY Matrix Pixel Grid Editor (CB1..CB28 NINE TL Parity)
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                side: BorderSide(color: AppColors.primary.withAlpha(180), width: 1.2),
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
-                backgroundColor: AppColors.primary.withAlpha(15),
-              ),
-              icon: const Icon(Icons.grid_4x4_rounded, size: 18, color: AppColors.primaryDark),
-              label: Text(
-                'Buka Editor Matriks DIY (7x4 Grid Pixel)',
-                style: AppTextStyles.labelMedium.copyWith(color: AppColors.primaryDark),
-              ),
-              onPressed: () {
-                unawaited(HapticFeedback.lightImpact());
-                showMatrixPixelGridSheet(context, bloc);
-              },
-            ),
+          NinePillButton(
+            label: 'Buka Editor Matriks DIY',
+            leading: TablerIcons.grid_dots,
+            secondary: true,
+            onPressed: () {
+              unawaited(HapticFeedback.lightImpact());
+              showMatrixPixelGridSheet(context, bloc);
+            },
           ),
         ],
       ),
@@ -704,7 +644,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
         children: [
           _SlideHeader(
             icon: Icons.compare_arrows_rounded,
-            title: 'LAMPU SEIN & REM',
+            title: 'Lampu Sein & Rem',
             subtitle: 'Pilih gaya sinyal berkendara Anda',
             trailing: GestureDetector(
               onTap: () {
@@ -804,7 +744,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
         children: [
           const _SlideHeader(
             icon: Icons.auto_awesome_rounded,
-            title: 'WELCOME & LAMPU SENJA',
+            title: 'Welcome & Lampu Senja',
             subtitle: 'Efek saat kontak ON dan lampu kota',
           ),
           const SizedBox(height: 12),
@@ -840,7 +780,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
         children: [
           const _SlideHeader(
             icon: Icons.wb_sunny_outlined,
-            title: 'KECERAHAN & TRANSISI',
+            title: 'Kecerahan & Transisi',
             subtitle: 'Sesuaikan intensitas cahaya dan animasi',
           ),
           const SizedBox(height: 12),

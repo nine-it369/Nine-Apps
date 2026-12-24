@@ -83,7 +83,7 @@ Future<void> showIotBatteryModal({
         ),
         if (activeMode != null && onSelectMode != null) ...[
           const SizedBox(height: AppSpacing.space4),
-          Text('MODE PELACAKAN DAYA', style: AppTextStyles.microHeader),
+          Text('Mode pelacakan daya', style: AppTextStyles.microHeader),
           const SizedBox(height: AppSpacing.space2),
           for (final mode in GpsBatteryMode.values) ...[
             NineRadioSelectionTile(
