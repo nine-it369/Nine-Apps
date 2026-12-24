@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'booking_addon_item_entity.dart';
 import 'booking_status.dart';
 import 'booking_variant_item_entity.dart';
 
@@ -28,6 +29,7 @@ class BookingEntity extends Equatable {
   final List<int> serviceIds;
   final List<int> packageIds;
   final List<BookingVariantItemEntity> variantItems;
+  final List<BookingAddonItemEntity> addonItems;
   final List<String> itemNames;
   final int? voucherId;
   final String? voucherCode;
@@ -64,6 +66,7 @@ class BookingEntity extends Equatable {
     this.serviceIds = const [],
     this.packageIds = const [],
     this.variantItems = const [],
+    this.addonItems = const [],
     this.itemNames = const [],
     this.voucherId,
     this.voucherCode,
@@ -104,6 +107,7 @@ class BookingEntity extends Equatable {
         serviceIds,
         packageIds,
         variantItems,
+        addonItems,
         itemNames,
         voucherId,
         voucherCode,

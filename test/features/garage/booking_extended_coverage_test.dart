@@ -9,6 +9,7 @@ import 'package:nine_apps/features/garage/data/datasources/garage_sse_datasource
 import 'package:nine_apps/features/garage/domain/entities/booking_availability_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_history_page_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/booking_addon_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_variant_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/garage_category_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/package_entity.dart';
@@ -30,6 +31,7 @@ import 'package:nine_apps/features/garage/domain/usecases/preview_booking_usecas
 import 'package:nine_apps/features/garage/domain/usecases/search_regencies_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/submit_booking_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/update_booking_usecase.dart';
+import 'package:nine_apps/features/garage/domain/usecases/claim_voucher_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/validate_voucher_usecase.dart';
 import 'package:nine_apps/features/garage/presentation/blocs/booking_bloc.dart';
 import 'package:nine_apps/features/garage/presentation/blocs/booking_event.dart';
@@ -189,6 +191,7 @@ class _ConfigurableGarageRepository implements IGarageRepository {
   Future<Either<Failure, List<BookingAvailabilityEntity>>> getAvailability({
     required int workshopId,
     required String bookingDate,
+    String? endDate,
     String? excludeTicket,
   }) async {
     if (failAvailability) {
@@ -211,6 +214,7 @@ class _ConfigurableGarageRepository implements IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
     required bool isEv,
   }) async {
     if (failPreview) return Either.left(const ServerFailure('Slot sudah dikunci pengguna lain'));
@@ -241,6 +245,10 @@ class _ConfigurableGarageRepository implements IGarageRepository {
   }
 
   @override
+  Future<Either<Failure, VoucherEntity>> claimVoucher(String code) async =>
+      Either.left(const ServerFailure('Voucher tidak ditemukan'));
+
+  @override
   Future<Either<Failure, VoucherValidationResultEntity>> validateVoucher({
     required int voucherId,
     required String vehicleType,
@@ -251,6 +259,7 @@ class _ConfigurableGarageRepository implements IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
   }) async {
     if (failVoucherValidation) {
       return Either.left(const ServerFailure('Gagal validasi voucher'));
@@ -336,6 +345,7 @@ BookingBloc _createBloc(_ConfigurableGarageRepository repo, _ControllableSseData
     previewBookingUseCase: PreviewBookingUseCase(repo),
     cancelPreviewBookingUseCase: CancelPreviewBookingUseCase(repo),
     getVouchersUseCase: GetVouchersUseCase(repo),
+    claimVoucherUseCase: ClaimVoucherUseCase(repo),
     validateVoucherUseCase: ValidateVoucherUseCase(repo),
     submitBookingUseCase: SubmitBookingUseCase(repo),
     updateBookingUseCase: UpdateBookingUseCase(repo),
@@ -739,7 +749,7 @@ void main() {
         // Voucher code not found, invalid voucher, failure voucher, valid voucher, remove voucher
         bloc.add(const ApplyVoucherCodeEvent('UNKNOWN'));
         await Future.delayed(const Duration(milliseconds: 20));
-        expect(bloc.state.errorMessage, contains('UNKNOWN'));
+        expect(bloc.state.errorMessage, 'Voucher tidak ditemukan');
 
         repo.voucherValid = false;
         bloc.add(const ApplyVoucherCodeEvent('GOLDENHOUR'));

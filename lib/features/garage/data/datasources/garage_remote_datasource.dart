@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/booking_addon_item_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
 import '../models/booking_availability_model.dart';
 import '../models/booking_model.dart';
@@ -36,6 +37,7 @@ abstract class IGarageRemoteDataSource {
   Future<List<BookingAvailabilityModel>> getAvailability({
     required int workshopId,
     required String bookingDate,
+    String? endDate,
     String? excludeTicket,
   });
   Future<void> previewBooking({
@@ -47,6 +49,7 @@ abstract class IGarageRemoteDataSource {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
     required bool isEv,
   });
   Future<void> cancelPreviewBooking({
@@ -61,6 +64,7 @@ abstract class IGarageRemoteDataSource {
     String? date,
     String? time,
   });
+  Future<VoucherModel> claimVoucher(String code);
   Future<VoucherValidationResultModel> validateVoucher({
     required int voucherId,
     required String vehicleType,
@@ -71,6 +75,7 @@ abstract class IGarageRemoteDataSource {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
   });
   Future<BookingModel> submitBooking(BookingModel booking);
   Future<BookingModel> updateBooking(String ticket, BookingModel booking);
@@ -230,13 +235,17 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
   Future<List<BookingAvailabilityModel>> getAvailability({
     required int workshopId,
     required String bookingDate,
+    String? endDate,
     String? excludeTicket,
   }) async {
     final response = await apiClient.get(
       ApiEndpoints.bookingAvailability,
       queryParameters: {
         'workshop_id': workshopId,
-        'booking_date': bookingDate,
+        if (endDate == null) 'booking_date': bookingDate else ...{
+          'start_date': bookingDate,
+          'end_date': endDate,
+        },
         if (excludeTicket != null && excludeTicket.isNotEmpty)
           'exclude_ticket': excludeTicket,
       },
@@ -247,6 +256,15 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
         return rawData
             .map((e) => BookingAvailabilityModel.fromJson(e as Map<String, dynamic>))
             .toList();
+      }
+      // Range answer: one list per date, null on days the branch is closed.
+      if (rawData is Map) {
+        return [
+          for (final MapEntry(key: date, value: slots) in rawData.entries)
+            if (slots is List)
+              for (final slot in slots.whereType<Map<String, dynamic>>())
+                BookingAvailabilityModel.fromJson(slot, date: date.toString()),
+        ];
       }
     }
     return const [];
@@ -262,6 +280,7 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
     required bool isEv,
   }) async {
     final payload = {
@@ -271,9 +290,12 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
       if (customerPhone.trim().isNotEmpty) 'customer_phone': customerPhone.trim(),
       if (customerEmail != null && customerEmail.trim().isNotEmpty)
         'customer_email': customerEmail.trim(),
-      'service_items': serviceIds.map((id) => {'service_id': id}).toList(),
-      'package_items': packageIds.map((id) => {'package_id': id}).toList(),
-      'variant_items': variantItems.map((v) => v.toJson()).toList(),
+      ...bookingItemsJson(
+        serviceIds: serviceIds,
+        packageIds: packageIds,
+        variantItems: variantItems,
+        addonItems: addonItems,
+      ),
       'is_ev': isEv,
     };
 
@@ -324,6 +346,17 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
   }
 
   @override
+  Future<VoucherModel> claimVoucher(String code) async {
+    final response = await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.claimVoucher,
+      data: {'code': code},
+    );
+    final data = response.data?['data'];
+    if (data is Map<String, dynamic>) return VoucherModel.fromJson(data);
+    throw const ServerException(message: 'Gagal mengklaim voucher.');
+  }
+
+  @override
   Future<VoucherValidationResultModel> validateVoucher({
     required int voucherId,
     required String vehicleType,
@@ -334,6 +367,7 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
   }) async {
     final response = await apiClient.post(
       ApiEndpoints.validateVoucher,
@@ -344,9 +378,12 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
         'hour': hour,
         'is_ev': isEv,
         'workshop_id': workshopId,
-        'service_items': serviceIds.map((id) => {'service_id': id}).toList(),
-        'package_items': packageIds.map((id) => {'package_id': id}).toList(),
-        'variant_items': variantItems.map((v) => v.toJson()).toList(),
+        ...bookingItemsJson(
+          serviceIds: serviceIds,
+          packageIds: packageIds,
+          variantItems: variantItems,
+          addonItems: addonItems,
+        ),
       },
     );
     if (response.statusCode == 200 && response.data != null) {

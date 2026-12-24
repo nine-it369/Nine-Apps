@@ -70,6 +70,10 @@ class MallOrderPreviewEntity extends Equatable {
   final List<MallShippingOptionEntity> shippingOptions;
   final List<String> stockIssues;
 
+  /// Why the backend refused a voucher. The preview itself still succeeds.
+  final String? productVoucherIssue;
+  final String? shippingVoucherIssue;
+
   const MallOrderPreviewEntity({
     required this.subtotal,
     this.productDiscount = 0,
@@ -83,9 +87,19 @@ class MallOrderPreviewEntity extends Equatable {
     this.selectedShipping,
     this.shippingOptions = const [],
     this.stockIssues = const [],
+    this.productVoucherIssue,
+    this.shippingVoucherIssue,
   });
 
-  bool get canCheckout => stockIssues.isEmpty && selectedShipping != null;
+  String? issueOf(MallAppliedVoucher voucher) =>
+      voucher.isShipping ? shippingVoucherIssue : productVoucherIssue;
+
+  /// Smallest amount the payment gateway accepts.
+  static const int minPayable = 1000;
+  static const int qrisMaxAmount = 10000000;
+
+  bool get canCheckout =>
+      stockIssues.isEmpty && selectedShipping != null && grandTotal >= minPayable;
 
   @override
   List<Object?> get props => [
@@ -101,6 +115,8 @@ class MallOrderPreviewEntity extends Equatable {
         selectedShipping,
         shippingOptions,
         stockIssues,
+        productVoucherIssue,
+        shippingVoucherIssue,
       ];
 }
 
@@ -664,7 +680,9 @@ class MallCheckoutRequest extends Equatable {
   final String? paymentMethodSlug;
   final bool useKoin;
   final int koinUsed;
-  final MallAppliedVoucher? voucher;
+
+  /// At most one product and one shipping voucher.
+  final List<MallAppliedVoucher> vouchers;
 
   const MallCheckoutRequest({
     required this.items,
@@ -674,12 +692,12 @@ class MallCheckoutRequest extends Equatable {
     this.paymentMethodSlug,
     this.useKoin = false,
     this.koinUsed = 0,
-    this.voucher,
+    this.vouchers = const [],
   });
 
   @override
   List<Object?> get props =>
-      [items, addressId, warehouseId, shipping, paymentMethodSlug, useKoin, koinUsed, voucher];
+      [items, addressId, warehouseId, shipping, paymentMethodSlug, useKoin, koinUsed, vouchers];
 }
 
 /// Real payment instructions from `POST /payments/create` or

@@ -368,7 +368,10 @@ class AppRouter {
       GoRoute(
         path: RouteNames.orderHistory,
         name: 'orderHistory',
-        builder: (context, state) => const OrderHistoryScreen(),
+        builder: (context, state) => BlocProvider<AccountActionCubit>(
+          create: (_) => AccountActionCubit(sl<ICustomerAccountRepository>()),
+          child: const OrderHistoryScreen(),
+        ),
       ),
       GoRoute(
         path: RouteNames.mallCategory,

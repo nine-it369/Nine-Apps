@@ -43,7 +43,10 @@ abstract class IAuthRemoteDataSource {
 class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   final ApiClient apiClient;
 
-  AuthRemoteDataSourceImpl(this.apiClient);
+  /// Accounts are shared, but only the Mall server can send an OTP.
+  final ApiClient mallClient;
+
+  AuthRemoteDataSourceImpl(this.apiClient, {required this.mallClient});
 
   @override
   Future<String> login({required String phone, required String password}) async {
@@ -76,7 +79,7 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
 
   @override
   Future<void> sendOtp({required String phone}) async {
-    await apiClient.post<Map<String, dynamic>>(
+    await mallClient.post<Map<String, dynamic>>(
       ApiEndpoints.sendOtp,
       data: {'customer_phone': phone},
     );

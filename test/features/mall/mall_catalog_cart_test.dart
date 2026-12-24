@@ -242,10 +242,14 @@ void main() {
         ],
         addressId: 1,
         paymentMethodSlug: 'qris',
-        voucher: const MallAppliedVoucher('HEMAT'),
+        vouchers: const [
+          MallAppliedVoucher('HEMAT'),
+          MallAppliedVoucher('ONGKIR', isShipping: true),
+        ],
       );
       final order = MallRemoteDataSourceImpl.createOrderPayload(request);
       expect(order['voucher_code'], 'HEMAT');
+      expect(order['shipping_voucher_code'], 'ONGKIR');
       expect(order['variant_items'], [
         {'variant_id': 77, 'qty': 2},
         {'variant_id': 21, 'qty': 6, 'package_id': 9, 'package_item_index': 0},

@@ -40,6 +40,9 @@ class ApiEndpoints {
   static const String mallPaymentMethods = '/payment-methods';
   static const String mallShipmentTracking = '/shipments/tracking';
 
+  static String mallCancelOrder(String orderNumber) =>
+      '/orders/cancel/${Uri.encodeComponent(orderNumber)}';
+  static String mallConfirmOrder(int id) => '/orders/$id/confirm';
   static String mallCartItem(int id) => '/carts/$id';
   static String mallCartToggle(int id) => '/carts/$id/toggle';
   static String mallVariantDetail(int id) => '/variants/$id';

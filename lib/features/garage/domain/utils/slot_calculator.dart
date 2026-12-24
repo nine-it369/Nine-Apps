@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import '../entities/booking_availability_entity.dart';
 import '../entities/booking_variant_item_entity.dart';
+import '../entities/package_addon_entity.dart';
 import '../entities/package_entity.dart';
 import '../entities/service_entity.dart';
 import '../entities/variant_entity.dart';
@@ -25,14 +28,13 @@ class SlotValidationResult {
 }
 
 class SlotCalculator {
-  static const int workingMinutesPerDay = 540; // 9 jam operasional standar bengkel
-
   /// Menghitung total estimasi durasi dalam menit dari seluruh layanan, paket, dan varian yang dipilih.
   static int calculateEstimatedMinutes({
     required List<ServiceEntity> selectedServices,
     required List<PackageEntity> selectedPackages,
     required List<BookingVariantItemEntity> selectedVariants,
     required List<VariantEntity> allVariants,
+    List<PackageAddonEntity> selectedAddons = const [],
     bool isEv = false,
   }) {
     int totalMinutes = 0;
@@ -63,50 +65,33 @@ class SlotCalculator {
     }
     totalMinutes += maxVariantMinutes;
 
+    // 4. Add-on paket yang berupa jasa
+    for (final addon in selectedAddons) {
+      totalMinutes += addon.estimatedMinutes;
+    }
+
     return totalMinutes > 0 ? totalMinutes : 30;
   }
 
-  /// Menghitung jumlah teknisi konkuren yang dibutuhkan.
+  /// Menghitung jumlah teknisi konkuren yang dibutuhkan. Satu jasa dengan 0 teknisi
+  /// (mis. BiLED) membebaskan seluruh booking dari batas kapasitas slot.
   static int calculateRequiredTechnicians({
     required List<ServiceEntity> selectedServices,
     required List<PackageEntity> selectedPackages,
     required List<BookingVariantItemEntity> selectedVariants,
     required List<VariantEntity> allVariants,
+    List<PackageAddonEntity> selectedAddons = const [],
     bool isEv = false,
   }) {
-    int maxTech = 0;
-    bool hasSelectedItems = false;
-    bool hasZeroTech = false;
-
-    for (final s in selectedServices) {
-      hasSelectedItems = true;
-      if (s.requiredTechnicians == 0) {
-        hasZeroTech = true;
-      } else if (s.requiredTechnicians > maxTech) {
-        maxTech = s.requiredTechnicians;
-      }
-    }
-
-    for (final package in selectedPackages) {
-      hasSelectedItems = true;
-      final needed = package.requiredTechnicians(isEv);
-      if (needed > maxTech) maxTech = needed;
-    }
-
-    for (final v in selectedVariants) {
-      if (v.packageId != null && v.packageId! > 0) continue;
-      if (!v.withInstallation) continue;
-
-      hasSelectedItems = true;
-      final variantObj = _findVariant(v.variantId, allVariants);
-      final req = _installService(v, variantObj)?.requiredTechnicians ??
-          variantObj?.requiredTechnicians ??
-          1;
-      if (req > maxTech) maxTech = req;
-    }
-
-    if (!hasSelectedItems || hasZeroTech) return 0;
-    return maxTech > 0 ? maxTech : 1;
+    final needs = [
+      for (final s in selectedServices) s.requiredTechnicians,
+      for (final p in selectedPackages) ...p.technicianNeeds(isEv),
+      // Tanpa pemasangan pun produk tetap memakai teknisi, sama dengan backend.
+      for (final v in selectedVariants)
+        if ((v.packageId ?? 0) <= 0) _findVariant(v.variantId, allVariants)?.requiredTechnicians ?? 1,
+      for (final a in selectedAddons) ?a.requiredTechnicians,
+    ];
+    return needs.isEmpty || needs.contains(0) ? 0 : needs.reduce(math.max);
   }
 
   /// Jumlah slot 30 menit yang dibutuhkan

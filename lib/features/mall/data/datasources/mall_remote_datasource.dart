@@ -247,8 +247,8 @@ class MallRemoteDataSourceImpl implements IMallRemoteDataSource {
         'service_type': ?r.shipping?.serviceType,
         'use_koin': r.useKoin,
         if (r.useKoin) 'koin_used': r.koinUsed,
-        if (r.voucher != null)
-          (r.voucher!.isShipping ? 'shipping_voucher_code' : 'voucher_code'): r.voucher!.code,
+        for (final v in r.vouchers)
+          (v.isShipping ? 'shipping_voucher_code' : 'voucher_code'): v.code,
       };
 
   static Map<String, dynamic> previewPayload(MallCheckoutRequest r) => {
@@ -431,9 +431,11 @@ class MallRemoteDataSourceImpl implements IMallRemoteDataSource {
   Future<MallShipmentTrackingModel> trackShipment(
     String awbOrOrderNumber,
   ) async {
+    final number = awbOrOrderNumber.trim();
+    final isOrder = number.toUpperCase().startsWith('ORD');
     final response = await apiClient.post<Map<String, dynamic>>(
       ApiEndpoints.mallShipmentTracking,
-      data: {'awb_number': awbOrOrderNumber.trim()},
+      data: isOrder ? {'orderNumber': number} : {'awb': number, 'courier': 'jnt'},
     );
     final data = response.data?['data'];
     if (response.statusCode == 200 && data is Map<String, dynamic>) {

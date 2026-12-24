@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
+import 'package_addon_entity.dart';
 import 'service_entity.dart';
 import 'variant_entity.dart';
 
@@ -24,9 +25,6 @@ class PackageVariantSlotEntity extends Equatable {
 }
 
 class PackageEntity extends Equatable {
-  /// Used when the backend sends no service breakdown for a package.
-  static const int fallbackMinutes = 120;
-
   final int id;
   final String name;
   final String description;
@@ -40,6 +38,7 @@ class PackageEntity extends Equatable {
   final String? thumbnailId;
   final List<PackageVariantSlotEntity> variantSlots;
   final List<ServiceEntity> services;
+  final List<PackageAddonEntity> addons;
 
   const PackageEntity({
     required this.id,
@@ -55,6 +54,7 @@ class PackageEntity extends Equatable {
     this.thumbnailId,
     this.variantSlots = const [],
     this.services = const [],
+    this.addons = const [],
   });
 
   num effectivePrice(bool isEv) {
@@ -69,13 +69,15 @@ class PackageEntity extends Equatable {
   Iterable<ServiceEntity> _servicesFor(bool isEv) => services.where((s) => s.isEv == isEv);
 
   /// Sum of the services that apply to this vehicle, as the backend calculates it.
-  int estimatedMinutes(bool isEv) {
-    final total = _servicesFor(isEv).fold(0, (sum, s) => sum + s.estimatedMinutes);
-    return total > 0 ? total : fallbackMinutes;
-  }
+  int estimatedMinutes(bool isEv) => _servicesFor(isEv)
+      .fold(0, (sum, s) => sum + (s.estimatedMinutes > 0 ? s.estimatedMinutes : 30));
 
-  int requiredTechnicians(bool isEv) =>
-      _servicesFor(isEv).fold(1, (most, s) => math.max(most, s.requiredTechnicians));
+  /// Technicians each service needs; a 0 means the job takes no regular slot capacity.
+  Iterable<int> technicianNeeds(bool isEv) =>
+      _servicesFor(isEv).map((s) => s.requiredTechnicians);
+
+  List<PackageAddonEntity> addonsFor(bool isEv) =>
+      [for (final a in addons) if (a.fits(isEv)) a];
 
   int warrantyMonths(bool isEv) =>
       _servicesFor(isEv).fold(0, (most, s) => math.max(most, s.warrantyMonths));
@@ -98,5 +100,6 @@ class PackageEntity extends Equatable {
         thumbnailId,
         variantSlots,
         services,
+        addons,
       ];
 }

@@ -459,18 +459,7 @@ void showMallShipment(BuildContext context, MallShipmentTrackingEntity tracking)
       NineBottomSheet.show<void>(
         context: context,
         title: 'Status Pengiriman',
-        child: NineKeyValueTable(
-          rows: [
-            NineKeyValueRowData(label: 'Nomor Resi', value: tracking.awbNumber),
-            NineKeyValueRowData(label: 'Ekspedisi', value: tracking.courier),
-            NineKeyValueRowData(
-              label: 'Status',
-              value: tracking.status,
-              valueTone: NineTone.green,
-            ),
-            NineKeyValueRowData(label: 'Lokasi Terakhir', value: tracking.lastLocation),
-          ],
-        ),
+        child: MallShipmentTable(tracking),
       ),
     );
 

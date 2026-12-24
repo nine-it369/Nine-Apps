@@ -560,36 +560,38 @@ class _VoucherCardState extends State<_VoucherCard> {
     context
         .read<MallCheckoutBloc>()
         .add(ApplyMallVoucherEvent(MallAppliedVoucher(code, isShipping: isShipping)));
+    setState(() => _code = '');
   }
 
   @override
   Widget build(BuildContext context) {
-    final applied = widget.checkout.voucher;
     return BentoCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _heading('Voucher Belanja'),
           const SizedBox(height: 12),
-          if (applied != null)
+          for (final applied in widget.checkout.vouchers) ...[
             Row(
               children: [
                 const Icon(TablerIcons.ticket, size: 18, color: AppColors.successText),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    applied.code,
+                    applied.isShipping ? '${applied.code} (Ongkir)' : applied.code,
                     style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 _LinkButton(
                   'Lepas',
                   onTap: () =>
-                      context.read<MallCheckoutBloc>().add(const ApplyMallVoucherEvent(null)),
+                      context.read<MallCheckoutBloc>().add(RemoveMallVoucherEvent(applied)),
                 ),
               ],
-            )
-          else
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (widget.checkout.vouchers.length < 2)
             Row(
               children: [
                 Expanded(
@@ -626,6 +628,11 @@ class _BillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final preview = checkout.preview!;
     final courier = checkout.selectedShipping?.courierName ?? '';
+    final paymentIssue = checkout.exceedsQrisLimit
+        ? 'QRIS hanya untuk transaksi hingga Rp 10.000.000. Pilih metode pembayaran lain.'
+        : preview.grandTotal < MallOrderPreviewEntity.minPayable
+            ? 'Total pembayaran minimal Rp 1.000.'
+            : null;
     Widget row(String label, int amount, {bool minus = false}) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: MallAmountRow(
@@ -655,6 +662,13 @@ class _BillCard extends StatelessWidget {
             value: formatMallRupiah(preview.grandTotal),
             isTotal: true,
           ),
+          if (paymentIssue != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              paymentIssue,
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.dangerText),
+            ),
+          ],
           const SizedBox(height: 16),
           NinePillButton(
             label: 'Bayar Sekarang',

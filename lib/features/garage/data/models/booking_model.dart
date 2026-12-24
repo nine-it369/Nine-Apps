@@ -1,6 +1,21 @@
+import '../../domain/entities/booking_addon_item_entity.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_history_page_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
+
+/// Item lists shared by the preview, voucher and booking payloads.
+Map<String, dynamic> bookingItemsJson({
+  required List<int> serviceIds,
+  required List<int> packageIds,
+  required List<BookingVariantItemEntity> variantItems,
+  required List<BookingAddonItemEntity> addonItems,
+}) =>
+    {
+      'service_items': [for (final id in serviceIds) {'service_id': id}],
+      'package_items': [for (final id in packageIds) {'package_id': id}],
+      'variant_items': [for (final v in variantItems) v.toJson()],
+      'addon_items': [for (final a in addonItems) a.toJson()],
+    };
 
 class BookingModel extends BookingEntity {
   const BookingModel({
@@ -29,6 +44,7 @@ class BookingModel extends BookingEntity {
     super.serviceIds = const [],
     super.packageIds = const [],
     super.variantItems = const [],
+    super.addonItems = const [],
     super.itemNames = const [],
     super.voucherId,
     super.voucherCode,
@@ -67,6 +83,7 @@ class BookingModel extends BookingEntity {
       serviceIds: entity.serviceIds,
       packageIds: entity.packageIds,
       variantItems: entity.variantItems,
+      addonItems: entity.addonItems,
       itemNames: entity.itemNames,
       voucherId: entity.voucherId,
       voucherCode: entity.voucherCode,
@@ -119,6 +136,20 @@ class BookingModel extends BookingEntity {
       }
     }
 
+    final parsedAddonItems = <BookingAddonItemEntity>[];
+    for (final a in json['addon_items'] as List<dynamic>? ?? const []) {
+      if (a is! Map) continue;
+      final id = int.tryParse((a['item_addon_id'] ?? a['id'])?.toString() ?? '');
+      if (id == null) continue;
+      parsedAddonItems.add(BookingAddonItemEntity(
+        itemAddonId: id,
+        packageId: int.tryParse(a['package_id']?.toString() ?? ''),
+        qty: int.tryParse(a['qty']?.toString() ?? '') ?? 1,
+      ));
+      final name = (a['addon_name'] ?? a['name'])?.toString() ?? '';
+      if (name.isNotEmpty) parsedNames.add(name);
+    }
+
     final workshopMap = json['workshop'];
     final String? wsName = workshopMap is Map
         ? workshopMap['name']?.toString()
@@ -153,6 +184,7 @@ class BookingModel extends BookingEntity {
       serviceIds: parsedServiceIds,
       packageIds: parsedPackageIds,
       variantItems: parsedVariantItems,
+      addonItems: parsedAddonItems,
       itemNames: parsedNames,
       voucherId: json['voucher_id'] is int
           ? json['voucher_id'] as int
@@ -196,9 +228,12 @@ class BookingModel extends BookingEntity {
       'has_visited': hasVisited,
       'referral_source': referralSource,
       'purchase_source': purchaseSource,
-      'service_items': serviceIds.map((id) => {'service_id': id}).toList(),
-      'package_items': packageIds.map((id) => {'package_id': id}).toList(),
-      'variant_items': variantItems.map((v) => v.toJson()).toList(),
+      ...bookingItemsJson(
+        serviceIds: serviceIds,
+        packageIds: packageIds,
+        variantItems: variantItems,
+        addonItems: addonItems,
+      ),
       if (voucherId != null) 'voucher_id': voucherId,
       if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
     };

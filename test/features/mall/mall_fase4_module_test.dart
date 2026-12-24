@@ -41,6 +41,8 @@ import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
 import '../../support/load_fonts.dart';
 
+import '../../support/fake_account_repository.dart';
+
 const _whSurabaya = MallWarehouseEntity(
   id: 1,
   name: 'Gudang Utama Surabaya (Rungkut)',
@@ -1085,7 +1087,7 @@ void main() {
           expect(find.text('QRIS STANDAR NASIONAL'), findsNothing);
           expect(tester.takeException(), isNull);
 
-          await tester.pumpWidget(wrap(const OrderHistoryScreen()));
+          await tester.pumpWidget(wrap(withAccountActions(const OrderHistoryScreen())));
           await tester.pump(const Duration(milliseconds: 100));
           expect(find.text('Riwayat Pesanan'), findsOneWidget);
           expect(find.text('Dalam Pengiriman'), findsOneWidget);

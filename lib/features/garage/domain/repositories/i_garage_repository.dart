@@ -3,6 +3,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../entities/booking_availability_entity.dart';
 import '../entities/booking_entity.dart';
 import '../entities/booking_history_page_entity.dart';
+import '../entities/booking_addon_item_entity.dart';
 import '../entities/booking_variant_item_entity.dart';
 import '../entities/garage_category_entity.dart';
 import '../entities/package_entity.dart';
@@ -34,6 +35,7 @@ abstract class IGarageRepository {
   Future<Either<Failure, List<BookingAvailabilityEntity>>> getAvailability({
     required int workshopId,
     required String bookingDate,
+    String? endDate,
     String? excludeTicket,
   });
   Future<Either<Failure, void>> previewBooking({
@@ -45,6 +47,7 @@ abstract class IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
     required bool isEv,
   });
   Future<Either<Failure, void>> cancelPreviewBooking({
@@ -59,6 +62,7 @@ abstract class IGarageRepository {
     String? date,
     String? time,
   });
+  Future<Either<Failure, VoucherEntity>> claimVoucher(String code);
   Future<Either<Failure, VoucherValidationResultEntity>> validateVoucher({
     required int voucherId,
     required String vehicleType,
@@ -69,6 +73,7 @@ abstract class IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
   });
   Future<Either<Failure, BookingEntity>> submitBooking(BookingEntity booking);
   Future<Either<Failure, BookingEntity>> updateBooking(String ticket, BookingEntity booking);

@@ -11,4 +11,10 @@ abstract class ICustomerAccountRepository {
   Future<Either<Failure, void>> deleteAddress(int id);
   Future<Either<Failure, List<KoinTransactionEntity>>> getKoinHistory();
   Future<Either<Failure, void>> claimVoucher(String code);
+
+  /// Only possible while the order is unpaid.
+  Future<Either<Failure, void>> cancelOrder(String orderNumber);
+
+  /// Only possible once the courier has delivered the parcel.
+  Future<Either<Failure, void>> confirmOrderArrival(int orderId);
 }

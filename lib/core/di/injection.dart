@@ -37,6 +37,7 @@ import '../../features/garage/domain/usecases/get_customer_bookings_usecase.dart
 import '../../features/garage/domain/usecases/get_packages_usecase.dart';
 import '../../features/garage/domain/usecases/get_services_usecase.dart';
 import '../../features/garage/domain/usecases/get_variants_usecase.dart';
+import '../../features/garage/domain/usecases/claim_voucher_usecase.dart';
 import '../../features/garage/domain/usecases/get_vouchers_usecase.dart';
 import '../../features/garage/domain/usecases/get_workshops_usecase.dart';
 import '../../features/garage/domain/usecases/preview_booking_usecase.dart';
@@ -129,7 +130,10 @@ void ensureDependenciesRegistered() {
     () => SimulatedLedBleDataSourceImpl(),
   );
   _registerSingletonIfAbsent<IAuthRemoteDataSource>(
-    () => AuthRemoteDataSourceImpl(sl<ApiClient>()),
+    () => AuthRemoteDataSourceImpl(
+      sl<ApiClient>(),
+      mallClient: sl<ApiClient>(instanceName: 'mallApiClient'),
+    ),
   );
   _registerSingletonIfAbsent<IAuthLocalDataSource>(
     () => AuthLocalDataSourceImpl(sl<ApiClient>()),
@@ -235,6 +239,9 @@ void ensureDependenciesRegistered() {
   );
   _registerSingletonIfAbsent<GetVouchersUseCase>(
     () => GetVouchersUseCase(sl<IGarageRepository>()),
+  );
+  _registerSingletonIfAbsent<ClaimVoucherUseCase>(
+    () => ClaimVoucherUseCase(sl<IGarageRepository>()),
   );
   _registerSingletonIfAbsent<ValidateVoucherUseCase>(
     () => ValidateVoucherUseCase(sl<IGarageRepository>()),
@@ -431,6 +438,7 @@ void ensureDependenciesRegistered() {
       previewBookingUseCase: sl<PreviewBookingUseCase>(),
       cancelPreviewBookingUseCase: sl<CancelPreviewBookingUseCase>(),
       getVouchersUseCase: sl<GetVouchersUseCase>(),
+      claimVoucherUseCase: sl<ClaimVoucherUseCase>(),
       validateVoucherUseCase: sl<ValidateVoucherUseCase>(),
       submitBookingUseCase: sl<SubmitBookingUseCase>(),
       updateBookingUseCase: sl<UpdateBookingUseCase>(),

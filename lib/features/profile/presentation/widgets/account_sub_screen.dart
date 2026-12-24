@@ -53,6 +53,37 @@ class AccountSubScreen extends StatelessWidget {
 }
 
 /// Replaces any visible snackbar with [message].
+/// Asks before an action that cannot be undone.
+Future<bool> confirmAccountAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  bool isDestructive = true,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Kembali'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: isDestructive ? AppColors.dangerText : AppColors.ink,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
 void showAccountMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

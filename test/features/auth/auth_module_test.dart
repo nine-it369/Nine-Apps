@@ -88,7 +88,7 @@ class _Harness {
     api.dio.httpClientAdapter = backend;
     local = AuthLocalDataSourceImpl(api);
     repo = AuthRepositoryImpl(
-      remoteDataSource: AuthRemoteDataSourceImpl(api),
+      remoteDataSource: AuthRemoteDataSourceImpl(api, mallClient: api),
       localDataSource: local,
     );
   }

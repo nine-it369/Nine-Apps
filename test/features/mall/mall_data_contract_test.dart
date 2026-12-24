@@ -182,7 +182,14 @@ void main() {
           },
         }
         ..routes['POST /shipments/tracking'] = {
-          'data': {'awb': 'JT1', 'expedition': 'J&T', 'current_status': 'Transit', 'last_update': '2026-12-11'},
+          'data': {
+            'awb': 'JT1',
+            'orderid': 'ORD-1',
+            'history': [
+              {'date_time': '2026-12-10 09:00:00', 'city_name': 'JAKARTA', 'status': 'Manifes'},
+              {'date_time': '2026-12-11 10:30:00', 'city_name': 'BANDUNG', 'status': 'Transit'},
+            ],
+          },
         };
       final ds = MallRemoteDataSourceImpl(backend.client());
 
@@ -208,9 +215,12 @@ void main() {
       expect(reviews.single.createdAt, isNotNull);
 
       final tracking = await ds.trackShipment('  JT1 ');
-      expect(backend.last('/shipments/tracking').data, {'awb_number': 'JT1'});
-      expect(tracking.courier, 'J&T');
-      expect(tracking.updatedAt, isNotNull);
+      expect(backend.last('/shipments/tracking').data, {'awb': 'JT1', 'courier': 'jnt'});
+      expect(tracking.status, 'Transit');
+      expect(tracking.lastLocation, 'BANDUNG');
+      expect(tracking.updatedAt, DateTime(2026, 12, 11, 10, 30));
+      await ds.trackShipment('ORD-1');
+      expect(backend.last('/shipments/tracking').data, {'orderNumber': 'ORD-1'});
 
       backend.routes.clear();
       await expectLater(ds.getCarousels(), throwsA(isA<DioException>()));

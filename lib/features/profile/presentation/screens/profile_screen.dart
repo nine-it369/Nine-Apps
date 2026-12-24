@@ -222,25 +222,13 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar dari Akun?'),
-        content: const Text('Anda perlu masuk lagi untuk belanja dan melihat riwayat.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAccountAction(
+      context,
+      title: 'Keluar dari Akun?',
+      message: 'Anda perlu masuk lagi untuk belanja dan melihat riwayat.',
+      confirmLabel: 'Keluar',
     );
-    if (!(confirmed ?? false) || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     context.read<AuthBloc>().add(const LogoutEvent());
     context.read<ProfileBloc>().add(const ResetProfileEvent());
     showAccountMessage(context, 'Anda telah keluar dari akun.');

@@ -19,7 +19,7 @@ class MallCheckoutState extends Equatable {
   final int availableKoin;
   final bool isPreviewing;
   final MallPaymentSessionEntity? paymentSession;
-  final MallAppliedVoucher? voucher;
+  final List<MallAppliedVoucher> vouchers;
   final String? errorMessage;
 
   const MallCheckoutState({
@@ -35,7 +35,7 @@ class MallCheckoutState extends Equatable {
     this.availableKoin = 0,
     this.isPreviewing = false,
     this.paymentSession,
-    this.voucher,
+    this.vouchers = const [],
     this.errorMessage,
   });
 
@@ -43,7 +43,13 @@ class MallCheckoutState extends Equatable {
       status == MallCheckoutStatus.ready &&
       !isPreviewing &&
       selectedPaymentSlug != null &&
+      !exceedsQrisLimit &&
       (preview?.canCheckout ?? false);
+
+  /// QRIS cannot be used above Rp 10.000.000.
+  bool get exceedsQrisLimit =>
+      (preview?.grandTotal ?? 0) > MallOrderPreviewEntity.qrisMaxAmount &&
+      paymentMethods.any((m) => m.slug == selectedPaymentSlug && m.isQris);
 
   MallCheckoutRequest? get request {
     final address = addressId;
@@ -56,7 +62,7 @@ class MallCheckoutState extends Equatable {
       paymentMethodSlug: selectedPaymentSlug,
       useKoin: useKoin,
       koinUsed: useKoin ? _koinToUse : 0,
-      voucher: voucher,
+      vouchers: vouchers,
     );
   }
 
@@ -75,8 +81,7 @@ class MallCheckoutState extends Equatable {
     bool? useKoin,
     bool? isPreviewing,
     MallPaymentSessionEntity? paymentSession,
-    MallAppliedVoucher? voucher,
-    bool clearVoucher = false,
+    List<MallAppliedVoucher>? vouchers,
     String? errorMessage,
   }) {
     return MallCheckoutState(
@@ -92,7 +97,7 @@ class MallCheckoutState extends Equatable {
       availableKoin: availableKoin,
       isPreviewing: isPreviewing ?? this.isPreviewing,
       paymentSession: paymentSession ?? this.paymentSession,
-      voucher: clearVoucher ? null : (voucher ?? this.voucher),
+      vouchers: vouchers ?? this.vouchers,
       errorMessage: errorMessage,
     );
   }
@@ -111,7 +116,7 @@ class MallCheckoutState extends Equatable {
         availableKoin,
         isPreviewing,
         paymentSession,
-        voucher,
+        vouchers,
         errorMessage,
       ];
 }
@@ -169,11 +174,20 @@ class ToggleMallKoinEvent extends MallCheckoutEvent {
   List<Object?> get props => [enabled];
 }
 
-/// Null removes the voucher.
+/// Replaces the voucher of the same kind; the other kind stays.
 class ApplyMallVoucherEvent extends MallCheckoutEvent {
-  final MallAppliedVoucher? voucher;
+  final MallAppliedVoucher voucher;
 
   const ApplyMallVoucherEvent(this.voucher);
+
+  @override
+  List<Object?> get props => [voucher];
+}
+
+class RemoveMallVoucherEvent extends MallCheckoutEvent {
+  final MallAppliedVoucher voucher;
+
+  const RemoveMallVoucherEvent(this.voucher);
 
   @override
   List<Object?> get props => [voucher];
@@ -202,6 +216,7 @@ class MallCheckoutBloc extends Bloc<MallCheckoutEvent, MallCheckoutState> {
     on<SelectMallPaymentMethodEvent>(_onSelectPayment);
     on<ToggleMallKoinEvent>(_onToggleKoin);
     on<ApplyMallVoucherEvent>(_onApplyVoucher);
+    on<RemoveMallVoucherEvent>(_onRemoveVoucher);
     on<SubmitMallCheckoutEvent>(_onSubmit);
   }
 
@@ -252,12 +267,33 @@ class MallCheckoutBloc extends Bloc<MallCheckoutEvent, MallCheckoutState> {
     ApplyMallVoucherEvent event,
     Emitter<MallCheckoutState> emit,
   ) async {
-    emit(state.copyWith(voucher: event.voucher, clearVoucher: event.voucher == null));
+    final previous = state.vouchers;
+    emit(state.copyWith(vouchers: [
+      for (final v in previous)
+        if (v.isShipping != event.voucher.isShipping) v,
+      event.voucher,
+    ]));
     await _preview(emit);
-    if (event.voucher != null && state.voucher == event.voucher && state.errorMessage != null) {
-      final reason = state.errorMessage;
-      emit(state.copyWith(clearVoucher: true, errorMessage: reason));
+    final reason = state.errorMessage;
+    if (reason == null) return;
+    // A refused code must not cost the customer the voucher it was replacing.
+    final wasRefused = !state.vouchers.contains(event.voucher);
+    emit(state.copyWith(vouchers: previous));
+    if (wasRefused && previous.any((v) => v.isShipping == event.voucher.isShipping)) {
+      await _preview(emit);
     }
+    emit(state.copyWith(errorMessage: reason));
+  }
+
+  Future<void> _onRemoveVoucher(
+    RemoveMallVoucherEvent event,
+    Emitter<MallCheckoutState> emit,
+  ) async {
+    emit(state.copyWith(vouchers: [
+      for (final v in state.vouchers)
+        if (v != event.voucher) v,
+    ]));
+    await _preview(emit);
   }
 
   /// Latest-wins: a slower, older preview never overwrites a newer one.
@@ -282,6 +318,11 @@ class MallCheckoutBloc extends Bloc<MallCheckoutEvent, MallCheckoutState> {
           preview: preview,
           selectedShipping: preview.selectedShipping,
           isPreviewing: false,
+          vouchers: [
+            for (final v in state.vouchers)
+              if (preview.issueOf(v) == null) v,
+          ],
+          errorMessage: state.vouchers.map(preview.issueOf).nonNulls.firstOrNull,
         ),
       ),
     );

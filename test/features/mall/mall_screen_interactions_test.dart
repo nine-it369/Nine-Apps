@@ -28,6 +28,8 @@ import 'package:nine_apps/features/profile/presentation/blocs/profile_bloc.dart'
 import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart';
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
 
+import '../../support/fake_account_repository.dart';
+
 const _product = MallProductEntity(
   id: 7,
   categoryId: 3,
@@ -367,18 +369,27 @@ void main() {
     final mall = _mallBloc(repo);
     final profileRepo = _Profile();
     final profile = _profileBloc(profileRepo);
+    final account = FakeAccountRepository();
     addTearDown(mall.close);
     addTearDown(profile.close);
     final router = await _pump(
       tester,
-      const OrderHistoryScreen(),
+      withAccountActions(const OrderHistoryScreen(), account),
       providers: [
         BlocProvider<MallBloc>.value(value: mall),
         BlocProvider<ProfileBloc>.value(value: profile),
       ],
     );
 
-    expect(find.text('Menunggu pembayaran'), findsOneWidget); // no invented countdown
+    // Cancelling asks first, then tells the backend which order.
+    await tester.tap(find.text('Batalkan'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(account.cancelled, isEmpty);
+    await tester.tap(find.widgetWithText(TextButton, 'Batalkan Pesanan'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(account.cancelled, ['INV-1']);
+    await tester.pump(const Duration(milliseconds: 300));
+
     await tester.tap(find.text('Bayar Sekarang'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('page:pay:INV-1'), findsOneWidget);
@@ -394,7 +405,7 @@ void main() {
     addTearDown(failing.close);
     await _pump(
       tester,
-      const OrderHistoryScreen(),
+      withAccountActions(const OrderHistoryScreen()),
       providers: [
         BlocProvider<MallBloc>.value(value: mall),
         BlocProvider<ProfileBloc>.value(value: failing),

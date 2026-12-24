@@ -14,6 +14,7 @@ import 'package:nine_apps/features/garage/data/repositories/garage_repository_im
 import 'package:nine_apps/features/garage/domain/entities/booking_availability_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_history_page_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/booking_addon_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_variant_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_status.dart';
 import 'package:nine_apps/features/garage/domain/entities/garage_category_entity.dart';
@@ -323,6 +324,7 @@ class _StubGarageRepository implements IGarageRepository {
   Future<Either<Failure, List<BookingAvailabilityEntity>>> getAvailability({
     required int workshopId,
     required String bookingDate,
+    String? endDate,
     String? excludeTicket,
   }) async =>
       Either.right(const []);
@@ -337,6 +339,7 @@ class _StubGarageRepository implements IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
     required bool isEv,
   }) async =>
       Either.right(null);
@@ -352,6 +355,10 @@ class _StubGarageRepository implements IGarageRepository {
       Either.right(null);
 
   @override
+  Future<Either<Failure, VoucherEntity>> claimVoucher(String code) async =>
+      Either.left(const ServerFailure('Voucher tidak ditemukan'));
+
+  @override
   Future<Either<Failure, VoucherValidationResultEntity>> validateVoucher({
     required int voucherId,
     required String vehicleType,
@@ -362,6 +369,7 @@ class _StubGarageRepository implements IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
   }) async =>
       Either.right(const VoucherValidationResultEntity(valid: true, discountAmount: 0));
 

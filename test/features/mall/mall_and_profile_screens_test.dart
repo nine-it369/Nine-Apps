@@ -25,6 +25,8 @@ import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
 import 'package:nine_apps/features/profile/presentation/screens/saved_addresses_screen.dart';
 
+import '../../support/fake_account_repository.dart';
+
 class _FakeProfileRepository implements IProfileRepository {
   @override
   Future<Either<Failure, UserEntity>> getProfile() async => Either.right(
@@ -215,7 +217,7 @@ void main() {
           value: profileBloc,
           child: MaterialApp(
             theme: AppTheme.lightTheme,
-            home: const OrderHistoryScreen(),
+            home: withAccountActions(const OrderHistoryScreen()),
           ),
         ),
       );

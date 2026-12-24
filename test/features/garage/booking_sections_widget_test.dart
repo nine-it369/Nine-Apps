@@ -140,6 +140,7 @@ void main() {
               onToggleVariant: (_, _) {},
               onSelectVariantChild: (_, _) {},
               onSelectPackageChild: (_, _, _) {},
+              onToggleAddon: (_, _) {},
             ),
           ),
         ),

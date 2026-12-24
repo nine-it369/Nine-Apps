@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
@@ -630,4 +631,36 @@ class MallAmountRow extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// Latest known position of a parcel.
+class MallShipmentTable extends StatelessWidget {
+  final MallShipmentTrackingEntity tracking;
+
+  const MallShipmentTable(this.tracking, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final updatedAt = tracking.updatedAt;
+    return NineKeyValueTable(
+      rows: [
+        NineKeyValueRowData(label: 'Nomor Resi', value: tracking.awbNumber),
+        NineKeyValueRowData(label: 'Ekspedisi', value: tracking.courier),
+        NineKeyValueRowData(
+          label: 'Status',
+          value: tracking.status,
+          valueTone: NineTone.green,
+        ),
+        if (tracking.lastLocation.isNotEmpty)
+          NineKeyValueRowData(label: 'Lokasi Terakhir', value: tracking.lastLocation),
+        if (updatedAt != null)
+          NineKeyValueRowData(
+            label: 'Diperbarui',
+            value: '${DateTimeUtils.apiDateLabel(DateTimeUtils.formatForApi(updatedAt))}, '
+                '${updatedAt.hour.toString().padLeft(2, '0')}:'
+                '${updatedAt.minute.toString().padLeft(2, '0')}',
+          ),
+      ],
+    );
+  }
 }

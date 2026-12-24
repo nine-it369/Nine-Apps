@@ -82,6 +82,10 @@ class _Account implements ICustomerAccountRepository {
       Either.right(const []);
   @override
   Future<Either<Failure, void>> claimVoucher(String code) async => Either.right(null);
+  @override
+  Future<Either<Failure, void>> cancelOrder(String orderNumber) async => Either.right(null);
+  @override
+  Future<Either<Failure, void>> confirmOrderArrival(int orderId) async => Either.right(null);
 }
 
 void _phoneView(WidgetTester tester) {

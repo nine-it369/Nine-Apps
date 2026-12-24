@@ -1,3 +1,4 @@
+import '../../domain/entities/package_addon_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import 'service_model.dart';
 import 'variant_model.dart';
@@ -17,11 +18,33 @@ class PackageModel extends PackageEntity {
     super.thumbnailId,
     super.variantSlots = const [],
     super.services = const [],
+    super.addons = const [],
   });
 
   static num _num(Object? v) => v is num ? v : num.tryParse(v?.toString() ?? '') ?? 0;
   static int _int(Object? v) => _num(v).toInt();
   static List<Object?> _list(Object? v) => v is List ? v : const [];
+
+  static PackageAddonEntity _addon(Map<Object?, Object?> json) {
+    final qty = _int(json['qty']);
+    final isEv = json['is_ev'];
+    return PackageAddonEntity(
+      id: _int(json['id']),
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      qty: qty > 0 ? qty : 1,
+      price: _num(json['price']),
+      discPrice: _num(json['disc_price']),
+      isAvailable: json['is_available'] != false,
+      stock: json['source_type'] == 'variant' && json['stock'] != null
+          ? _int(json['stock'])
+          : null,
+      isEv: isEv is bool ? isEv : null,
+      estimatedMinutes: _int(json['estimated_minutes']),
+      requiredTechnicians:
+          json['required_technicians'] == null ? null : _int(json['required_technicians']),
+    );
+  }
 
   factory PackageModel.fromJson(Map<String, dynamic> json) {
     final benefits = [
@@ -63,6 +86,10 @@ class PackageModel extends PackageEntity {
       thumbnailId: thumbnail.isEmpty ? null : thumbnail,
       variantSlots: slots,
       services: services,
+      addons: [
+        for (final item in _list(json['addons']))
+          if (item is Map) _addon(item),
+      ],
     );
   }
 }

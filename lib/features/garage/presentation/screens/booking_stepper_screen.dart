@@ -234,6 +234,9 @@ class _BookingStepperViewState extends State<_BookingStepperView> {
               childVariantId: childId,
             ),
           ),
+          onToggleAddon: (packageId, addonId) => bloc.add(
+            TogglePackageAddonEvent(packageId: packageId, addonId: addonId),
+          ),
         );
       case 4:
         return ScheduleSectionWidget(

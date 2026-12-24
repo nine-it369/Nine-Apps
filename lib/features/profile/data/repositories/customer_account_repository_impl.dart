@@ -51,6 +51,18 @@ class CustomerAccountRepositoryImpl implements ICustomerAccountRepository {
   }
 
   @override
+  Future<Either<Failure, void>> cancelOrder(String orderNumber) => _run(
+        () => remote.cancelOrder(orderNumber),
+        'Pesanan belum dapat dibatalkan. Silakan coba lagi.',
+      );
+
+  @override
+  Future<Either<Failure, void>> confirmOrderArrival(int orderId) => _run(
+        () => remote.confirmOrderArrival(orderId),
+        'Pesanan belum dapat dikonfirmasi. Silakan coba lagi.',
+      );
+
+  @override
   Future<Either<Failure, void>> claimVoucher(String code) => _run(
         () => remote.claimVoucher(code),
         'Kode tidak dapat ditukarkan. Periksa kembali kodenya.',

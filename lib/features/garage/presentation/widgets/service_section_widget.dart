@@ -7,6 +7,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
+import '../../domain/entities/package_addon_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/service_entity.dart';
 import '../../domain/entities/variant_entity.dart';
@@ -23,6 +24,7 @@ class ServiceSectionWidget extends StatefulWidget {
   final void Function(VariantEntity parent, VariantEntity child) onSelectVariantChild;
   final void Function(int packageId, int parentVariantId, int childVariantId)
       onSelectPackageChild;
+  final void Function(int packageId, int addonId) onToggleAddon;
 
   const ServiceSectionWidget({
     super.key,
@@ -32,6 +34,7 @@ class ServiceSectionWidget extends StatefulWidget {
     required this.onToggleVariant,
     required this.onSelectVariantChild,
     required this.onSelectPackageChild,
+    required this.onToggleAddon,
   });
 
   @override
@@ -206,6 +209,8 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
     final original = p.originalPrice(isEv);
     final warranty = p.warrantyMonths(isEv);
     final slots = p.choiceSlots;
+    final addons = p.addonsFor(isEv);
+    final addonIds = widget.state.selectedAddonIds[p.id] ?? const <int>{};
     return _OptionCard(
       title: p.name,
       description: p.description,
@@ -219,7 +224,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
       ],
       minutes: p.estimatedMinutes(isEv),
       onTap: () => widget.onTogglePackage(p),
-      extra: selected && slots.isNotEmpty
+      extra: selected
           ? [
               for (var i = 0; i < slots.length; i++)
                 ChildVariantSelector(
@@ -228,6 +233,12 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                   selectedId: widget.state.selectedPackageChildren[p.id]?[slots[i].variantId],
                   onSelected: (c) =>
                       widget.onSelectPackageChild(p.id, slots[i].variantId, c.id),
+                ),
+              if (addons.isNotEmpty)
+                _AddonList(
+                  addons: addons,
+                  selectedIds: addonIds,
+                  onToggle: (a) => widget.onToggleAddon(p.id, a.id),
                 ),
             ]
           : const [],
@@ -253,6 +264,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
     // workshop does not install it.
     final canInstall =
         service != null || (v.requiredServices.isEmpty && v.installationPrice > 0);
+    final minutes = service?.estimatedMinutes ?? v.estimatedMinutes;
     final promo = service?.serviceDiscPrice ?? v.installationPricePromo;
     final installPrice = promo > 0 ? promo : service?.servicePrice ?? v.installationPrice;
 
@@ -275,10 +287,10 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                   onSelected: (c) => widget.onSelectVariantChild(v, c),
                 ),
               if (canInstall)
-                _InstallToggle(
+                _CheckOption(
                   value: item.withInstallation,
-                  price: installPrice,
-                  minutes: service?.estimatedMinutes ?? v.estimatedMinutes,
+                  label: 'Pasang di Bengkel (+ ${CurrencyFormatter.format(installPrice)})',
+                  detail: minutes > 0 ? '~$minutes menit' : '',
                   onChanged: (on) => widget.onToggleVariant(v, on),
                 ),
             ],
@@ -432,16 +444,55 @@ class _OptionCard extends StatelessWidget {
   }
 }
 
-class _InstallToggle extends StatelessWidget {
-  final bool value;
-  final num price;
-  final int minutes;
-  final ValueChanged<bool> onChanged;
+class _AddonList extends StatelessWidget {
+  final List<PackageAddonEntity> addons;
+  final Set<int> selectedIds;
+  final ValueChanged<PackageAddonEntity> onToggle;
 
-  const _InstallToggle({
+  const _AddonList({
+    required this.addons,
+    required this.selectedIds,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Add-on Tambahan',
+          style: AppTextStyles.caption
+              .copyWith(fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+        ),
+        for (final a in addons)
+          _CheckOption(
+            value: selectedIds.contains(a.id),
+            label: '${a.qty > 1 ? '${a.qty}x ' : ''}${a.name} '
+                '(+ ${CurrencyFormatter.format(a.totalNowPrice)})',
+            detail: [
+              if (!a.isInStock) 'Stok habis' else if (a.description.isNotEmpty) a.description,
+              if (a.estimatedMinutes > 0) '~${a.estimatedMinutes} menit',
+            ].join(' · '),
+            onChanged:
+                a.isInStock || selectedIds.contains(a.id) ? (_) => onToggle(a) : null,
+          ),
+      ],
+    );
+  }
+}
+
+/// Checkbox row for an optional extra on a selected card.
+class _CheckOption extends StatelessWidget {
+  final bool value;
+  final String label;
+  final String detail;
+  final ValueChanged<bool>? onChanged;
+
+  const _CheckOption({
     required this.value,
-    required this.price,
-    required this.minutes,
+    required this.label,
+    required this.detail,
     required this.onChanged,
   });
 
@@ -454,24 +505,24 @@ class _InstallToggle extends StatelessWidget {
           child: Checkbox(
             value: value,
             activeColor: AppColors.ink,
-            onChanged: (v) => onChanged(v ?? false),
+            onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
           ),
         ),
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(!value),
+            onTap: onChanged == null ? null : () => onChanged!(!value),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pasang di Bengkel (+ ${CurrencyFormatter.format(price)})',
+                  label,
                   style: AppTextStyles.bodySmall
                       .copyWith(fontWeight: FontWeight.w700, color: AppColors.ink),
                 ),
-                if (minutes > 0)
+                if (detail.isNotEmpty)
                   Text(
-                    '~$minutes menit',
+                    detail,
                     style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                   ),
               ],

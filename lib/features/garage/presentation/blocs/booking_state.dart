@@ -1,8 +1,10 @@
 import 'package:equatable/equatable.dart';
 import '../../../../core/utils/input_validators.dart';
+import '../../domain/entities/booking_addon_item_entity.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
+import '../../domain/entities/package_addon_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/regency_entity.dart';
 import '../../domain/entities/service_entity.dart';
@@ -38,6 +40,9 @@ class BookingState extends Equatable {
   final List<VariantEntity> availableVariants;
   final List<RegencyEntity> regencyResults;
   final List<BookingAvailabilityEntity> timeSlots;
+
+  /// Opening hours per date, used to work out when a multi-day job is done.
+  final Map<String, WorkingHours> workingHours;
   final List<VoucherEntity> availableVouchers;
 
   // Step 1: Contact & Address
@@ -63,6 +68,7 @@ class BookingState extends Equatable {
   final List<PackageEntity> selectedPackages;
   final List<BookingVariantItemEntity> selectedVariants;
   final Map<int, Map<int, int>> selectedPackageChildren; // packageId -> {parentVariantId: childVariantId}
+  final Map<int, Set<int>> selectedAddonIds; // packageId -> item_addon_id
   final bool applyDiscount; // Toggle promo discount (review & IG story terms)
 
   // Step 4: Schedule & Branch
@@ -101,6 +107,7 @@ class BookingState extends Equatable {
     this.availableVariants = const [],
     this.regencyResults = const [],
     this.timeSlots = const [],
+    this.workingHours = const {},
     this.availableVouchers = const [],
     this.customerName = '',
     this.customerPhone = '',
@@ -120,6 +127,7 @@ class BookingState extends Equatable {
     this.selectedPackages = const [],
     this.selectedVariants = const [],
     this.selectedPackageChildren = const {},
+    this.selectedAddonIds = const {},
     this.applyDiscount = true,
     this.selectedWorkshop,
     this.selectedDate,
@@ -163,7 +171,35 @@ class BookingState extends Equatable {
   num _promoOr(num? promo, num? normal) =>
       applyDiscount && promo != null && promo > 0 ? promo : normal ?? 0;
 
-  num get subTotal => servicesSubtotal + packagesSubtotal + variantsSubtotal;
+  /// Chosen add-ons of every selected package.
+  Iterable<({int packageId, PackageAddonEntity addon})> get _addonChoices sync* {
+    for (final p in selectedPackages) {
+      final ids = selectedAddonIds[p.id];
+      if (ids == null) continue;
+      for (final a in p.addons) {
+        if (ids.contains(a.id)) yield (packageId: p.id, addon: a);
+      }
+    }
+  }
+
+  List<PackageAddonEntity> get selectedAddons => [for (final c in _addonChoices) c.addon];
+
+  List<BookingAddonItemEntity> get addonItems => [
+        for (final c in _addonChoices)
+          BookingAddonItemEntity(
+            itemAddonId: c.addon.id,
+            packageId: c.packageId,
+            qty: c.addon.qty,
+          ),
+      ];
+
+  num get addonsSubtotal => selectedAddons.fold(
+        0,
+        (sum, a) => sum + (applyDiscount ? a.totalNowPrice : a.totalPrice),
+      );
+
+  num get subTotal =>
+      servicesSubtotal + packagesSubtotal + variantsSubtotal + addonsSubtotal;
 
   num get totalAmount => (subTotal - voucherDiscount).clamp(0, double.infinity);
 
@@ -173,6 +209,7 @@ class BookingState extends Equatable {
       selectedPackages: selectedPackages,
       selectedVariants: selectedVariants,
       allVariants: availableVariants,
+      selectedAddons: selectedAddons,
       isEv: isEv,
     );
   }
@@ -183,6 +220,7 @@ class BookingState extends Equatable {
       selectedPackages: selectedPackages,
       selectedVariants: selectedVariants,
       allVariants: availableVariants,
+      selectedAddons: selectedAddons,
       isEv: isEv,
     );
   }
@@ -208,6 +246,7 @@ class BookingState extends Equatable {
         for (final s in selectedServices) s.name,
         for (final v in selectedVariants)
           if (v.packageId == null) v.variantName ?? 'Produk #${v.variantId}',
+        for (final a in selectedAddons) 'Add-on: ${a.name}',
       ];
 
   /// Names of the sub-variants picked inside packages, e.g. "Ice Blue".
@@ -320,6 +359,7 @@ class BookingState extends Equatable {
     List<VariantEntity>? availableVariants,
     List<RegencyEntity>? regencyResults,
     List<BookingAvailabilityEntity>? timeSlots,
+    Map<String, WorkingHours>? workingHours,
     List<VoucherEntity>? availableVouchers,
     String? customerName,
     String? customerPhone,
@@ -339,6 +379,7 @@ class BookingState extends Equatable {
     List<PackageEntity>? selectedPackages,
     List<BookingVariantItemEntity>? selectedVariants,
     Map<int, Map<int, int>>? selectedPackageChildren,
+    Map<int, Set<int>>? selectedAddonIds,
     bool? applyDiscount,
     WorkshopEntity? selectedWorkshop,
     DateTime? selectedDate,
@@ -373,6 +414,7 @@ class BookingState extends Equatable {
       availableVariants: availableVariants ?? this.availableVariants,
       regencyResults: regencyResults ?? this.regencyResults,
       timeSlots: timeSlots ?? this.timeSlots,
+      workingHours: workingHours ?? this.workingHours,
       availableVouchers: availableVouchers ?? this.availableVouchers,
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
@@ -392,6 +434,7 @@ class BookingState extends Equatable {
       selectedPackages: selectedPackages ?? this.selectedPackages,
       selectedVariants: selectedVariants ?? this.selectedVariants,
       selectedPackageChildren: selectedPackageChildren ?? this.selectedPackageChildren,
+      selectedAddonIds: selectedAddonIds ?? this.selectedAddonIds,
       applyDiscount: applyDiscount ?? this.applyDiscount,
       selectedWorkshop: selectedWorkshop ?? this.selectedWorkshop,
       selectedDate: selectedDate ?? this.selectedDate,
@@ -425,6 +468,7 @@ class BookingState extends Equatable {
         availableVariants,
         regencyResults,
         timeSlots,
+        workingHours,
         availableVouchers,
         customerName,
         customerPhone,
@@ -444,6 +488,7 @@ class BookingState extends Equatable {
         selectedPackages,
         selectedVariants,
         selectedPackageChildren,
+        selectedAddonIds,
         applyDiscount,
         selectedWorkshop,
         selectedDate,

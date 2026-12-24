@@ -30,25 +30,13 @@ class SavedAddressesScreen extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context, CustomerAddressEntity address) async {
     final cubit = context.read<AccountActionCubit>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus Alamat?'),
-        content: Text('Alamat "${address.label}" akan dihapus dari akun Anda.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAccountAction(
+      context,
+      title: 'Hapus Alamat?',
+      message: 'Alamat "${address.label}" akan dihapus dari akun Anda.',
+      confirmLabel: 'Hapus',
     );
-    if (confirmed ?? false) await cubit.deleteAddress(address.id);
+    if (confirmed) await cubit.deleteAddress(address.id);
   }
 
   @override

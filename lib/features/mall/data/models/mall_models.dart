@@ -521,6 +521,8 @@ class MallOrderPreviewModel extends MallOrderPreviewEntity {
     super.selectedShipping,
     super.shippingOptions,
     super.stockIssues,
+    super.productVoucherIssue,
+    super.shippingVoucherIssue,
   });
 
   factory MallOrderPreviewModel.fromJson(Map<String, dynamic> json) {
@@ -557,7 +559,15 @@ class MallOrderPreviewModel extends MallOrderPreviewEntity {
               )
               .toList()
           : const [],
+      productVoucherIssue: _voucherIssue(json['vouchers'], 'product'),
+      shippingVoucherIssue: _voucherIssue(json['vouchers'], 'shipping'),
     );
+  }
+
+  static String? _voucherIssue(dynamic vouchers, String kind) {
+    final detail = vouchers is Map ? vouchers[kind] : null;
+    if (detail is! Map || detail['is_valid'] != false) return null;
+    return _nonEmpty(detail['message']) ?? 'Voucher tidak dapat digunakan.';
   }
 }
 
@@ -608,19 +618,23 @@ class MallShipmentTrackingModel extends MallShipmentTrackingEntity {
     super.updatedAt,
   });
 
+  /// `TrackingResponse` (`usecase/shipment/dto.go`): the newest event comes last.
   factory MallShipmentTrackingModel.fromJson(Map<String, dynamic> json) {
-    final rawDate = (json['updated_at'] ?? json['last_update'])?.toString();
+    final detail = json['detail'];
+    final history = json['history'];
+    final events = history is List
+        ? history.whereType<Map<String, dynamic>>().toList()
+        : const <Map<String, dynamic>>[];
+    final last = events.isEmpty ? const <String, dynamic>{} : events.last;
     return MallShipmentTrackingModel(
-      awbNumber: (json['awb_number'] ?? json['awb'] ?? '').toString(),
-      courier: (json['courier'] ?? json['expedition'] ?? 'Ekspedisi Nine')
-          .toString(),
-      status: (json['status'] ?? json['current_status'] ?? 'Dalam Proses')
-          .toString(),
-      lastLocation: (json['last_location'] ??
-              json['description'] ??
-              'Menunggu pembaruan kurir')
-          .toString(),
-      updatedAt: rawDate != null ? DateTime.tryParse(rawDate) : null,
+      awbNumber: json['awb']?.toString() ?? '',
+      courier: _nonEmpty(detail is Map ? detail['courier_name'] : null) ?? 'J&T Express',
+      status: _nonEmpty(last['status']) ?? 'Menunggu diproses kurir',
+      lastLocation: [
+        ?_nonEmpty(last['storeName']) ?? _nonEmpty(last['city_name']),
+        ?_nonEmpty(last['note']),
+      ].join(' • '),
+      updatedAt: DateTime.tryParse(last['date_time']?.toString() ?? ''),
     );
   }
 }

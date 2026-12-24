@@ -136,6 +136,15 @@ class ToggleVariantSelectionEvent extends BookingEvent {
   List<Object?> get props => [variant, withInstallation];
 }
 
+class TogglePackageAddonEvent extends BookingEvent {
+  final int packageId;
+  final int addonId;
+  const TogglePackageAddonEvent({required this.packageId, required this.addonId});
+
+  @override
+  List<Object?> get props => [packageId, addonId];
+}
+
 class SelectPackageChildEvent extends BookingEvent {
   final int packageId;
   final int parentVariantId;

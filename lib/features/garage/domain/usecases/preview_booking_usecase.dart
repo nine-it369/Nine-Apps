@@ -1,5 +1,6 @@
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../entities/booking_addon_item_entity.dart';
 import '../entities/booking_variant_item_entity.dart';
 import '../repositories/i_garage_repository.dart';
 
@@ -12,6 +13,7 @@ class PreviewBookingParams {
   final List<int> serviceIds;
   final List<int> packageIds;
   final List<BookingVariantItemEntity> variantItems;
+  final List<BookingAddonItemEntity> addonItems;
   final bool isEv;
 
   const PreviewBookingParams({
@@ -23,6 +25,7 @@ class PreviewBookingParams {
     this.serviceIds = const [],
     this.packageIds = const [],
     this.variantItems = const [],
+    this.addonItems = const [],
     this.isEv = false,
   });
 }
@@ -42,6 +45,7 @@ class PreviewBookingUseCase implements UseCase<void, PreviewBookingParams> {
       serviceIds: params.serviceIds,
       packageIds: params.packageIds,
       variantItems: params.variantItems,
+      addonItems: params.addonItems,
       isEv: params.isEv,
     );
   }

@@ -13,6 +13,7 @@ import '../../domain/entities/variant_entity.dart';
 import '../../domain/entities/voucher_entity.dart';
 import '../../domain/entities/workshop_entity.dart';
 import '../../domain/usecases/cancel_preview_booking_usecase.dart';
+import '../../domain/usecases/claim_voucher_usecase.dart';
 import '../../domain/usecases/get_availability_usecase.dart';
 import '../../domain/usecases/get_booking_by_ticket_usecase.dart';
 import '../../domain/usecases/get_packages_usecase.dart';
@@ -41,6 +42,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   final PreviewBookingUseCase previewBookingUseCase;
   final CancelPreviewBookingUseCase cancelPreviewBookingUseCase;
   final GetVouchersUseCase getVouchersUseCase;
+  final ClaimVoucherUseCase claimVoucherUseCase;
   final ValidateVoucherUseCase validateVoucherUseCase;
   final SubmitBookingUseCase submitBookingUseCase;
   final UpdateBookingUseCase updateBookingUseCase;
@@ -64,6 +66,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     required this.previewBookingUseCase,
     required this.cancelPreviewBookingUseCase,
     required this.getVouchersUseCase,
+    required this.claimVoucherUseCase,
     required this.validateVoucherUseCase,
     required this.submitBookingUseCase,
     required this.updateBookingUseCase,
@@ -82,6 +85,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     on<TogglePackageSelectionEvent>(_onTogglePackage);
     on<ToggleVariantSelectionEvent>(_onToggleVariant);
     on<SelectPackageChildEvent>(_onSelectPackageChild);
+    on<TogglePackageAddonEvent>(_onTogglePackageAddon);
     on<SelectVariantChildEvent>(_onSelectVariantChild);
     on<ToggleApplyDiscountEvent>(_onToggleApplyDiscount);
     on<SelectWorkshopEvent>(_onSelectWorkshop);
@@ -233,8 +237,26 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     } else if (state.currentStep == 5) {
       await _releaseCurrentPreviewLock();
     }
-    emit(state.copyWith(currentStep: target, showErrorsForStep: 0, clearError: true));
+    await _openStep(target, emit);
   }
+
+  Future<void> _openStep(int step, Emitter<BookingState> emit) async {
+    final forward = step > state.currentStep;
+    emit(state.copyWith(currentStep: step, showErrorsForStep: 0, clearError: true));
+    if (step != 4 || !forward || state.timeSlots.isEmpty) return;
+
+    // The chosen items decide how many technicians and days the slot needs.
+    if (state.workingHours.length < _daysToLoad) {
+      await _fetchAvailability(state.selectedWorkshop!.id, state.selectedDate!, emit, silent: true);
+    } else {
+      _keepOrPickHour(emit, autoPick: true);
+    }
+  }
+
+  int get _daysToLoad => DurationCalculator.daysToLoad(
+        minutes: state.estimatedMinutes,
+        hasBiled: state.hasBiledService,
+      );
 
   void _emitStepErrors(int step, Emitter<BookingState> emit) {
     // Cleared first so repeating the same mistake shows the message again.
@@ -257,15 +279,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       return;
     }
 
-    emit(state.copyWith(
-      currentStep: state.currentStep + 1,
-      showErrorsForStep: 0,
-      clearError: true,
-    ));
-    // The chosen items decide how many technicians the slot needs.
-    if (state.currentStep == 4 && state.timeSlots.isNotEmpty) {
-      _keepOrPickHour(emit, autoPick: true);
-    }
+    await _openStep(state.currentStep + 1, emit);
   }
 
   /// Holds the slot for 3 minutes on the backend, then opens the review step.
@@ -285,6 +299,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       serviceIds: state.selectedServices.map((s) => s.id).toList(),
       packageIds: state.selectedPackages.map((p) => p.id).toList(),
       variantItems: state.selectedVariants,
+      addonItems: state.addonItems,
       isEv: state.isEv,
     ));
 
@@ -428,6 +443,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         selectedPackages: const [],
         selectedVariants: const [],
         selectedPackageChildren: const {},
+        selectedAddonIds: const {},
         clearVoucher: true,
       ));
       await _loadCatalog(emit);
@@ -449,10 +465,12 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     final packages = List.of(state.selectedPackages);
     final children = Map<int, Map<int, int>>.from(state.selectedPackageChildren);
     final variants = List.of(state.selectedVariants);
+    final addons = Map.of(state.selectedAddonIds);
 
     if (packages.any((p) => p.id == package.id)) {
       packages.removeWhere((p) => p.id == package.id);
       children.remove(package.id);
+      addons.remove(package.id);
       variants.removeWhere((v) => v.packageId == package.id);
     } else {
       packages.add(package);
@@ -468,6 +486,24 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       selectedPackages: packages,
       selectedPackageChildren: children,
       selectedVariants: variants,
+      selectedAddonIds: addons,
+      clearVoucher: true,
+      clearError: true,
+    ));
+  }
+
+  void _onTogglePackageAddon(TogglePackageAddonEvent event, Emitter<BookingState> emit) {
+    final package = state.selectedPackages.where((p) => p.id == event.packageId).firstOrNull;
+    final addon = package?.addons.where((a) => a.id == event.addonId).firstOrNull;
+    if (addon == null) return;
+
+    final ids = {...?state.selectedAddonIds[event.packageId]};
+    if (!ids.remove(addon.id)) {
+      if (!addon.isInStock) return;
+      ids.add(addon.id);
+    }
+    emit(state.copyWith(
+      selectedAddonIds: {...state.selectedAddonIds, event.packageId: ids},
       clearVoucher: true,
       clearError: true,
     ));
@@ -619,6 +655,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       totalEstimatedMinutes: state.estimatedMinutes,
       startHourStr: state.selectedHour,
       hasBiled: state.hasBiledService,
+      workingHours: state.workingHours,
     );
     emit(state.copyWith(endDate: rollover.endDate, isMultiDay: rollover.isMultiDay));
   }
@@ -658,9 +695,14 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     bool silent = false,
   }) async {
     if (!silent) emit(state.copyWith(isLoadingSlots: true));
+    final dateStr = DateTimeUtils.formatForApi(date);
+    final days = _daysToLoad;
     final result = await getAvailabilityUseCase(GetAvailabilityParams(
       workshopId: workshopId,
-      bookingDate: DateTimeUtils.formatForApi(date),
+      bookingDate: dateStr,
+      endDate: days > 1
+          ? DateTimeUtils.formatForApi(DateTime(date.year, date.month, date.day + days - 1))
+          : null,
       excludeTicket: state.isEditing ? state.editingTicket : null,
     ));
 
@@ -676,7 +718,11 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
               errorMessage: failure.message,
             )),
       (slots) {
-        emit(state.copyWith(isLoadingSlots: false, timeSlots: slots));
+        emit(state.copyWith(
+          isLoadingSlots: false,
+          timeSlots: [for (final s in slots) if (s.date == null || s.date == dateStr) s],
+          workingHours: DurationCalculator.workingHoursOf(slots),
+        ));
         _keepOrPickHour(emit, autoPick: autoPick);
       },
     );
@@ -746,6 +792,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       serviceIds: state.selectedServices.map((s) => s.id).toList(),
       packageIds: state.selectedPackages.map((p) => p.id).toList(),
       variantItems: state.selectedVariants,
+      addonItems: state.addonItems,
     ));
 
     result.fold(
@@ -774,17 +821,25 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
 
   Future<void> _onApplyVoucherCode(ApplyVoucherCodeEvent event, Emitter<BookingState> emit) async {
     final code = event.code.trim().toUpperCase();
-    final matched = state.availableVouchers
-        .where((v) => v.code.toUpperCase() == code)
-        .firstOrNull;
-    if (matched == null) {
-      emit(state.copyWith(clearError: true));
-      emit(state.copyWith(
-        errorMessage: 'Kode voucher "$code" tidak ditemukan atau belum tersedia untuk jadwal ini.',
-      ));
+    if (code.isEmpty || state.isValidatingVoucher) return;
+
+    final known =
+        state.availableVouchers.where((v) => v.code.toUpperCase() == code).firstOrNull;
+    if (known != null) {
+      await _onApplyVoucher(ApplyVoucherEvent(known), emit);
       return;
     }
-    add(ApplyVoucherEvent(matched));
+
+    // Private vouchers are not listed; they are claimed with their code first.
+    emit(state.copyWith(isValidatingVoucher: true, clearError: true));
+    final result = await claimVoucherUseCase(code);
+    final claimed = result.fold<VoucherEntity?>((_) => null, (v) => v);
+    emit(state.copyWith(
+      isValidatingVoucher: false,
+      availableVouchers: claimed == null ? null : [...state.availableVouchers, claimed],
+      errorMessage: result.fold((f) => f.message, (_) => null),
+    ));
+    if (claimed != null) await _onApplyVoucher(ApplyVoucherEvent(claimed), emit);
   }
 
   void _onRemoveVoucher(RemoveVoucherEvent event, Emitter<BookingState> emit) {
@@ -863,12 +918,25 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       }
     }
 
+    final addons = <int, Set<int>>{};
+    for (final item in booking.addonItems) {
+      final package = packages
+          .where((p) => p.addons.any((a) => a.id == item.itemAddonId))
+          .firstOrNull;
+      if (package == null) {
+        missing = true;
+      } else {
+        (addons[package.id] ??= {}).add(item.itemAddonId);
+      }
+    }
+
     emit(state.copyWith(
       isLoading: false,
       selectedServices: services,
       selectedPackages: packages,
       selectedVariants: variants,
       selectedPackageChildren: children,
+      selectedAddonIds: addons,
       currentStep: missing ? 3 : 4,
       errorMessage: missing
           ? 'Sebagian layanan pada booking ini tidak lagi ada di katalog. Periksa kembali pilihan Anda.'
@@ -931,6 +999,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       serviceIds: state.selectedServices.map((s) => s.id).toList(),
       packageIds: state.selectedPackages.map((p) => p.id).toList(),
       variantItems: state.selectedVariants,
+      addonItems: state.addonItems,
       voucherId: state.appliedVoucher?.id,
       voucherCode: state.appliedVoucher?.code,
       subTotal: state.subTotal,

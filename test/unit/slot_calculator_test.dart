@@ -40,6 +40,7 @@ void main() {
       description: 'Lengkap Biled + Shroud + Devil Eye',
       price: 2500000,
       nowPrice: 2000000,
+      services: [serviceB], // 60
     );
 
     const variantStandalone = VariantEntity(
@@ -57,12 +58,12 @@ void main() {
     test('calculateEstimatedMinutes sums services and packages', () {
       final total = SlotCalculator.calculateEstimatedMinutes(
         selectedServices: [serviceA, serviceB], // 180 + 60 = 240
-        selectedPackages: [packageA], // 120
+        selectedPackages: [packageA], // 60
         selectedVariants: const [],
         allVariants: const [],
       );
 
-      expect(total, 360);
+      expect(total, 300);
     });
 
     test('calculateEstimatedMinutes includes variant installation time', () {

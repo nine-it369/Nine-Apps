@@ -10,11 +10,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../mall/domain/entities/mall_entities.dart';
+import '../../../mall/presentation/blocs/mall_bloc.dart';
 import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
 import '../../domain/entities/customer_order_summary_entity.dart';
+import '../blocs/account_action_cubit.dart';
 import '../blocs/profile_bloc.dart';
 import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
+import '../widgets/account_sub_screen.dart';
 import '../../../../shared/widgets/controls/filter_pill.dart';
 import '../../../../shared/widgets/layout/centered_message.dart';
 
@@ -56,36 +59,74 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     BuildContext context,
     CustomerOrderSummaryEntity order,
   ) {
+    final awb = order.trackingNumber;
+    if (awb == null) {
+      showAccountMessage(context, 'Pesanan sedang disiapkan. Nomor resi belum terbit.');
+      return;
+    }
+    final tracking = context.read<MallBloc>().trackMallShipmentUseCase(awb);
     unawaited(
       NineBottomSheet.show<void>(
         context: context,
         title: 'Lacak Pengiriman',
-        child: NineKeyValueTable(
-          rows: [
-            NineKeyValueRowData(label: 'Nomor Pesanan', value: order.orderNumber),
-            NineKeyValueRowData(
-              label: 'Ekspedisi',
-              value: order.courier ?? 'Ekspedisi Resmi Nine',
-            ),
-            NineKeyValueRowData(
-              label: 'Nomor Resi',
-              value: order.trackingNumber?.isNotEmpty ?? false
-                  ? order.trackingNumber!
-                  : 'Menunggu input resi gudang',
-            ),
-            const NineKeyValueRowData(
-              label: 'Status',
-              value: 'Dalam Pengiriman',
-              valueTone: NineTone.info,
-            ),
-          ],
+        child: FutureBuilder(
+          future: tracking,
+          builder: (context, snapshot) {
+            final result = snapshot.data;
+            if (result == null) {
+              return const Padding(
+                padding: EdgeInsets.all(AppSpacing.space8),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return result.fold(
+              (failure) => Text(failure.message, style: AppTextStyles.bodyCompact),
+              MallShipmentTable.new,
+            );
+          },
         ),
       ),
     );
   }
 
+  Future<void> _cancel(BuildContext context, CustomerOrderSummaryEntity order) async {
+    final cubit = context.read<AccountActionCubit>();
+    final confirmed = await confirmAccountAction(
+      context,
+      title: 'Batalkan Pesanan?',
+      message: 'Pesanan ${order.orderNumber} tidak dapat dibayar lagi setelah dibatalkan.',
+      confirmLabel: 'Batalkan Pesanan',
+    );
+    if (confirmed) await cubit.cancelOrder(order.orderNumber);
+  }
+
+  Future<void> _confirmArrival(BuildContext context, CustomerOrderSummaryEntity order) async {
+    final cubit = context.read<AccountActionCubit>();
+    final confirmed = await confirmAccountAction(
+      context,
+      title: 'Pesanan Sudah Diterima?',
+      message: 'Pastikan isi paket ${order.orderNumber} lengkap dan sesuai.',
+      confirmLabel: 'Sudah Diterima',
+      isDestructive: false,
+    );
+    if (confirmed) await cubit.confirmOrderArrival(order.id);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return BlocListener<AccountActionCubit, AccountActionState>(
+      listener: (context, state) {
+        final message = state.message;
+        if (message != null) showAccountMessage(context, message);
+        if (state.status == AccountActionStatus.success) {
+          context.read<ProfileBloc>().add(const LoadProfileEvent());
+        }
+      },
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
@@ -286,17 +327,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   ) {
     switch (status) {
       case MallOrderStatus.awaitingPayment:
-        return Row(
+        return Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Menunggu pembayaran',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption,
-              ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
+              onPressed: () => unawaited(_cancel(context, ord)),
+              child: const Text('Batalkan'),
             ),
-            const SizedBox(width: AppSpacing.space2),
             NineButton.obsidian(
               text: 'Bayar Sekarang',
               size: NineSize.sm,
@@ -321,6 +360,25 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               text: 'Lacak Resi',
               size: NineSize.sm,
               onPressed: () => _showTrackingSheet(context, ord),
+            ),
+          ],
+        );
+      case MallOrderStatus.completed when ord.status == 'delivered':
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Paket telah sampai di alamat',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.space2),
+            NineButton.obsidian(
+              text: 'Pesanan Diterima',
+              size: NineSize.sm,
+              onPressed: () => unawaited(_confirmArrival(context, ord)),
             ),
           ],
         );

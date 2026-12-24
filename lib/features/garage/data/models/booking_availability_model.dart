@@ -5,10 +5,12 @@ class BookingAvailabilityModel extends BookingAvailabilityEntity {
     required super.hour,
     required super.status,
     required super.remainingCapacity,
+    super.date,
   });
 
-  factory BookingAvailabilityModel.fromJson(Map<String, dynamic> json) {
+  factory BookingAvailabilityModel.fromJson(Map<String, dynamic> json, {String? date}) {
     return BookingAvailabilityModel(
+      date: date,
       hour: json['hour']?.toString() ?? json['time_slot']?.toString() ?? '09:00',
       status: json['status']?.toString() ?? 'available',
       remainingCapacity: json['remaining_capacity'] is int

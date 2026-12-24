@@ -1,83 +1,86 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
+import '../entities/booking_availability_entity.dart';
 import '../entities/package_entity.dart';
 import '../entities/service_entity.dart';
 
-class DurationCalculator {
-  static const int workingMinutesPerDay = 540; // 9 jam per hari (09:00 - 18:00)
+/// Opening and closing time of a branch on one day, in minutes after midnight.
+typedef WorkingHours = ({int open, int close});
 
-  /// Cek apakah ada layanan Bi-LED yang berpotensi membutuhkan pengerjaan multi-hari
+/// Works out when a job is finished. Only Bi-LED jobs may run over several days.
+class DurationCalculator {
+  static const int workingMinutesPerDay = 540;
+  static const int slotMinutes = 30;
+  static const int _maxDays = 15; // longest range the availability API accepts
+  static const WorkingHours _defaultHours = (open: 9 * 60, close: 18 * 60);
+  static final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
+
+  /// The backend looks at the service names, also for packages.
   static bool hasBiledService({
     required List<ServiceEntity> services,
     required List<PackageEntity> packages,
-  }) {
-    for (final s in services) {
-      if (isBiledServiceName(s.name)) return true;
+  }) =>
+      services.followedBy(packages.expand((p) => p.services)).any((s) => isBiledServiceName(s.name));
+
+  static bool isBiledServiceName(String? name) =>
+      name != null && RegExp(r'bi[- ]?led', caseSensitive: false).hasMatch(name);
+
+  /// Number of days whose opening hours are needed to place [minutes] of work.
+  static int daysToLoad({required int minutes, required bool hasBiled}) => hasBiled
+      ? math.min(_maxDays, math.max(2, (minutes / workingMinutesPerDay).ceil() + 1) + 1)
+      : 1;
+
+  /// Opening hours per date, read from the slots the backend offers.
+  static Map<String, WorkingHours> workingHoursOf(List<BookingAvailabilityEntity> slots) {
+    final result = <String, WorkingHours>{};
+    for (final slot in slots) {
+      final date = slot.date;
+      final start = _minutesOf(slot.hour);
+      if (date == null || start == null) continue;
+      final end = start + slotMinutes;
+      final known = result[date];
+      result[date] = known == null
+          ? (open: start, close: end)
+          : (open: math.min(known.open, start), close: math.max(known.close, end));
     }
-    for (final p in packages) {
-      if (isBiledServiceName(p.name)) return true;
-    }
-    return false;
+    return result;
   }
 
-  static bool isBiledServiceName(String? name) {
-    if (name == null || name.isEmpty) return false;
-    final lower = name.toLowerCase();
-    return lower.contains('biled') || lower.contains('bi-led') || lower.contains('bi led');
-  }
-
-  /// Menghitung tanggal selesai (`end_date`) dan mendeteksi multi-day rollover
+  /// Finish date of the job. A date missing from [workingHours] but before its last
+  /// entry is a closed day; later dates fall back to the usual nine hours.
   static ({String endDate, bool isMultiDay}) calculateEndDate({
     required String startDateStr,
     required int totalEstimatedMinutes,
     String? startHourStr,
     required bool hasBiled,
-    int closingHour = 18,
+    Map<String, WorkingHours> workingHours = const {},
   }) {
-    if (!hasBiled || totalEstimatedMinutes <= 0) {
-      return (endDate: startDateStr, isMultiDay: false);
+    final sameDay = (endDate: startDateStr, isMultiDay: false);
+    final start = _apiDate.tryParse(startDateStr);
+    if (!hasBiled || totalEstimatedMinutes <= 0 || start == null) return sameDay;
+
+    final firstDay = workingHours[startDateStr] ?? _defaultHours;
+    final startMinutes = _minutesOf(startHourStr ?? '') ?? firstDay.open;
+    var remaining = totalEstimatedMinutes - math.max(0, firstDay.close - startMinutes);
+    if (remaining <= 0) return sameDay;
+
+    final lastKnown = workingHours.keys.fold('', (a, b) => a.compareTo(b) > 0 ? a : b);
+    var date = startDateStr;
+    for (var day = 1; day <= 30 && remaining > 0; day++) {
+      date = _apiDate.format(DateTime(start.year, start.month, start.day + day));
+      final hours =
+          workingHours[date] ?? (date.compareTo(lastKnown) > 0 ? _defaultHours : null);
+      if (hours != null) remaining -= hours.close - hours.open;
     }
+    return (endDate: date, isMultiDay: true);
+  }
 
-    final dateFormat = DateFormat('yyyy-MM-dd');
-    DateTime currentDate;
-    try {
-      currentDate = dateFormat.parse(startDateStr);
-    } catch (_) {
-      return (endDate: startDateStr, isMultiDay: false);
-    }
-
-    // Hitung kapasitas menit pengerjaan pada Hari 1 berdasarkan jam mulai
-    int startMinutes = 9 * 60; // default 09:00
-    if (startHourStr != null && startHourStr.contains(':')) {
-      final parts = startHourStr.split(':');
-      final h = int.tryParse(parts[0]) ?? 9;
-      final m = int.tryParse(parts[1]) ?? 0;
-      startMinutes = h * 60 + m;
-    }
-
-    final closingMinutes = closingHour * 60;
-    final day1WorkingMinutes = (closingMinutes - startMinutes).clamp(0, workingMinutesPerDay);
-
-    if (totalEstimatedMinutes <= day1WorkingMinutes) {
-      return (endDate: startDateStr, isMultiDay: false);
-    }
-
-    // Melebihi hari pertama -> rollover hari
-    int remainingMinutes = totalEstimatedMinutes - day1WorkingMinutes;
-    currentDate = currentDate.add(const Duration(days: 1));
-
-    int safetyCount = 0;
-    while (remainingMinutes > 0 && safetyCount < 30) {
-      safetyCount++;
-      // Asumsi operasional bengkel: 540 menit per hari buka
-      if (remainingMinutes <= workingMinutesPerDay) {
-        break;
-      }
-      remainingMinutes -= workingMinutesPerDay;
-      currentDate = currentDate.add(const Duration(days: 1));
-    }
-
-    final calculatedEndDate = dateFormat.format(currentDate);
-    final isMulti = calculatedEndDate != startDateStr;
-    return (endDate: calculatedEndDate, isMultiDay: isMulti);
+  static int? _minutesOf(String time) {
+    final parts = time.split(':');
+    if (parts.length < 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    return hour == null || minute == null ? null : hour * 60 + minute;
   }
 }

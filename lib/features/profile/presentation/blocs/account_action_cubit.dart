@@ -33,6 +33,14 @@ class AccountActionCubit extends Cubit<AccountActionState> {
   Future<void> claimVoucher(String code) =>
       _run(() => repository.claimVoucher(code), 'Voucher $code siap digunakan.');
 
+  Future<void> cancelOrder(String orderNumber) =>
+      _run(() => repository.cancelOrder(orderNumber), 'Pesanan $orderNumber dibatalkan.');
+
+  Future<void> confirmOrderArrival(int orderId) => _run(
+        () => repository.confirmOrderArrival(orderId),
+        'Terima kasih, pesanan telah selesai.',
+      );
+
   Future<void> _run(Future<Either<Failure, void>> Function() action, String success) async {
     if (state.isBusy) return;
     emit(const AccountActionState(AccountActionStatus.busy));

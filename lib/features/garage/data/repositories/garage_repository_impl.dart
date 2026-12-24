@@ -4,6 +4,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_history_page_entity.dart';
+import '../../domain/entities/booking_addon_item_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
 import '../../domain/entities/garage_category_entity.dart';
 import '../../domain/entities/package_entity.dart';
@@ -101,12 +102,14 @@ class GarageRepositoryImpl implements IGarageRepository {
   Future<Either<Failure, List<BookingAvailabilityEntity>>> getAvailability({
     required int workshopId,
     required String bookingDate,
+    String? endDate,
     String? excludeTicket,
   }) async {
     try {
       final result = await remoteDataSource.getAvailability(
         workshopId: workshopId,
         bookingDate: bookingDate,
+        endDate: endDate,
         excludeTicket: excludeTicket,
       );
       return Either.right(result);
@@ -125,6 +128,7 @@ class GarageRepositoryImpl implements IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
     required bool isEv,
   }) async {
     try {
@@ -137,6 +141,7 @@ class GarageRepositoryImpl implements IGarageRepository {
         serviceIds: serviceIds,
         packageIds: packageIds,
         variantItems: variantItems,
+        addonItems: addonItems,
         isEv: isEv,
       );
       return Either.right(null);
@@ -186,6 +191,15 @@ class GarageRepositoryImpl implements IGarageRepository {
   }
 
   @override
+  Future<Either<Failure, VoucherEntity>> claimVoucher(String code) async {
+    try {
+      return Either.right(await remoteDataSource.claimVoucher(code));
+    } catch (e) {
+      return Either.left(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
   Future<Either<Failure, VoucherValidationResultEntity>> validateVoucher({
     required int voucherId,
     required String vehicleType,
@@ -196,6 +210,7 @@ class GarageRepositoryImpl implements IGarageRepository {
     required List<int> serviceIds,
     required List<int> packageIds,
     List<BookingVariantItemEntity> variantItems = const [],
+    List<BookingAddonItemEntity> addonItems = const [],
   }) async {
     try {
       final result = await remoteDataSource.validateVoucher(
@@ -208,6 +223,7 @@ class GarageRepositoryImpl implements IGarageRepository {
         serviceIds: serviceIds,
         packageIds: packageIds,
         variantItems: variantItems,
+        addonItems: addonItems,
       );
       return Either.right(result);
     } catch (e) {

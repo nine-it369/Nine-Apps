@@ -41,10 +41,11 @@ void main() {
       );
       const biledPackage = PackageEntity(
         id: 1,
-        name: 'Paket Bi-LED All In',
+        name: 'Paket Terang All In',
         description: 'Lengkap',
         price: 2000000,
         nowPrice: 1800000,
+        services: [biledService],
       );
 
       expect(

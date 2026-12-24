@@ -13,6 +13,7 @@ import 'package:nine_apps/features/garage/domain/usecases/get_workshops_usecase.
 import 'package:nine_apps/features/garage/domain/usecases/preview_booking_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/search_regencies_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/submit_booking_usecase.dart';
+import 'package:nine_apps/features/garage/domain/usecases/claim_voucher_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/validate_voucher_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/get_booking_by_ticket_usecase.dart';
 import 'package:nine_apps/features/garage/domain/usecases/get_variants_usecase.dart';
@@ -41,6 +42,7 @@ void main() {
         previewBookingUseCase: PreviewBookingUseCase(fakeRepo),
         cancelPreviewBookingUseCase: CancelPreviewBookingUseCase(fakeRepo),
         getVouchersUseCase: GetVouchersUseCase(fakeRepo),
+        claimVoucherUseCase: ClaimVoucherUseCase(fakeRepo),
         validateVoucherUseCase: ValidateVoucherUseCase(fakeRepo),
         submitBookingUseCase: SubmitBookingUseCase(fakeRepo),
         getBookingByTicketUseCase: GetBookingByTicketUseCase(fakeRepo),

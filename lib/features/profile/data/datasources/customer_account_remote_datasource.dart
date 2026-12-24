@@ -10,6 +10,8 @@ abstract class ICustomerAccountRemoteDataSource {
   Future<void> deleteAddress(int id);
   Future<List<KoinTransactionEntity>> getKoinHistory();
   Future<void> claimVoucher(String code);
+  Future<void> cancelOrder(String orderNumber);
+  Future<void> confirmOrderArrival(int orderId);
 }
 
 class CustomerAccountRemoteDataSource implements ICustomerAccountRemoteDataSource {
@@ -73,6 +75,14 @@ class CustomerAccountRemoteDataSource implements ICustomerAccountRemoteDataSourc
   Future<void> claimVoucher(String code) => _ensureOk(
         garageClient.post<dynamic>(ApiEndpoints.claimVoucher, data: {'code': code}),
       );
+
+  @override
+  Future<void> cancelOrder(String orderNumber) =>
+      _ensureOk(mallClient.post<dynamic>(ApiEndpoints.mallCancelOrder(orderNumber)));
+
+  @override
+  Future<void> confirmOrderArrival(int orderId) =>
+      _ensureOk(mallClient.post<dynamic>(ApiEndpoints.mallConfirmOrder(orderId)));
 
   Future<List<Map<String, dynamic>>> _list(String path, {Map<String, dynamic>? query}) async {
     final response = await mallClient.get<Map<String, dynamic>>(path, queryParameters: query);
