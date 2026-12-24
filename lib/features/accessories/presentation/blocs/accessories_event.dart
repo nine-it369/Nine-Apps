@@ -26,6 +26,16 @@ class SelectAccessoryCategoryEvent extends AccessoriesEvent {
   List<Object?> get props => [category];
 }
 
+/// Adds a wear part to the ones tracked by GPS distance.
+class AddMaintenancePartEvent extends AccessoriesEvent {
+  final MaintenancePartEntity part;
+
+  const AddMaintenancePartEvent(this.part);
+
+  @override
+  List<Object?> get props => [part];
+}
+
 class RegisterPairedAccessoryEvent extends AccessoriesEvent {
   final PairedAccessoryItemEntity device;
 

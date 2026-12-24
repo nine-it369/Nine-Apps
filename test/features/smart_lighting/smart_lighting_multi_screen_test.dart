@@ -36,7 +36,7 @@ void main() {
       // ==========================================
       // 1. VERIFIKASI PADA HALAMAN HOME (V1 COCKPIT)
       // ==========================================
-      expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
+      expect(find.text('Hai, Aditya'), findsOneWidget);
       // Switch V1 Cockpit Hero from GPS Tracker -> Smart Lamp BLE
       await tester.tap(find.text('GPS Tracker'));
       await tester.pumpAndSettle();
@@ -70,7 +70,7 @@ void main() {
 
       // Verifikasi di Halaman Aksesoris (IoT Hub)
       expect(find.text('Aksesoris Terpasang'), findsOneWidget);
-      expect(find.text('SMART LIGHTING IOT'), findsOneWidget);
+      expect(find.text('Smart Custom LED Matrix'), findsOneWidget);
       expect(find.text('Semua (4)'), findsOneWidget);
       expect(find.text('Smart LED (2)'), findsOneWidget);
       expect(find.text('Tautkan Aksesoris Baru'), findsOneWidget);
@@ -78,12 +78,12 @@ void main() {
       // Filter chip Smart LED
       await tester.tap(find.text('Smart LED (2)'));
       await tester.pumpAndSettle();
-      expect(find.text('SMART LIGHTING IOT'), findsOneWidget);
+      expect(find.text('Smart Custom LED Matrix'), findsOneWidget);
 
       // ==========================================
       // 3. NAVIGASI KE DETAIL STUDIO LAMPU
       // ==========================================
-      final bukaStudioBtn = find.text('Buka Studio');
+      final bukaStudioBtn = find.text('Atur Warna');
       expect(bukaStudioBtn, findsOneWidget);
       await tester.tap(bukaStudioBtn);
       await tester.pumpAndSettle();

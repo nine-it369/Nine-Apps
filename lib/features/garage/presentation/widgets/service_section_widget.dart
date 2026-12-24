@@ -1,49 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
-import '../../../../shared/widgets/pills/borderless_status_tag.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/service_entity.dart';
 import '../../domain/entities/variant_entity.dart';
-import 'dialogs/package_child_variant_sheet.dart';
-import 'dialogs/promo_terms_dialog.dart';
+import '../blocs/booking_state.dart';
+import 'child_variant_selector.dart';
 
+/// Step 3: bundles, services and parts with inline sub-variant pickers.
 class ServiceSectionWidget extends StatefulWidget {
-  final List<ServiceEntity> availableServices;
-  final List<PackageEntity> availablePackages;
-  final List<VariantEntity> availableVariants;
-  final List<ServiceEntity> selectedServices;
-  final List<PackageEntity> selectedPackages;
-  final List<BookingVariantItemEntity> selectedVariants;
-  final Map<int, Map<int, int>> selectedPackageChildren;
-  final bool isEv;
-  final bool applyDiscount;
+  final BookingState state;
   final ValueChanged<ServiceEntity> onToggleService;
   final ValueChanged<PackageEntity> onTogglePackage;
   final void Function(VariantEntity variant, bool withInstallation) onToggleVariant;
-  final void Function(int packageId, int parentVariantId, int childVariantId) onSelectPackageChild;
-  final ValueChanged<bool> onToggleApplyDiscount;
+  final void Function(VariantEntity parent, VariantEntity child) onSelectVariantChild;
+  final void Function(int packageId, int parentVariantId, int childVariantId)
+      onSelectPackageChild;
 
   const ServiceSectionWidget({
     super.key,
-    required this.availableServices,
-    required this.availablePackages,
-    this.availableVariants = const [],
-    required this.selectedServices,
-    required this.selectedPackages,
-    this.selectedVariants = const [],
-    this.selectedPackageChildren = const {},
-    required this.isEv,
-    this.applyDiscount = true,
+    required this.state,
     required this.onToggleService,
     required this.onTogglePackage,
     required this.onToggleVariant,
+    required this.onSelectVariantChild,
     required this.onSelectPackageChild,
-    required this.onToggleApplyDiscount,
   });
 
   @override
@@ -51,519 +38,509 @@ class ServiceSectionWidget extends StatefulWidget {
 }
 
 class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
-  int _selectedTab = 0; // 0 = Paket, 1 = Layanan Satuan, 2 = Produk Satuan
+  static const _tabs = ['Paket Bundling', 'Jasa Servis', 'Sparepart Saja'];
+  static const _pageSize = 8;
+
+  int _tab = 0;
+  int _visible = _pageSize;
+  String _query = '';
+
+  bool _matches(List<String?> texts) {
+    final words = _query.trim().toLowerCase().split(RegExp(r'\s+'));
+    final haystack = texts.nonNulls.join(' ').toLowerCase();
+    return words.every(haystack.contains);
+  }
+
+  /// Selected entries first so a choice never disappears behind "show more".
+  List<T> _ordered<T>(List<T> items, bool Function(T) isSelected) => [
+        ...items.where(isSelected),
+        ...items.where((i) => !isSelected(i)),
+      ];
+
+  bool _hasPackage(PackageEntity p) => widget.state.selectedPackages.any((s) => s.id == p.id);
+  bool _hasService(ServiceEntity s) => widget.state.selectedServices.any((x) => x.id == s.id);
+  BookingVariantItemEntity? _itemOf(VariantEntity v) => widget.state.selectedVariants
+      .where((i) => i.packageId == null && v.owns(i.variantId))
+      .firstOrNull;
+
+  List<Widget> _cards() {
+    final state = widget.state;
+    switch (_tab) {
+      case 0:
+        return [
+          for (final p in _ordered(state.availablePackages, _hasPackage))
+            if (_matches([p.name, p.description])) _packageCard(p),
+        ];
+      case 1:
+        return [
+          for (final s in _ordered(state.visibleServices, _hasService))
+            if (_matches([s.name, s.shortDesc])) _serviceCard(s),
+        ];
+      default:
+        return [
+          for (final v in _ordered(state.availableVariants, (v) => _itemOf(v) != null))
+            if (_matches([v.name, v.productName, v.subtitle])) _variantCard(v),
+        ];
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Pilih Paket & Produk', style: AppTextStyles.h2),
-              const SizedBox(height: 2),
-              Text(
-                'Pilih paket bundling, layanan satuan, atau produk resmi bergaransi.',
-                style: AppTextStyles.bodyMedium,
-              ),
-              const SizedBox(height: 10),
+    final state = widget.state;
+    final cards = state.isCatalogLoading ? const <Widget>[] : _cards();
+    final error = state.visibleErrors(3)['items'];
+    final names = state.selectedItemNames;
 
-              // Switch Diskon Promo (Apple HIG Card)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: AppRadius.cardRadius,
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySurface,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.percent_rounded, size: 16, color: AppColors.primaryDark),
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NineCardHeader(
+            icon: TablerIcons.tool,
+            title: 'Katalog Servis & Modifikasi',
+            subtitle: 'Pilih paket lengkap atau jasa instalasi mandiri',
+            trailing: NineTinyPill.green('${state.selectedItemCount} Terpilih'),
+          ),
+          const SizedBox(height: 14),
+          _buildTabs(),
+          const SizedBox(height: 10),
+          NineFormField(
+            value: _query,
+            hint: 'Cari di ${_tabs[_tab].toLowerCase()}',
+            semanticLabel: 'Cari layanan',
+            icon: TablerIcons.search,
+            onChanged: (v) => setState(() {
+              _query = v;
+              _visible = _pageSize;
+            }),
+          ),
+          const SizedBox(height: 12),
+          if (state.isCatalogLoading)
+            const _CatalogSkeleton()
+          else if (cards.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                _query.trim().isEmpty
+                    ? 'Belum ada pilihan untuk kendaraan ini.'
+                    : 'Tidak ada hasil untuk "${_query.trim()}".',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyCompact,
+              ),
+            )
+          else ...[
+            for (final card in cards.take(_visible)) ...[card, const SizedBox(height: 10)],
+            if (cards.length > _visible)
+              NinePillButton(
+                label: 'Tampilkan ${cards.length - _visible} lainnya',
+                secondary: true,
+                height: 44,
+                trailing: TablerIcons.chevron_down,
+                onPressed: () => setState(() => _visible += _pageSize),
+              ),
+          ],
+          const SizedBox(height: 14),
+          _buildSummary(names, error),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabs() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: AppRadius.squircleRadius,
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < _tabs.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == _tab,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() {
+                    _tab = i;
+                    _visible = _pageSize;
+                    _query = '';
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    height: 40,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: i == _tab ? AppColors.ink : Colors.transparent,
+                      borderRadius: AppRadius.mdRadius,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text('Aktifkan Diskon Promo', style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.bold)),
-                              const SizedBox(width: 4),
-                              GestureDetector(
-                                onTap: () => PromoTermsDialog.show(context),
-                                child: const Icon(Icons.info_outline, size: 14, color: AppColors.textMuted),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _tabs[i],
+                        style: AppTextStyles.bodySmall.copyWith(
+                          fontWeight: i == _tab ? FontWeight.w800 : FontWeight.w500,
+                          color: i == _tab ? AppColors.textInverse : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummary(List<String> names, String? error) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: error != null ? AppColors.dangerBg : AppColors.surfaceMuted,
+        borderRadius: AppRadius.squircleRadius,
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Layanan Terpilih:',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                ),
+                Text(
+                  error ?? (names.isEmpty ? 'Belum ada' : names.join(', ')),
+                  maxLines: error != null ? 3 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: error != null ? AppColors.dangerText : AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            CurrencyFormatter.format(widget.state.subTotal),
+            style: AppTextStyles.tabularMedium.copyWith(color: AppColors.limeText),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _packageCard(PackageEntity p) {
+    final isEv = widget.state.isEv;
+    final selected = _hasPackage(p);
+    final price = p.effectivePrice(isEv);
+    final original = p.originalPrice(isEv);
+    final warranty = p.warrantyMonths(isEv);
+    final slots = p.choiceSlots;
+    return _OptionCard(
+      title: p.name,
+      description: p.description,
+      price: price,
+      originalPrice: original,
+      selected: selected,
+      soldOut: !p.isAvailable,
+      badges: [
+        if (original > price) (text: 'Hemat ${_percentOff(price, original)}%', lime: true),
+        if (warranty > 0) (text: 'Garansi $warranty Bln', lime: false),
+      ],
+      minutes: p.estimatedMinutes(isEv),
+      onTap: () => widget.onTogglePackage(p),
+      extra: selected && slots.isNotEmpty
+          ? [
+              for (var i = 0; i < slots.length; i++)
+                ChildVariantSelector(
+                  title: 'Varian ${i + 1}: ${slots[i].variant.displayName}',
+                  children: slots[i].variant.children,
+                  selectedId: widget.state.selectedPackageChildren[p.id]?[slots[i].variantId],
+                  onSelected: (c) =>
+                      widget.onSelectPackageChild(p.id, slots[i].variantId, c.id),
+                ),
+            ]
+          : const [],
+    );
+  }
+
+  Widget _serviceCard(ServiceEntity s) => _OptionCard(
+        title: s.name,
+        description: s.shortDesc,
+        price: s.nowPrice > 0 ? s.nowPrice : s.price,
+        originalPrice: s.price,
+        selected: _hasService(s),
+        minutes: s.estimatedMinutes,
+        badges: [if (s.warrantyMonths > 0) (text: 'Garansi ${s.warrantyMonths} Bln', lime: false)],
+        onTap: () => widget.onToggleService(s),
+      );
+
+  Widget _variantCard(VariantEntity v) {
+    final item = _itemOf(v);
+    final state = widget.state;
+    final service = v.installServiceFor(vehicleType: state.vehicleType, isEv: state.isEv);
+    // Products list one service per vehicle type; none for this vehicle means the
+    // workshop does not install it.
+    final canInstall =
+        service != null || (v.requiredServices.isEmpty && v.installationPrice > 0);
+    final promo = service?.serviceDiscPrice ?? v.installationPricePromo;
+    final installPrice = promo > 0 ? promo : service?.servicePrice ?? v.installationPrice;
+
+    return _OptionCard(
+      title: v.displayName,
+      description: v.subtitle ?? '',
+      price: v.nowPrice,
+      originalPrice: v.price,
+      selected: item != null,
+      soldOut: !v.isInStock,
+      onTap: () => widget.onToggleVariant(v, item?.withInstallation ?? false),
+      extra: item == null
+          ? const []
+          : [
+              if (v.children.isNotEmpty)
+                ChildVariantSelector(
+                  title: 'Pilih Varian',
+                  children: v.children,
+                  selectedId: item.variantId,
+                  onSelected: (c) => widget.onSelectVariantChild(v, c),
+                ),
+              if (canInstall)
+                _InstallToggle(
+                  value: item.withInstallation,
+                  price: installPrice,
+                  minutes: service?.estimatedMinutes ?? v.estimatedMinutes,
+                  onChanged: (on) => widget.onToggleVariant(v, on),
+                ),
+            ],
+    );
+  }
+
+  static int _percentOff(num price, num original) =>
+      ((original - price) / original * 100).round();
+}
+
+class _OptionCard extends StatelessWidget {
+  final String title;
+  final String description;
+  final num price;
+  final num originalPrice;
+  final bool selected;
+  final bool soldOut;
+  final int? minutes;
+  final List<({String text, bool lime})> badges;
+  final List<Widget> extra;
+  final VoidCallback onTap;
+
+  const _OptionCard({
+    required this.title,
+    required this.description,
+    required this.price,
+    required this.originalPrice,
+    required this.selected,
+    required this.onTap,
+    this.soldOut = false,
+    this.minutes,
+    this.badges = const [],
+    this.extra = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // An unavailable item can still be deselected.
+    final enabled = !soldOut || selected;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: Material(
+          color: selected ? AppColors.surface : AppColors.surfaceMuted,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.squircleRadius,
+            side: BorderSide(
+              color: selected ? AppColors.primary : AppColors.borderSubtle,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (badges.isNotEmpty || soldOut) ...[
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  if (soldOut)
+                                    const NineTinyPill(
+                                      'Stok Habis',
+                                      background: AppColors.dangerBg,
+                                      foreground: AppColors.dangerText,
+                                    ),
+                                  for (final b in badges)
+                                    NineTinyPill(
+                                      b.text,
+                                      background: b.lime ? AppColors.primary : AppColors.ink,
+                                      foreground:
+                                          b.lime ? AppColors.ink : AppColors.textInverse,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                            ],
+                            Text(
+                              title,
+                              style: AppTextStyles.labelMedium
+                                  .copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            if (description.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                description,
+                                maxLines: selected ? 4 : 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySmall
+                                    .copyWith(color: AppColors.textSecondary),
                               ),
                             ],
-                          ),
+                            if (minutes != null && minutes! > 0) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                '~$minutes menit',
+                                style: AppTextStyles.caption
+                                    .copyWith(color: AppColors.textSecondary),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
                           Text(
-                            'Klaim harga promo dengan syarat ulasan Google & IG',
-                            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                            CurrencyFormatter.format(price),
+                            style: AppTextStyles.labelMedium
+                                .copyWith(fontWeight: FontWeight.w800),
                           ),
+                          if (originalPrice > price)
+                            Text(
+                              CurrencyFormatter.format(originalPrice),
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.textSecondary,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                    Switch.adaptive(
-                      value: widget.applyDiscount,
-                      activeColor: AppColors.primary,
-                      onChanged: widget.onToggleApplyDiscount,
-                    ),
+                    ],
+                  ),
+                  for (final widget in extra) ...[
+                    const SizedBox(height: 12),
+                    const Divider(height: 1, color: AppColors.borderSubtle),
+                    const SizedBox(height: 8),
+                    widget,
                   ],
-                ),
+                ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-              const SizedBox(height: 10),
+class _InstallToggle extends StatelessWidget {
+  final bool value;
+  final num price;
+  final int minutes;
+  final ValueChanged<bool> onChanged;
 
-              // 3-Tab Segmented Control
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: AppRadius.buttonRadius,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _buildTab(
-                        label: 'Paket (${widget.availablePackages.length})',
-                        isSelected: _selectedTab == 0,
-                        onTap: () => setState(() => _selectedTab = 0),
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildTab(
-                        label: 'Layanan (${widget.availableServices.length})',
-                        isSelected: _selectedTab == 1,
-                        onTap: () => setState(() => _selectedTab = 1),
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildTab(
-                        label: 'Produk (${widget.availableVariants.length})',
-                        isSelected: _selectedTab == 2,
-                        onTap: () => setState(() => _selectedTab = 2),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+  const _InstallToggle({
+    required this.value,
+    required this.price,
+    required this.minutes,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox.square(
+          dimension: 44,
+          child: Checkbox(
+            value: value,
+            activeColor: AppColors.ink,
+            onChanged: (v) => onChanged(v ?? false),
           ),
         ),
         Expanded(
-          child: _selectedTab == 0
-              ? _buildPackagesList()
-              : _selectedTab == 1
-                  ? _buildServicesList()
-                  : _buildVariantsList(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!value),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pasang di Bengkel (+ ${CurrencyFormatter.format(price)})',
+                  style: AppTextStyles.bodySmall
+                      .copyWith(fontWeight: FontWeight.w700, color: AppColors.ink),
+                ),
+                if (minutes > 0)
+                  Text(
+                    '~$minutes menit',
+                    style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildTab({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: isSelected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x0F000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  )
-                ]
-              : null,
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
+class _CatalogSkeleton extends StatelessWidget {
+  const _CatalogSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Memuat katalog bengkel',
+      child: Column(
+        children: [
+          for (var i = 0; i < 3; i++)
+            Container(
+              height: 92,
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                borderRadius: AppRadius.squircleRadius,
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildPackagesList() {
-    if (widget.availablePackages.isEmpty) {
-      return Center(
-        child: Text('Belum ada paket bundling tersedia.', style: AppTextStyles.bodyMedium),
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: widget.availablePackages.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final pkg = widget.availablePackages[index];
-        final isSelected = widget.selectedPackages.any((p) => p.id == pkg.id);
-        final effPrice = widget.applyDiscount
-            ? pkg.effectivePrice(widget.isEv)
-            : (widget.isEv ? (pkg.evPrice > 0 ? pkg.evPrice : pkg.price) : pkg.price);
-        final hasConfigurableChildren = widget.availableVariants.any((v) => v.children.isNotEmpty);
-        final hasChildrenSelected = widget.selectedPackageChildren.containsKey(pkg.id);
-
-        return BentoCard(
-          onTap: () => widget.onTogglePackage(pkg),
-          borderColor: isSelected ? AppColors.primary : AppColors.borderSubtle,
-          backgroundColor: isSelected ? const Color(0xFFF7FBF2) : AppColors.surface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildCheckbox(isSelected),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(pkg.name, style: AppTextStyles.titleMedium),
-                            ),
-                            const SizedBox(width: 6),
-                            BorderlessStatusTag.info('PAKET'),
-                          ],
-                        ),
-                        if (pkg.description.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            pkg.description,
-                            style: AppTextStyles.bodyCompact,
-                          ),
-                        ],
-                        if (pkg.benefits.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            pkg.benefits.take(2).join(' • '),
-                            style: AppTextStyles.bodySmall.copyWith(color: AppColors.primaryDark),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            if (pkg.price > effPrice) ...[
-                              Text(
-                                CurrencyFormatter.format(pkg.price),
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Text(
-                              CurrencyFormatter.format(effPrice),
-                              style: AppTextStyles.h3.copyWith(
-                                color: AppColors.primaryDark,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              // Button pilih sub-varian jika paket dipilih & memiliki pilihan varian anak
-              if (isSelected && hasConfigurableChildren) ...[
-                const SizedBox(height: 10),
-                const Divider(height: 1, color: AppColors.borderSubtle),
-                const SizedBox(height: 8),
-                InkWell(
-                  onTap: () {
-                    PackageChildVariantSheet.show(
-                      context: context,
-                      package: pkg,
-                      allVariants: widget.availableVariants,
-                      initialSelections: widget.selectedPackageChildren[pkg.id] ?? {},
-                      onSave: (selections) {
-                        selections.forEach((parentVarId, childVarId) {
-                          widget.onSelectPackageChild(pkg.id, parentVarId, childVarId);
-                        });
-                      },
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: hasChildrenSelected ? AppColors.surface : AppColors.primarySurface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: hasChildrenSelected ? AppColors.primary : AppColors.primaryDark,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.tune_rounded, size: 14, color: AppColors.primaryDark),
-                            const SizedBox(width: 6),
-                            Text(
-                              hasChildrenSelected ? 'Kustomisasi Sub-Varian Telah Diatur' : 'Pilih Sub-Varian (Wajib)',
-                              style: AppTextStyles.caption.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          hasChildrenSelected ? 'Ubah' : 'Pilih >',
-                          style: AppTextStyles.caption.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildServicesList() {
-    if (widget.availableServices.isEmpty) {
-      return Center(
-        child: Text('Belum ada layanan tersedia untuk kategori ini.', style: AppTextStyles.bodyMedium),
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: widget.availableServices.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final service = widget.availableServices[index];
-        final isSelected = widget.selectedServices.any((s) => s.id == service.id);
-        final price = widget.applyDiscount ? service.nowPrice : service.price;
-
-        return BentoCard(
-          onTap: () => widget.onToggleService(service),
-          borderColor: isSelected ? AppColors.primary : AppColors.borderSubtle,
-          backgroundColor: isSelected ? const Color(0xFFF7FBF2) : AppColors.surface,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCheckbox(isSelected),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(service.name, style: AppTextStyles.titleMedium),
-                        ),
-                        const SizedBox(width: 6),
-                        BorderlessStatusTag.success('${service.warrantyMonths} Bln Garansi'),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      service.shortDesc,
-                      style: AppTextStyles.bodyCompact,
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.timer_outlined, size: 14, color: AppColors.textMuted),
-                            const SizedBox(width: 4),
-                            Text('${service.estimatedMinutes} menit', style: AppTextStyles.bodySmall),
-                          ],
-                        ),
-                        Text(
-                          CurrencyFormatter.format(price),
-                          style: AppTextStyles.h3.copyWith(
-                            color: AppColors.primaryDark,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildVariantsList() {
-    if (widget.availableVariants.isEmpty) {
-      return Center(
-        child: Text('Belum ada produk suku cadang tersedia.', style: AppTextStyles.bodyMedium),
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: widget.availableVariants.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final variant = widget.availableVariants[index];
-        final selectedItem = widget.selectedVariants
-            .where((v) => v.variantId == variant.id && v.packageId == null)
-            .firstOrNull;
-        final isSelected = selectedItem != null;
-        final isOutOfStock = !variant.isInStock;
-        final price = widget.applyDiscount ? variant.nowPrice : variant.price;
-        final installPrice = widget.applyDiscount ? variant.installationPricePromo : variant.installationPrice;
-
-        return BentoCard(
-          onTap: isOutOfStock ? null : () => widget.onToggleVariant(variant, selectedItem?.withInstallation ?? false),
-          borderColor: isSelected ? AppColors.primary : AppColors.borderSubtle,
-          backgroundColor: isOutOfStock
-              ? AppColors.surfaceMuted.withValues(alpha: 0.6)
-              : isSelected
-                  ? const Color(0xFFF7FBF2)
-                  : AppColors.surface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildCheckbox(isSelected),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(variant.displayName, style: AppTextStyles.titleMedium),
-                            ),
-                            const SizedBox(width: 6),
-                            if (isOutOfStock)
-                              BorderlessStatusTag.error('Stok Habis')
-                            else if (variant.stock != null)
-                              BorderlessStatusTag.neutral('Stok: ${variant.stock}'),
-                          ],
-                        ),
-                        if (variant.subtitle != null && variant.subtitle!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(variant.subtitle!, style: AppTextStyles.bodyCompact),
-                        ],
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            if (variant.sku != null && variant.sku!.isNotEmpty)
-                              Text('SKU: ${variant.sku}', style: AppTextStyles.caption.copyWith(color: AppColors.textMuted))
-                            else
-                              const SizedBox.shrink(),
-                            Text(
-                              CurrencyFormatter.format(price),
-                              style: AppTextStyles.h3.copyWith(
-                                color: AppColors.primaryDark,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              // Opsi pasang di bengkel jika produk dipilih
-              if (isSelected && !isOutOfStock) ...[
-                const SizedBox(height: 8),
-                const Divider(height: 1, color: AppColors.borderSubtle),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: selectedItem.withInstallation,
-                          activeColor: AppColors.primary,
-                          onChanged: (val) {
-                            widget.onToggleVariant(variant, val == true);
-                          },
-                        ),
-                        Text(
-                          'Pasang di Bengkel (+ ${CurrencyFormatter.format(installPrice)})',
-                          style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        const Icon(Icons.timer_outlined, size: 14, color: AppColors.textMuted),
-                        const SizedBox(width: 4),
-                        Text('${variant.estimatedMinutes} mnt', style: AppTextStyles.caption),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCheckbox(bool isSelected) {
-    return Container(
-      width: 24,
-      height: 24,
-      margin: const EdgeInsets.only(top: 2, right: 12),
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.primary : Colors.transparent,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isSelected ? AppColors.primary : AppColors.border,
-          width: 2,
-        ),
-      ),
-      child: isSelected
-          ? const Icon(Icons.check_rounded, size: 16, color: AppColors.textPrimary)
-          : null,
     );
   }
 }

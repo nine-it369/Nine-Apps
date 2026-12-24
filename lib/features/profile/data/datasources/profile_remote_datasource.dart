@@ -13,7 +13,6 @@ abstract class IProfileRemoteDataSource {
     String? email,
   });
   Future<void> changePassword({
-    required String oldPassword,
     required String newPassword,
   });
   Future<List<VoucherModel>> getCustomerVouchers();
@@ -48,34 +47,26 @@ class ProfileRemoteDataSourceImpl implements IProfileRemoteDataSource {
     required String name,
     String? email,
   }) async {
-    final body = <String, dynamic>{
-      'customer_name': name,
-    };
-    if (email != null) {
-      body['email'] = email;
-    }
     final response = await garageApiClient.put(
       ApiEndpoints.customerProfile,
-      data: body,
+      data: {'name': name, 'email': ?email},
     );
-    if (response.statusCode == 200 && response.data != null) {
-      final data = response.data['data'] as Map<String, dynamic>? ?? {};
-      final userData = data['user'] as Map<String, dynamic>? ?? data;
-      return UserModel.fromJson(userData);
+    if (response.statusCode != 200) {
+      throw const ServerException(message: 'Gagal memperbarui profil pengguna.');
     }
-    throw const ServerException(message: 'Gagal memperbarui profil pengguna.');
+    // The update answers without a body, so read the saved profile back.
+    return getProfile();
   }
 
   @override
   Future<void> changePassword({
-    required String oldPassword,
     required String newPassword,
   }) async {
     final response = await garageApiClient.post(
-      '/auth/change-password',
+      ApiEndpoints.passwordChange,
       data: {
-        'old_password': oldPassword,
         'new_password': newPassword,
+        'confirmation_new_password': newPassword,
       },
     );
     if (response.statusCode != 200) {
@@ -85,23 +76,21 @@ class ProfileRemoteDataSourceImpl implements IProfileRemoteDataSource {
 
   @override
   Future<List<VoucherModel>> getCustomerVouchers() async {
-    try {
-      final response = await garageApiClient.get(ApiEndpoints.vouchers);
-      if (response.statusCode == 200 && response.data != null) {
-        final data = response.data['data'] as List<dynamic>? ?? [];
-        return data
-            .map((e) => VoucherModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (_) {}
-    return [];
+    final response = await garageApiClient.get(ApiEndpoints.vouchers);
+    if (response.statusCode == 200 && response.data != null) {
+      final data = response.data['data'] as List<dynamic>? ?? [];
+      return data
+          .map((e) => VoucherModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw const ServerException(message: 'Gagal memuat daftar voucher.');
   }
 
   @override
   Future<List<CustomerAddressModel>> getAddresses() async {
     // Errors propagate to the repository (mapExceptionToFailure) instead of
     // pretending the list is empty (review-fase-4.md F4-11).
-    final response = await _mallClient.get<Map<String, dynamic>>('/addresses');
+    final response = await _mallClient.get<Map<String, dynamic>>(ApiEndpoints.mallAddresses);
     final data = response.data?['data'];
     if (response.statusCode == 200 && data is List) {
       return data.whereType<Map<String, dynamic>>().map(CustomerAddressModel.fromJson).toList();

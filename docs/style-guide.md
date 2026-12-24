@@ -6,6 +6,21 @@
 
 ---
 
+> **Pembaruan Desember 2026 — prototipe adalah acuan utama.** Tampilan mengikuti prototipe `Q4 Planning/index.html`. Bila bagian lain dokumen ini berbeda, yang berlaku adalah tabel berikut (nilai kode ada di `lib/core/theme`):
+>
+> | Elemen | Aturan yang berlaku |
+> | :--- | :--- |
+> | Tombol aksi utama | `NinePillButton`: kapsul `ink` `#231F20`, teks putih. Hijau Nine dipakai sebagai aksen dan status aktif. |
+> | Kartu | `BentoCard`, radius 16px. Kartu anggota & dialog 24px, bottom sheet 32px. |
+> | Input | `NineFieldGroup` + `NineFormField` / `NineSelectField`, radius 16px, tinggi minimal 44px. |
+> | Header tab utama | Pola karbon gelap (`NinePatternHeader`). |
+> | Header sub layar | Putih, tombol kembali kotak 44px (`NineSubScreenHeader`). |
+> | Angka & harga | Plus Jakarta Sans angka tabular; JetBrains Mono hanya untuk kode (SPK, pesanan, voucher, UUID). |
+> | Tombol kecil di dalam kartu | Boleh 32-38px mengikuti prototipe. |
+> | Fitur tanpa backend | Data demo hanya di flavor `dev`; staging & production menampilkan "Segera Hadir". |
+
+---
+
 ## 1. Filosofi & Prinsip Utama Desain
 
 Sistem antarmuka **Nine AutoSeries®** dibangun di atas empat pilar filosofis berstandar **Apple Human Interface Guidelines (HIG)**:

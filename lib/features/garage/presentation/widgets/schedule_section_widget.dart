@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
-import '../../../../shared/widgets/pills/borderless_status_tag.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/workshop_entity.dart';
 import '../../domain/utils/slot_calculator.dart';
-import 'dialogs/slot_conflict_sheet.dart';
 
+/// Step 4: branch, arrival date and 30-minute slot.
 class ScheduleSectionWidget extends StatelessWidget {
   final List<WorkshopEntity> workshops;
   final WorkshopEntity? selectedWorkshop;
@@ -17,11 +18,11 @@ class ScheduleSectionWidget extends StatelessWidget {
   final List<BookingAvailabilityEntity> timeSlots;
   final String? selectedHour;
   final int estimatedMinutes;
-  final int slotsNeeded;
   final int requiredTechnicians;
   final bool isMultiDay;
   final String? endDate;
-  final SlotValidationResult? slotConflict;
+  final bool isLoadingSlots;
+  final Map<String, String> errors;
   final ValueChanged<WorkshopEntity> onSelectWorkshop;
   final ValueChanged<DateTime> onSelectDate;
   final ValueChanged<String> onSelectTimeSlot;
@@ -33,357 +34,454 @@ class ScheduleSectionWidget extends StatelessWidget {
     required this.selectedDate,
     required this.timeSlots,
     required this.selectedHour,
-    this.estimatedMinutes = 60,
-    this.slotsNeeded = 2,
-    this.requiredTechnicians = 1,
-    this.isMultiDay = false,
-    this.endDate,
-    this.slotConflict,
+    required this.estimatedMinutes,
     required this.onSelectWorkshop,
     required this.onSelectDate,
     required this.onSelectTimeSlot,
+    this.requiredTechnicians = 1,
+    this.isMultiDay = false,
+    this.endDate,
+    this.isLoadingSlots = false,
+    this.errors = const {},
   });
+
+  bool _fits(BookingAvailabilityEntity slot) => SlotCalculator.validateConsecutiveSlots(
+        startHour: slot.hour,
+        availability: timeSlots,
+        totalMinutes: estimatedMinutes,
+        techniciansNeeded: requiredTechnicians,
+      ).isValid;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    final available = timeSlots.where(_fits).length;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final month = selectedDate ?? today;
+
+    return BentoCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Jadwal & Lokasi Bengkel', style: AppTextStyles.h2),
-          const SizedBox(height: 4),
-          Text(
-            'Pilih cabang resmi dan slot jam. Ketersediaan slot diperbarui secara realtime.',
-            style: AppTextStyles.bodyMedium,
+          const NineCardHeader(
+            icon: TablerIcons.building_store,
+            title: 'Pilih Cabang Bengkel Resmi',
+            subtitle: 'Dilengkapi pit modifikasi & teknisi bersertifikasi',
           ),
-          const SizedBox(height: 16),
-
-          Text('Pilih Cabang Bengkel *', style: AppTextStyles.h3),
-          const SizedBox(height: 8),
-          ...workshops.map((ws) {
-            final isSelected = selectedWorkshop?.id == ws.id;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: BentoCard(
-                onTap: () => onSelectWorkshop(ws),
-                borderColor: isSelected ? AppColors.primary : AppColors.borderSubtle,
-                backgroundColor: isSelected ? const Color(0xFFF7FBF2) : AppColors.surface,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary : AppColors.surfaceMuted,
-                        borderRadius: AppRadius.smRadius,
-                      ),
-                      child: Icon(
-                        Icons.store_mall_directory_rounded,
-                        color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(ws.name, style: AppTextStyles.titleMedium),
-                              ),
-                              BorderlessStatusTag.info(ws.code),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            ws.address,
-                            style: AppTextStyles.bodySmall,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (isSelected) ...[
-                      const SizedBox(width: 8),
-                      const Icon(Icons.check_circle_rounded, color: AppColors.primaryDark, size: 22),
-                    ],
-                  ],
-                ),
+          const SizedBox(height: 10),
+          for (final ws in workshops) ...[
+            _BranchCard(
+              workshop: ws,
+              selected: ws.id == selectedWorkshop?.id,
+              onTap: () => onSelectWorkshop(ws),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (errors['workshop'] != null) _ErrorLine(errors['workshop']!),
+          const _SectionDivider(),
+          _SectionTitle(
+            'Pilih Tanggal Kedatangan',
+            trailing: Text(
+              DateTimeUtils.monthYear(month),
+              style: AppTextStyles.bodySmall.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.limeText,
               ),
-            );
-          }),
-
-          const SizedBox(height: 16),
-
-          Text('Tanggal Kedatangan *', style: AppTextStyles.h3),
-          const SizedBox(height: 8),
+            ),
+          ),
           SizedBox(
-            height: 72,
+            height: 54,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: 14,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final date = DateTime.now().add(Duration(days: index));
-                final isSelected = selectedDate != null &&
-                    selectedDate!.year == date.year &&
-                    selectedDate!.month == date.month &&
-                    selectedDate!.day == date.day;
-
-                return GestureDetector(
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (context, i) {
+                final date = DateTime(today.year, today.month, today.day + 1 + i);
+                return _DateChip(
+                  date: date,
+                  selected: DateUtils.isSameDay(date, selectedDate),
                   onTap: () => onSelectDate(date),
-                  child: Container(
-                    width: 60,
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.obsidian : AppColors.surface,
-                      borderRadius: AppRadius.buttonRadius,
-                      border: Border.all(
-                        color: isSelected ? AppColors.obsidian : AppColors.border,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          _getDayName(date.weekday),
-                          style: AppTextStyles.caption.copyWith(
-                            color: isSelected
-                                ? AppColors.textInverse.withValues(alpha: 0.7)
-                                : AppColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${date.day}',
-                          style: AppTextStyles.h3.copyWith(
-                            color: isSelected ? AppColors.textInverse : AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          _getMonthName(date.month),
-                          style: AppTextStyles.caption.copyWith(
-                            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 );
               },
             ),
           ),
-
-          // Multi-day Rollover Alert
-          if (isMultiDay && endDate != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: AppRadius.cardRadius,
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.date_range_rounded, size: 20, color: Color(0xFFD97706)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Pengerjaan Multi-Hari', style: AppTextStyles.labelMedium.copyWith(color: const Color(0xFF92400E), fontWeight: FontWeight.bold)),
-                        Text(
-                          'Layanan retrofit/bi-led membutuhkan waktu lebih dari 1 hari operasional. Estimasi pengerjaan selesai pada $endDate.',
-                          style: AppTextStyles.caption.copyWith(color: const Color(0xFFB45309)),
-                        ),
-                      ],
-                    ),
+          const SizedBox(height: 12),
+          const _SectionDivider(),
+          _SectionTitle(
+            'Pilih Jam Kedatangan (Slot 30 Menit)',
+            trailing: isLoadingSlots
+                ? null
+                : NineTinyPill(
+                    '$available Jam Tersedia',
+                    background: available > 0 ? AppColors.successBg : AppColors.dangerBg,
+                    foreground: available > 0 ? AppColors.limeText : AppColors.dangerText,
                   ),
-                ],
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 20),
-
-          // Duration & Tech Requirement Indicator
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: AppRadius.cardRadius,
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.schedule_rounded, size: 16, color: AppColors.primaryDark),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Kebutuhan: ~$estimatedMinutes menit ($slotsNeeded slot berurutan, $requiredTechnicians teknisi)',
-                    style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                  ),
-                ),
-              ],
-            ),
           ),
-
-          const SizedBox(height: 14),
-
-          Text('Pilih Jam Kedatangan *', style: AppTextStyles.h3),
-          const SizedBox(height: 4),
-          Text(
-            selectedDate != null
-                ? 'Jadwal untuk: ${DateTimeUtils.formatDisplayDate(selectedDate!)}'
-                : 'Pilih tanggal di atas terlebih dahulu',
-            style: AppTextStyles.bodySmall,
-          ),
-
-          if (slotConflict != null) ...[
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: () {
-                SlotConflictSheet.show(
-                  context: context,
-                  conflict: slotConflict!,
-                  onSelectSuggestedSlot: onSelectTimeSlot,
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.errorSurface,
-                  borderRadius: AppRadius.cardRadius,
-                  border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.error),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Jam yang dipilih bentrok. Ketuk untuk melihat saran jam lain >',
-                        style: AppTextStyles.caption.copyWith(color: AppColors.error, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+          if (isLoadingSlots)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
                 ),
               ),
-            ),
-          ],
-
-          const SizedBox(height: 10),
-          if (timeSlots.isEmpty)
-            BentoCard(
+            )
+          else if (timeSlots.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'Tidak ada slot tersedia atau bengkel tutup pada tanggal ini. Silakan pilih tanggal lain.',
-                style: AppTextStyles.bodyMedium,
+                'Bengkel tidak menerima booking pada tanggal ini. Silakan pilih tanggal lain.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyCompact,
               ),
             )
           else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: timeSlots.map((slot) {
-                final isSelected = selectedHour == slot.hour;
-                final isAvailable = slot.isAvailable;
-
-                return GestureDetector(
-                  onTap: isAvailable ? () => onSelectTimeSlot(slot.hour) : null,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primary
-                          : (isAvailable ? AppColors.surface : AppColors.surfaceMuted),
-                      borderRadius: AppRadius.buttonRadius,
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.primary
-                            : (isAvailable ? AppColors.border : AppColors.borderSubtle),
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.access_time_rounded,
-                              size: 14,
-                              color: isSelected
-                                  ? AppColors.textPrimary
-                                  : (isAvailable ? AppColors.textPrimary : AppColors.textMuted),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              slot.hour,
-                              style: AppTextStyles.mono.copyWith(
-                                color: isSelected
-                                    ? AppColors.textPrimary
-                                    : (isAvailable ? AppColors.textPrimary : AppColors.textMuted),
-                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                decoration: !isAvailable ? TextDecoration.lineThrough : null,
-                              ),
-                            ),
-                          ],
+            LayoutBuilder(
+              builder: (context, box) {
+                const gap = 8.0;
+                final columns = box.maxWidth > 520 ? 6 : 3;
+                final width = (box.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final slot in timeSlots)
+                      SizedBox(
+                        width: width,
+                        child: _SlotButton(
+                          slot: slot,
+                          enabled: _fits(slot),
+                          selected: slot.hour == selectedHour,
+                          onTap: () => onSelectTimeSlot(slot.hour),
                         ),
-                        if (isAvailable)
-                          Text(
-                            'Sisa ${slot.remainingCapacity} pit',
-                            style: AppTextStyles.caption.copyWith(
-                              color: isSelected ? AppColors.textPrimary : AppColors.primaryDark,
-                            ),
-                          )
-                        else
-                          Text(
-                            slot.status == 'locked' ? 'Ditahan' : 'Penuh',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.danger,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 );
-              }).toList(),
+              },
             ),
-          const SizedBox(height: 24),
+          if (errors['hour'] != null) _ErrorLine(errors['hour']!),
+          const SizedBox(height: 14),
+          _EstimateBox(
+            minutes: estimatedMinutes,
+            startHour: selectedHour,
+            isMultiDay: isMultiDay,
+            endDate: endDate,
+          ),
         ],
       ),
     );
   }
+}
 
-  String _getDayName(int weekday) {
-    switch (weekday) {
-      case 1:
-        return 'SEN';
-      case 2:
-        return 'SEL';
-      case 3:
-        return 'RAB';
-      case 4:
-        return 'KAM';
-      case 5:
-        return 'JUM';
-      case 6:
-        return 'SAB';
-      case 7:
-        return 'MIN';
-      default:
-        return '';
-    }
+class _SectionDivider extends StatelessWidget {
+  const _SectionDivider();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.only(top: 4, bottom: 10),
+        child: Divider(height: 1, color: AppColors.borderSubtle),
+      );
+}
+
+class _ErrorLine extends StatelessWidget {
+  final String text;
+
+  const _ErrorLine(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          text,
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.dangerText,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+
+  const _SectionTitle(this.title, {this.trailing});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: AppTextStyles.tabularSmall.copyWith(letterSpacing: 0.5),
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          ],
+        ),
+      );
+}
+
+class _BranchCard extends StatelessWidget {
+  final WorkshopEntity workshop;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _BranchCard({required this.workshop, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.squircleRadius,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            borderRadius: AppRadius.squircleRadius,
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.borderSubtle,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      workshop.name,
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (workshop.code.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    NineTinyPill(
+                      workshop.code,
+                      background: selected ? AppColors.primary : AppColors.border,
+                      foreground: selected ? AppColors.ink : AppColors.textSecondary,
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                workshop.address,
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DateChip extends StatelessWidget {
+  final DateTime date;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DateChip({required this.date, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: DateTimeUtils.dayAndDate(date),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.squircleRadius,
+        child: Container(
+          width: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            borderRadius: AppRadius.squircleRadius,
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.borderSubtle,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  DateTimeUtils.dayAbbreviation(date),
+                  style: AppTextStyles.caption.copyWith(
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    color: selected ? AppColors.limeText : AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  date.day.toString().padLeft(2, '0'),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SlotButton extends StatelessWidget {
+  final BookingAvailabilityEntity slot;
+  final bool enabled;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SlotButton({
+    required this.slot,
+    required this.enabled,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final capacity = slot.remainingCapacity;
+    final (status, color) = selected
+        ? ('Dipilih', AppColors.limeText)
+        : !enabled
+            ? (capacity > 0 ? 'Teknisi Kurang' : 'Penuh', AppColors.dangerText)
+            : ('$capacity Slot Tersisa', capacity <= 1 ? AppColors.warningText : AppColors.limeText);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      child: Opacity(
+        opacity: enabled || selected ? 1 : 0.45,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: AppRadius.squircleRadius,
+          child: Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.surface : AppColors.surfaceMuted,
+              borderRadius: AppRadius.squircleRadius,
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.borderSubtle,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${slot.hour} WIB',
+                    style: AppTextStyles.labelMedium.copyWith(
+                      fontWeight: enabled ? FontWeight.w800 : FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    status,
+                    style: AppTextStyles.caption
+                        .copyWith(fontWeight: FontWeight.w700, color: color),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EstimateBox extends StatelessWidget {
+  static const _closingMinutes = 18 * 60;
+
+  final int minutes;
+  final String? startHour;
+  final bool isMultiDay;
+  final String? endDate;
+
+  const _EstimateBox({
+    required this.minutes,
+    required this.startHour,
+    required this.isMultiDay,
+    required this.endDate,
+  });
+
+  static String _hours(int minutes) {
+    final hours = minutes / 60;
+    return hours == hours.roundToDouble()
+        ? '${hours.round()} Jam'
+        : '${hours.toStringAsFixed(1).replaceAll('.', ',')} Jam';
   }
 
-  String _getMonthName(int month) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    return months[month - 1];
+  String get _description {
+    final parts = startHour?.split(':');
+    if (parts == null || parts.length < 2) {
+      return 'Pilih jam kedatangan untuk melihat perkiraan waktu selesai.';
+    }
+    if (isMultiDay && endDate != null) {
+      return 'Kedatangan pukul $startHour WIB. Pengerjaan diperkirakan selesai pada '
+          '${DateTimeUtils.apiDateLabel(endDate!)}, sehingga unit perlu menginap di bengkel.';
+    }
+    final end = (int.tryParse(parts[0]) ?? 0) * 60 + (int.tryParse(parts[1]) ?? 0) + minutes;
+    if (end > _closingMinutes) {
+      return 'Kedatangan pukul $startHour WIB. Pengerjaan bisa melewati jam operasional; '
+          'bengkel akan mengonfirmasi waktu pengambilan unit.';
+    }
+    final endLabel = '${(end ~/ 60).toString().padLeft(2, '0')}:'
+        '${(end % 60).toString().padLeft(2, '0')}';
+    return 'Kedatangan pukul $startHour WIB diperkirakan selesai pukul $endLabel WIB. '
+        'Unit siap diambil di hari yang sama tanpa rawat inap.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: AppRadius.squircleRadius,
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(TablerIcons.clock_check, size: 17, color: AppColors.ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Estimasi Pengerjaan: ~$minutes Menit (${_hours(minutes)})',
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _description,
+                  style: AppTextStyles.bodySmall
+                      .copyWith(color: AppColors.textSecondary, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

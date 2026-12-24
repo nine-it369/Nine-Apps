@@ -19,6 +19,7 @@ class MallCheckoutState extends Equatable {
   final int availableKoin;
   final bool isPreviewing;
   final MallPaymentSessionEntity? paymentSession;
+  final MallAppliedVoucher? voucher;
   final String? errorMessage;
 
   const MallCheckoutState({
@@ -34,6 +35,7 @@ class MallCheckoutState extends Equatable {
     this.availableKoin = 0,
     this.isPreviewing = false,
     this.paymentSession,
+    this.voucher,
     this.errorMessage,
   });
 
@@ -54,6 +56,7 @@ class MallCheckoutState extends Equatable {
       paymentMethodSlug: selectedPaymentSlug,
       useKoin: useKoin,
       koinUsed: useKoin ? _koinToUse : 0,
+      voucher: voucher,
     );
   }
 
@@ -72,6 +75,8 @@ class MallCheckoutState extends Equatable {
     bool? useKoin,
     bool? isPreviewing,
     MallPaymentSessionEntity? paymentSession,
+    MallAppliedVoucher? voucher,
+    bool clearVoucher = false,
     String? errorMessage,
   }) {
     return MallCheckoutState(
@@ -87,6 +92,7 @@ class MallCheckoutState extends Equatable {
       availableKoin: availableKoin,
       isPreviewing: isPreviewing ?? this.isPreviewing,
       paymentSession: paymentSession ?? this.paymentSession,
+      voucher: clearVoucher ? null : (voucher ?? this.voucher),
       errorMessage: errorMessage,
     );
   }
@@ -105,6 +111,7 @@ class MallCheckoutState extends Equatable {
         availableKoin,
         isPreviewing,
         paymentSession,
+        voucher,
         errorMessage,
       ];
 }
@@ -121,16 +128,18 @@ class StartMallCheckoutEvent extends MallCheckoutEvent {
   final int? addressId;
   final int? warehouseId;
   final int availableKoin;
+  final bool useKoin;
 
   const StartMallCheckoutEvent({
     required this.items,
     required this.addressId,
     this.warehouseId,
     this.availableKoin = 0,
+    this.useKoin = false,
   });
 
   @override
-  List<Object?> get props => [items, addressId, warehouseId, availableKoin];
+  List<Object?> get props => [items, addressId, warehouseId, availableKoin, useKoin];
 }
 
 class SelectMallShippingEvent extends MallCheckoutEvent {
@@ -160,6 +169,16 @@ class ToggleMallKoinEvent extends MallCheckoutEvent {
   List<Object?> get props => [enabled];
 }
 
+/// Null removes the voucher.
+class ApplyMallVoucherEvent extends MallCheckoutEvent {
+  final MallAppliedVoucher? voucher;
+
+  const ApplyMallVoucherEvent(this.voucher);
+
+  @override
+  List<Object?> get props => [voucher];
+}
+
 class SubmitMallCheckoutEvent extends MallCheckoutEvent {
   const SubmitMallCheckoutEvent();
 }
@@ -182,6 +201,7 @@ class MallCheckoutBloc extends Bloc<MallCheckoutEvent, MallCheckoutState> {
     on<SelectMallShippingEvent>(_onSelectShipping);
     on<SelectMallPaymentMethodEvent>(_onSelectPayment);
     on<ToggleMallKoinEvent>(_onToggleKoin);
+    on<ApplyMallVoucherEvent>(_onApplyVoucher);
     on<SubmitMallCheckoutEvent>(_onSubmit);
   }
 
@@ -193,6 +213,7 @@ class MallCheckoutBloc extends Bloc<MallCheckoutEvent, MallCheckoutState> {
         addressId: event.addressId,
         warehouseId: event.warehouseId,
         availableKoin: event.availableKoin,
+        useKoin: event.useKoin && event.availableKoin > 0,
       ),
     );
     if (event.addressId == null || event.items.isEmpty) return;
@@ -224,6 +245,19 @@ class MallCheckoutBloc extends Bloc<MallCheckoutEvent, MallCheckoutState> {
     if (state.availableKoin <= 0) return;
     emit(state.copyWith(useKoin: event.enabled));
     await _preview(emit);
+  }
+
+  /// A voucher the backend refuses is dropped again, with its reason shown.
+  Future<void> _onApplyVoucher(
+    ApplyMallVoucherEvent event,
+    Emitter<MallCheckoutState> emit,
+  ) async {
+    emit(state.copyWith(voucher: event.voucher, clearVoucher: event.voucher == null));
+    await _preview(emit);
+    if (event.voucher != null && state.voucher == event.voucher && state.errorMessage != null) {
+      final reason = state.errorMessage;
+      emit(state.copyWith(clearVoucher: true, errorMessage: reason));
+    }
   }
 
   /// Latest-wins: a slower, older preview never overwrites a newer one.

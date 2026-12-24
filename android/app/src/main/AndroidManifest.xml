@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug and profile builds declare this themselves; release needs it here. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="nine_apps"
         android:name="${applicationName}"

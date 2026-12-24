@@ -1,221 +1,216 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
-import 'package:nine_ui_app/nine_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/bento/bento_card.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
+import '../../domain/entities/customer_account_entities.dart';
+import '../blocs/koin_history_cubit.dart';
+import '../blocs/profile_bloc.dart';
+import '../widgets/account_sub_screen.dart';
 
-/// SCR-25: Loyalty N-Coins & VIP Pass Screen (screen-profile-loyalty)
-/// Replicates D:\Q4 Planning\design\src\modules\settings\settings.template.html (lines 459-522)
+final _points = NumberFormat.decimalPattern('id_ID');
+
+/// SCR-26: Nine VIP Pass & N-Coins.
 class LoyaltyPointsScreen extends StatelessWidget {
   const LoyaltyPointsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF6),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: NineSpringTap(
-          onTap: () => Navigator.pop(context),
-          child: const Center(
-            child: Icon(TablerIcons.chevron_left, color: Color(0xFF18191D)),
-          ),
+    final balance = context.select((ProfileBloc bloc) => bloc.state.user.nineKoinBalance);
+    return AccountSubScreen(
+      title: 'Nine VIP Pass & N-Coins',
+      subtitle: 'Saldo poin loyalitas & riwayat penukaran',
+      children: [
+        _PassCard(balance: balance),
+        const SizedBox(height: 14),
+        BlocBuilder<KoinHistoryCubit, KoinHistoryState>(
+          builder: (context, state) => _HistoryCard(state: state),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Nine VIP Pass & N-Coins',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF18191D)),
-            ),
-            Text(
-              'Saldo poin loyalitas & riwayat penukaran',
-              style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
-            ),
-          ],
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.black.withAlpha(12), height: 1),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      ],
+    );
+  }
+}
+
+class _PassCard extends StatelessWidget {
+  final int balance;
+
+  const _PassCard({required this.balance});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppColors.ink, borderRadius: AppRadius.cardRadius),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // VIP Gold Pass Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF231F20), Color(0xFF141715)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          Row(
+            children: [
+              NineTinyPill(
+                'VIP GOLD PASS',
+                background: AppColors.primary.withValues(alpha: 0.2),
+                foreground: AppColors.primary,
               ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withAlpha(25)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1F000000),
-                  blurRadius: 16,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              const Spacer(),
+              const Icon(TablerIcons.crown, size: 20, color: AppColors.gold),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text.rich(
+            TextSpan(
+              text: _points.format(balance),
+              style: AppTextStyles.monoLarge.copyWith(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textInverse,
+              ),
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8DC63F).withAlpha(45),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFF8DC63F), width: 0.8),
-                      ),
-                      child: const Text(
-                        'VIP GOLD PASS',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF8DC63F),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    const Icon(TablerIcons.crown, color: Color(0xFFBA983D), size: 22),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  '2.450 N-Coins',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Setara dengan potongan tunai Rp 24.500 saat checkout',
-                  style: TextStyle(fontSize: 11, color: Colors.white.withAlpha(190)),
-                ),
-                const SizedBox(height: 16),
-                NineSpringTap(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Poin siap digunakan saat checkout Nine Mall.')),
-                    );
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'Gunakan Poin di Nine Mall',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF231F20),
-                      ),
-                    ),
+                TextSpan(
+                  text: ' N-Coins',
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: AppColors.textInverse.withValues(alpha: 0.6),
                   ),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(height: 20),
-
-          const Text(
-            'RIWAYAT POIN TERBARU',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF6B7280),
-              letterSpacing: 0.8,
+          const SizedBox(height: 4),
+          Text(
+            // The backend values one coin at one rupiah.
+            'Setara dengan potongan tunai ${formatMallRupiah(balance)} saat checkout',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textInverse.withValues(alpha: 0.75),
             ),
           ),
-          const SizedBox(height: 8),
-
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.black.withAlpha(15)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x06000000),
-                  blurRadius: 10,
-                  offset: Offset(0, 2),
-                ),
-              ],
+          const SizedBox(height: 14),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.ink,
+              minimumSize: const Size.fromHeight(44),
+              shape: const StadiumBorder(),
             ),
-            child: Column(
-              children: [
-                _buildHistoryItem(
-                  title: 'Instalasi BiLED Matrix Pro',
-                  dateBranch: '04 Nov 2026 • Cabang Surabaya',
-                  points: '+1.250',
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0x0F000000)),
-                _buildHistoryItem(
-                  title: 'Belanja Lampu Tembak Q5 PRO',
-                  dateBranch: '19 Okt 2026 • Nine Mall',
-                  points: '+1.400',
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0x0F000000)),
-                _buildHistoryItem(
-                  title: 'Penukaran Diskon Servis',
-                  dateBranch: '01 Okt 2026 • Nine Garage',
-                  points: '-200',
-                  isPositive: false,
-                ),
-              ],
+            onPressed: () => context.push(RouteNames.mallCart),
+            child: Text(
+              'Gunakan Poin di Keranjang',
+              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildHistoryItem({
-    required String title,
-    required String dateBranch,
-    required String points,
-    bool isPositive = true,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+class _HistoryCard extends StatelessWidget {
+  final KoinHistoryState state;
+
+  const _HistoryCard({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = state.transactions;
+    final error = state.errorMessage;
+    return BentoCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF18191D)),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                dateBranch,
-                style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
-              ),
-            ],
+          Container(
+            color: AppColors.surfaceMuted,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(
+              'RIWAYAT POIN TERBARU',
+              style: AppTextStyles.tabularSmall.copyWith(letterSpacing: 0.6),
+            ),
           ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Text(
+                    error,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 10),
+                  NinePillButton(
+                    label: 'Coba Lagi',
+                    secondary: true,
+                    height: 44,
+                    onPressed: () => context.read<KoinHistoryCubit>().load(),
+                  ),
+                ],
+              ),
+            )
+          else if (rows == null)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            )
+          else if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Belum ada transaksi N-Coins. Poin didapat dari belanja di Nine Mall.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+            )
+          else
+            for (final (index, row) in rows.indexed) ...[
+              if (index > 0) const Divider(height: 1, color: AppColors.borderSubtle),
+              _HistoryRow(row),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  final KoinTransactionEntity row;
+
+  const _HistoryRow(this.row);
+
+  @override
+  Widget build(BuildContext context) {
+    final date = row.createdAt;
+    final earned = row.amount > 0;
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row.description,
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+                ),
+                if (date != null)
+                  Text(
+                    formatAccountDate(date),
+                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
-            points,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-              color: isPositive ? const Color(0xFF047857) : AppColors.error,
+            '${earned ? '+' : ''}${_points.format(row.amount)}',
+            style: AppTextStyles.mono.copyWith(
+              fontWeight: FontWeight.w800,
+              color: earned ? AppColors.successText : AppColors.textSecondary,
             ),
           ),
         ],

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/bento/bento_card.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../profile/domain/entities/customer_address_entity.dart';
 import '../../../profile/presentation/blocs/profile_bloc.dart';
 import '../../../profile/presentation/blocs/profile_state.dart';
@@ -16,8 +16,8 @@ import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_bloc.dart';
 import '../blocs/mall_checkout_bloc.dart';
 import '../blocs/mall_event.dart';
-import '../blocs/mall_state.dart';
 import '../widgets/mall_shared_widgets.dart';
+import 'mall_cart_screen.dart' show MallKoinCard;
 
 /// SCR-12: Mall Checkout Screen (`/mall/checkout`).
 /// Every amount comes from `POST /orders/preview`; couriers from its
@@ -49,12 +49,16 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
   void _start() {
     final mall = context.read<MallBloc>().state;
     final profile = context.read<ProfileBloc>().state;
-    context.read<MallCheckoutBloc>().add(
+    final checkout = context.read<MallCheckoutBloc>();
+    // A new address restarts the checkout; keep the N-Coins choice made here.
+    final isFirst = checkout.state.status == MallCheckoutStatus.initial;
+    checkout.add(
           StartMallCheckoutEvent(
             items: mall.selectedCartItems,
             addressId: _primaryAddress(profile)?.id,
             warehouseId: mall.selectedWarehouse?.id,
             availableKoin: profile.user.nineKoinBalance,
+            useKoin: isFirst ? mall.useKoin : checkout.state.useKoin,
           ),
         );
   }
@@ -62,7 +66,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
   void _onCheckoutChanged(BuildContext context, MallCheckoutState state) {
     final session = state.paymentSession;
     if (state.status == MallCheckoutStatus.paymentReady && session != null) {
-      context.read<MallBloc>().add(const RemoveSelectedCartItemsEvent());
+      context.read<MallBloc>().add(const MallOrderPlacedEvent());
       context.pushReplacement(RouteNames.mallPaymentPath(session.orderNumber), extra: session);
       return;
     }
@@ -76,7 +80,6 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mallState = context.watch<MallBloc>().state;
     return BlocListener<ProfileBloc, ProfileState>(
       listenWhen: (prev, curr) => prev.addresses != curr.addresses,
       listener: (_, _) => _start(),
@@ -85,85 +88,74 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
             prev.status != curr.status || prev.errorMessage != curr.errorMessage,
         listener: _onCheckoutChanged,
         builder: (context, checkout) {
-          final primaryAddr = _primaryAddress(context.watch<ProfileBloc>().state);
-          final preview = checkout.preview;
+          final address = _primaryAddress(context.watch<ProfileBloc>().state);
+          final bloc = context.read<MallCheckoutBloc>();
+          const gap = SizedBox(height: 14);
           return Scaffold(
             backgroundColor: AppColors.canvas,
             body: SafeArea(
               child: Column(
                 children: [
-                  _buildTopBar(context),
+                  NineSubScreenHeader(
+                    title: 'Checkout Pengiriman',
+                    subtitle: 'Konfirmasi alamat, kurir & tagihan pesanan',
+                    onBack: () => unawaited(Navigator.of(context).maybePop()),
+                  ),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.screenGutter,
-                        AppSpacing.space2,
-                        AppSpacing.screenGutter,
-                        AppSpacing.space8,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildWarehouseCard(context, mallState),
-                          const SizedBox(height: AppSpacing.space3),
-                          _buildAddressSection(context, primaryAddr),
-                          const SizedBox(height: AppSpacing.space3),
-                          _buildItemsSummary(checkout.items),
+                          _WarehouseCard(items: checkout.items),
+                          gap,
+                          _AddressCard(address: address),
+                          gap,
+                          _ItemsCard(items: checkout.items),
                           if (checkout.status == MallCheckoutStatus.loading)
                             const Padding(
-                              padding: EdgeInsets.all(AppSpacing.space6),
-                              child: Center(child: CircularProgressIndicator()),
-                            ),
-                          if (checkout.status == MallCheckoutStatus.error)
-                            Padding(
-                              padding: const EdgeInsets.only(top: AppSpacing.space3),
-                              child: NineErrorState(
-                                title: 'Checkout Belum Bisa Diproses',
-                                message: checkout.errorMessage ?? 'Silakan coba lagi.',
-                                onRetry: _start,
+                              padding: EdgeInsets.all(28),
+                              child: Center(
+                                child: CircularProgressIndicator(color: AppColors.primary),
                               ),
                             ),
-                          if (preview != null) ...[
-                            for (final issue in preview.stockIssues) ...[
-                              const SizedBox(height: AppSpacing.space3),
-                              NineAlert(tone: NineTone.warning, description: issue),
+                          if (checkout.status == MallCheckoutStatus.error) ...[
+                            gap,
+                            MallMessageCard(
+                              icon: TablerIcons.cloud_off,
+                              title: 'Checkout Belum Bisa Diproses',
+                              message: checkout.errorMessage ?? 'Silakan coba lagi.',
+                              onAction: _start,
+                            ),
+                          ],
+                          if (checkout.preview != null) ...[
+                            for (final issue in checkout.preview!.stockIssues) ...[
+                              gap,
+                              _IssueNote(issue),
                             ],
-                            const SizedBox(height: AppSpacing.space3),
-                            _buildShippingSection(context, checkout),
+                            gap,
+                            _ShippingCard(checkout: checkout),
+                            gap,
+                            _PaymentMethodCard(checkout: checkout),
+                            gap,
+                            _VoucherCard(checkout: checkout),
                             if (checkout.availableKoin > 0) ...[
-                              const SizedBox(height: AppSpacing.space3),
-                              NineSwitchTile(
-                                value: checkout.useKoin,
-                                leading: const NineIconBox(
-                                  icon: Icon(TablerIcons.coin),
-                                  tone: NineTone.gold,
-                                ),
-                                title: 'Gunakan N-Coins',
-                                subtitle: 'Saldo ${checkout.availableKoin} koin',
-                                onChanged: (enabled) => context
-                                    .read<MallCheckoutBloc>()
-                                    .add(ToggleMallKoinEvent(enabled)),
+                              gap,
+                              MallKoinCard(
+                                balance: checkout.availableKoin,
+                                enabled: checkout.useKoin,
+                                hint: checkout.preview!.koinDiscount > 0
+                                    ? 'Hemat ${formatMallRupiah(checkout.preview!.koinDiscount)}'
+                                    : null,
+                                onChanged: (enabled) => bloc.add(ToggleMallKoinEvent(enabled)),
                               ),
                             ],
-                            const SizedBox(height: AppSpacing.space3),
-                            _buildPaymentSection(context, checkout),
-                            const SizedBox(height: AppSpacing.space3),
-                            _buildBillingBreakdown(preview),
+                            gap,
+                            _BillCard(checkout: checkout),
                           ],
                         ],
                       ),
                     ),
-                  ),
-                  NineStickySummaryBar(
-                    totalAmount: preview?.grandTotal ?? 0,
-                    savingsText: (preview?.koinDiscount ?? 0) > 0
-                        ? 'Diskon N-Coins -${formatMallRupiah(preview!.koinDiscount)}'
-                        : null,
-                    actionLabel: 'Bayar Sekarang',
-                    loading: checkout.status == MallCheckoutStatus.submitting || checkout.isPreviewing,
-                    disabled: !checkout.canSubmit,
-                    onAction: () =>
-                        context.read<MallCheckoutBloc>().add(const SubmitMallCheckoutEvent()),
                   ),
                 ],
               ),
@@ -173,179 +165,219 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
       ),
     );
   }
+}
 
-  Widget _buildTopBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.space2,
-        AppSpacing.screenGutter,
-        AppSpacing.space1,
-      ),
-      child: Row(
-        children: [
-          NineBackButton(
-            onPressed: () => unawaited(Navigator.of(context).maybePop()),
-          ),
-          const SizedBox(width: AppSpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Checkout Pesanan', style: AppTextStyles.titleMedium),
-                Text(
-                  'Konfirmasi alamat, kurir & tagihan pesanan',
-                  style: AppTextStyles.caption,
-                ),
-              ],
-            ),
-          ),
-        ],
+Text _heading(String text) => Text(
+      text.toUpperCase(),
+      style: AppTextStyles.bodySmall.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.6,
+        color: AppColors.ink,
       ),
     );
-  }
 
-  Widget _buildWarehouseCard(BuildContext context, MallState mallState) {
-    final warehouseName = mallState.selectedWarehouse?.name ??
-        (mallState.cartItems.isNotEmpty ? mallState.cartItems.first.warehouseName : '-');
-    return NineCard(
+class _LinkButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _LinkButton(this.label, {required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: onTap,
+        child: Text(
+          label,
+          style: AppTextStyles.bodySmall.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.limeText,
+          ),
+        ),
+      );
+}
+
+class _IssueNote extends StatelessWidget {
+  final String text;
+
+  const _IssueNote(this.text);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.errorSurface,
+          borderRadius: AppRadius.mdRadius,
+        ),
+        child: Row(
+          children: [
+            const Icon(TablerIcons.alert_circle, size: 16, color: AppColors.dangerText),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.dangerText),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _WarehouseCard extends StatelessWidget {
+  final List<CartItemEntity> items;
+
+  const _WarehouseCard({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final active = context.select<MallBloc, String?>((b) => b.state.selectedWarehouse?.name);
+    return BentoCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
       child: Row(
         children: [
-          const NineIconBox(
-            icon: Icon(TablerIcons.building_warehouse),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: AppRadius.mdRadius,
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
+            child: const Icon(TablerIcons.building_warehouse, size: 16, color: AppColors.ink),
           ),
-          const SizedBox(width: AppSpacing.space3),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('DIKIRIM DARI', style: AppTextStyles.microHeader),
                 Text(
-                  warehouseName,
+                  'DIKIRIM DARI',
+                  style: AppTextStyles.caption.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  active ?? (items.isEmpty ? '-' : items.first.warehouseName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelLarge,
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
           ),
-          NineButton(
-            text: 'Ubah',
-            size: NineSize.sm,
-            variant: NineButtonVariant.ghost,
-            onPressed: () => unawaited(Navigator.of(context).maybePop()),
-          ),
+          // The warehouse decides the stock, so it is changed in the cart.
+          _LinkButton('Ubah', onTap: () => unawaited(Navigator.of(context).maybePop())),
         ],
       ),
     );
   }
+}
 
-  Widget _buildAddressSection(
-    BuildContext context,
-    CustomerAddressEntity? primaryAddr,
-  ) {
-    return NineCard(
+class _AddressCard extends StatelessWidget {
+  final CustomerAddressEntity? address;
+
+  const _AddressCard({required this.address});
+
+  @override
+  Widget build(BuildContext context) {
+    final address = this.address;
+    final muted = AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary, height: 1.5);
+    return BentoCard(
+      padding: const EdgeInsets.fromLTRB(16, 4, 6, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                TablerIcons.map_pin,
-                size: 18,
-                color: AppColors.successText,
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Expanded(
-                child: Text(
-                  primaryAddr?.label ?? 'Alamat Pengiriman',
-                  style: AppTextStyles.labelLarge,
-                ),
-              ),
-              NineButton(
-                text: primaryAddr != null ? 'Ubah' : 'Tambah',
-                size: NineSize.sm,
-                variant: NineButtonVariant.ghost,
-                onPressed: () =>
-                    unawaited(context.push(RouteNames.savedAddresses)),
+              const Icon(TablerIcons.map_pin, size: 15, color: AppColors.ink),
+              const SizedBox(width: 6),
+              Expanded(child: _heading('Alamat Pengiriman')),
+              _LinkButton(
+                address == null ? 'Tambah' : 'Ubah',
+                onTap: () => unawaited(context.push(RouteNames.savedAddresses)),
               ),
             ],
           ),
-          const Divider(
-            height: AppSpacing.space4,
-            color: AppColors.borderSubtle,
-          ),
-          if (primaryAddr != null) ...[
-            Text(
-              '${primaryAddr.recipientName} (${primaryAddr.phone})',
-              style: AppTextStyles.labelMedium,
-            ),
-            const SizedBox(height: AppSpacing.space1),
-            Text(
-              '${primaryAddr.fullAddress}, ${primaryAddr.city ?? ''} ${primaryAddr.postalCode ?? ''}',
-              style: AppTextStyles.bodyCompact,
-            ),
-          ] else
+          const Divider(height: 1, endIndent: 10, color: AppColors.borderSubtle),
+          const SizedBox(height: 10),
+          if (address == null)
             Text(
               'Tambahkan alamat pengiriman terlebih dahulu untuk menghitung ongkos kirim.',
-              style: AppTextStyles.bodyCompact,
+              style: muted,
+            )
+          else ...[
+            Text(
+              '${address.recipientName} (${address.phone})',
+              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
             ),
+            const SizedBox(height: 2),
+            Text(
+              [
+                address.fullAddress,
+                [address.city, address.postalCode].whereType<String>().join(' ').trim(),
+              ].where((part) => part.isNotEmpty).join(', '),
+              style: muted,
+            ),
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _buildItemsSummary(List<CartItemEntity> items) {
-    return NineCard(
+class _ItemsCard extends StatelessWidget {
+  final List<CartItemEntity> items;
+
+  const _ItemsCard({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return BentoCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'PRODUK YANG DIBELI (${items.length})',
-            style: AppTextStyles.microHeader,
-          ),
-          const SizedBox(height: AppSpacing.space3),
-          for (int i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                height: AppSpacing.space4,
-                color: AppColors.borderSubtle,
-              ),
+          _heading('Produk yang Dibeli (${items.length})'),
+          for (final item in items) ...[
+            const SizedBox(height: 12),
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: AppRadius.smRadius,
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: MallProductImage(
-                      imageUrl: items[i].product.resolvedImageUrl,
-                    ),
+                Container(
+                  width: 48,
+                  height: 48,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceStudio,
+                    borderRadius: AppRadius.mdRadius,
+                    border: Border.all(color: AppColors.borderSubtle),
                   ),
+                  child: MallProductImage(imageUrl: item.imageUrl),
                 ),
-                const SizedBox(width: AppSpacing.space3),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        items[i].product.name,
+                        item.product.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelMedium,
+                        style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '${items[i].quantity} x ${formatMallRupiah(items[i].unitPrice)}',
-                        style: AppTextStyles.caption,
+                        [
+                          if (item.variantLabel.isNotEmpty) item.variantLabel,
+                          '${item.quantity} x ${formatMallRupiah(item.unitPrice)}',
+                        ].join(' • '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.space2),
-                Text(
-                  formatMallRupiah(items[i].subtotal),
-                  style: AppTextStyles.tabularSmall,
-                ),
+                const SizedBox(width: 8),
+                Text(formatMallRupiah(item.subtotal), style: AppTextStyles.tabularSmall),
               ],
             ),
           ],
@@ -353,91 +385,289 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
       ),
     );
   }
+}
 
-  Widget _buildShippingSection(BuildContext context, MallCheckoutState checkout) {
+/// Selectable row: lime border when chosen, slate otherwise.
+class _ChoiceTile extends StatelessWidget {
+  final IconData? icon;
+  final String title;
+  final String subtitle;
+  final String? trailing;
+  final Color? trailingColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ChoiceTile({
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.trailing,
+    this.trailingColor,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: Material(
+            color: selected ? AppColors.surface : AppColors.surfaceMuted,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.mdRadius,
+              side: BorderSide(
+                color: selected ? AppColors.primary : AppColors.borderSubtle,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 18, color: AppColors.ink),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          if (subtitle.isNotEmpty)
+                            Text(
+                              subtitle,
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        trailing!,
+                        style: AppTextStyles.labelMedium.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: trailingColor ?? AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _ShippingCard extends StatelessWidget {
+  final MallCheckoutState checkout;
+
+  const _ShippingCard({required this.checkout});
+
+  @override
+  Widget build(BuildContext context) {
     final preview = checkout.preview!;
     final options = preview.shippingOptions.isNotEmpty
         ? preview.shippingOptions
         : [?preview.selectedShipping];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const NineSectionHeader(title: 'METODE PENGIRIMAN'),
-        const SizedBox(height: AppSpacing.space2),
-        if (options.isEmpty)
-          Text(
-            'Belum ada kurir yang melayani alamat ini.',
-            style: AppTextStyles.bodyCompact,
-          ),
-        for (int i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.space2),
-          NineRadioSelectionTile(
-            title: '${options[i].courierName} ${options[i].serviceType}'.trim(),
-            subtitle: [
-              if (options[i].etd.isNotEmpty) 'Estimasi ${options[i].etd}',
-              if (options[i].cost == 0) 'GRATIS' else formatMallRupiah(options[i].cost),
-            ].join(' • '),
-            leading: const Icon(TablerIcons.truck_delivery),
-            selected: options[i].sameService(checkout.selectedShipping),
-            onTap: () =>
-                context.read<MallCheckoutBloc>().add(SelectMallShippingEvent(options[i])),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildPaymentSection(BuildContext context, MallCheckoutState checkout) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const NineSectionHeader(title: 'METODE PEMBAYARAN'),
-        const SizedBox(height: AppSpacing.space2),
-        for (int i = 0; i < checkout.paymentMethods.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.space2),
-          NineRadioSelectionTile(
-            title: checkout.paymentMethods[i].name,
-            subtitle: checkout.paymentMethods[i].description,
-            leading: Icon(
-              checkout.paymentMethods[i].isQris ? TablerIcons.qrcode : TablerIcons.building_bank,
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _heading('Metode Pengiriman'),
+          if (options.isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Belum ada kurir yang melayani alamat ini.',
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
             ),
-            selected: checkout.selectedPaymentSlug == checkout.paymentMethods[i].slug,
-            onTap: () => context
-                .read<MallCheckoutBloc>()
-                .add(SelectMallPaymentMethodEvent(checkout.paymentMethods[i].slug)),
-          ),
+          ],
+          for (final option in options)
+            _ChoiceTile(
+              title: '${option.courierName} ${option.serviceType}'.trim(),
+              subtitle: option.etd.isEmpty ? '' : 'Estimasi ${option.etd}',
+              trailing: option.cost == 0 ? 'GRATIS' : formatMallRupiah(option.cost),
+              trailingColor: option.cost == 0 ? AppColors.successText : null,
+              selected: option.sameService(checkout.selectedShipping),
+              onTap: () => context.read<MallCheckoutBloc>().add(SelectMallShippingEvent(option)),
+            ),
         ],
-      ],
+      ),
     );
   }
+}
 
-  Widget _buildBillingBreakdown(MallOrderPreviewEntity preview) {
-    NineKeyValueRowData minus(String label, int value) => NineKeyValueRowData(
-          label: label,
-          value: '-${formatMallRupiah(value)}',
-          valueTone: NineTone.green,
+class _PaymentMethodCard extends StatelessWidget {
+  final MallCheckoutState checkout;
+
+  const _PaymentMethodCard({required this.checkout});
+
+  @override
+  Widget build(BuildContext context) => BentoCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _heading('Metode Pembayaran'),
+            for (final method in checkout.paymentMethods)
+              _ChoiceTile(
+                icon: method.isQris ? TablerIcons.qrcode : TablerIcons.building_bank,
+                title: method.name,
+                subtitle: method.description,
+                selected: checkout.selectedPaymentSlug == method.slug,
+                onTap: () => context
+                    .read<MallCheckoutBloc>()
+                    .add(SelectMallPaymentMethodEvent(method.slug)),
+              ),
+          ],
+        ),
+      );
+}
+
+class _VoucherCard extends StatefulWidget {
+  final MallCheckoutState checkout;
+
+  const _VoucherCard({required this.checkout});
+
+  @override
+  State<_VoucherCard> createState() => _VoucherCardState();
+}
+
+class _VoucherCardState extends State<_VoucherCard> {
+  String _code = '';
+
+  void _apply() {
+    final code = _code.trim().toUpperCase();
+    if (code.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final isShipping = context
+        .read<MallBloc>()
+        .state
+        .vouchers
+        .any((v) => v.code.toUpperCase() == code && v.isShipping);
+    context
+        .read<MallCheckoutBloc>()
+        .add(ApplyMallVoucherEvent(MallAppliedVoucher(code, isShipping: isShipping)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final applied = widget.checkout.voucher;
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _heading('Voucher Belanja'),
+          const SizedBox(height: 10),
+          if (applied != null)
+            Row(
+              children: [
+                const Icon(TablerIcons.ticket, size: 18, color: AppColors.successText),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    applied.code,
+                    style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                _LinkButton(
+                  'Lepas',
+                  onTap: () =>
+                      context.read<MallCheckoutBloc>().add(const ApplyMallVoucherEvent(null)),
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: NineFormField(
+                    value: _code,
+                    hint: 'Masukkan kode voucher',
+                    semanticLabel: 'Kode voucher',
+                    textCapitalization: TextCapitalization.characters,
+                    onChanged: (value) => _code = value,
+                    onSubmitted: (_) => _apply(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 92,
+                  child: NinePillButton(
+                    label: 'Pakai',
+                    height: 44,
+                    onPressed: widget.checkout.isPreviewing ? null : _apply,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BillCard extends StatelessWidget {
+  final MallCheckoutState checkout;
+
+  const _BillCard({required this.checkout});
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = checkout.preview!;
+    final courier = checkout.selectedShipping?.courierName ?? '';
+    Widget row(String label, int amount, {bool minus = false}) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: MallAmountRow(
+            label: label,
+            value: minus
+                ? '-${formatMallRupiah(amount)}'
+                : (amount == 0 ? 'GRATIS' : formatMallRupiah(amount)),
+            valueColor: minus || amount == 0 ? AppColors.successText : null,
+          ),
         );
-    final rows = <NineKeyValueRowData>[
-      NineKeyValueRowData(label: 'Subtotal Produk', value: formatMallRupiah(preview.subtotal)),
-      if (preview.productDiscount > 0) minus('Diskon Produk', preview.productDiscount),
-      NineKeyValueRowData(
-        label: 'Ongkos Kirim',
-        value: preview.shippingCost == 0 ? 'GRATIS' : formatMallRupiah(preview.shippingCost),
-        valueTone: preview.shippingCost == 0 ? NineTone.green : null,
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row('Subtotal Produk:', preview.subtotal),
+          if (preview.productDiscount > 0)
+            row('Diskon Produk:', preview.productDiscount, minus: true),
+          row(courier.isEmpty ? 'Ongkos Kirim:' : 'Ongkos Kirim ($courier):', preview.shippingCost),
+          if (preview.packagingFee > 0) row('Biaya Packing:', preview.packagingFee),
+          if (preview.adminFee > 0) row('Biaya Layanan:', preview.adminFee),
+          if (preview.koinDiscount > 0)
+            row('N-Coins Digunakan:', preview.koinDiscount, minus: true),
+          const Divider(height: 12, color: AppColors.borderSubtle),
+          const SizedBox(height: 4),
+          MallAmountRow(
+            label: 'Total Pembayaran:',
+            value: formatMallRupiah(preview.grandTotal),
+            isTotal: true,
+          ),
+          const SizedBox(height: 14),
+          NinePillButton(
+            label: 'Bayar Sekarang',
+            trailing: TablerIcons.arrow_right,
+            isLoading:
+                checkout.status == MallCheckoutStatus.submitting || checkout.isPreviewing,
+            onPressed: checkout.canSubmit
+                ? () => context.read<MallCheckoutBloc>().add(const SubmitMallCheckoutEvent())
+                : null,
+          ),
+        ],
       ),
-      if (preview.packagingFee > 0)
-        NineKeyValueRowData(label: 'Biaya Packing', value: formatMallRupiah(preview.packagingFee)),
-      if (preview.adminFee > 0)
-        NineKeyValueRowData(label: 'Biaya Layanan', value: formatMallRupiah(preview.adminFee)),
-      if (preview.koinDiscount > 0) minus('Potongan N-Coins', preview.koinDiscount),
-      NineKeyValueRowData(
-        label: 'Total Pembayaran',
-        value: formatMallRupiah(preview.grandTotal),
-        valueTone: NineTone.green,
-        isTotal: true,
-        showDividerAbove: true,
-      ),
-    ];
-    return NineKeyValueTable(title: 'Rincian Tagihan', rows: rows);
+    );
   }
 }

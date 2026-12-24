@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/utils/input_validators.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
@@ -21,7 +22,12 @@ enum BookingSubmissionStatus {
 class BookingState extends Equatable {
   final int currentStep; // 1 to 5
   final bool isLoading;
+  final bool isCatalogLoading;
+  final bool isLoadingSlots;
   final bool isLockingSlot;
+
+  /// Step whose inline field errors are visible (0 = none).
+  final int showErrorsForStep;
   final bool isValidatingVoucher;
   final String? errorMessage;
 
@@ -83,7 +89,10 @@ class BookingState extends Equatable {
   const BookingState({
     this.currentStep = 1,
     this.isLoading = false,
+    this.isCatalogLoading = false,
+    this.isLoadingSlots = false,
     this.isLockingSlot = false,
+    this.showErrorsForStep = 0,
     this.isValidatingVoucher = false,
     this.errorMessage,
     this.workshops = const [],
@@ -129,27 +138,30 @@ class BookingState extends Equatable {
 
   num get servicesSubtotal => selectedServices.fold(
         0,
-        (sum, item) => sum + (applyDiscount ? item.nowPrice : item.price),
+        (sum, item) => sum + (applyDiscount && item.nowPrice > 0 ? item.nowPrice : item.price),
       );
 
   num get packagesSubtotal => selectedPackages.fold(
         0,
-        (sum, item) => sum + (applyDiscount ? item.effectivePrice(isEv) : item.price),
+        (sum, item) => sum + (applyDiscount ? item.effectivePrice(isEv) : item.originalPrice(isEv)),
       );
 
   num get variantsSubtotal {
     num sum = 0;
     for (final v in selectedVariants) {
       if (v.packageId != null && v.packageId! > 0) continue;
-      final itemPrice = applyDiscount ? (v.discPrice ?? v.price ?? 0) : (v.price ?? 0);
+      final itemPrice = _promoOr(v.discPrice, v.price);
       sum += itemPrice * v.qty;
       if (v.withInstallation) {
-        final installPrice = applyDiscount ? (v.serviceDiscPrice ?? v.servicePrice ?? 0) : (v.servicePrice ?? 0);
-        sum += installPrice;
+        sum += _promoOr(v.serviceDiscPrice, v.servicePrice) * v.qty;
       }
     }
     return sum;
   }
+
+  /// A promo price of 0 means "no promo", never "free".
+  num _promoOr(num? promo, num? normal) =>
+      applyDiscount && promo != null && promo > 0 ? promo : normal ?? 0;
 
   num get subTotal => servicesSubtotal + packagesSubtotal + variantsSubtotal;
 
@@ -171,6 +183,7 @@ class BookingState extends Equatable {
       selectedPackages: selectedPackages,
       selectedVariants: selectedVariants,
       allVariants: availableVariants,
+      isEv: isEv,
     );
   }
 
@@ -181,29 +194,99 @@ class BookingState extends Equatable {
         packages: selectedPackages,
       );
 
-  bool get isStep1Valid {
-    final hasName = customerName.trim().length >= 3;
-    final cleanPhone = customerPhone.replaceAll(RegExp(r'[^0-9]'), '');
-    final hasContact = cleanPhone.length >= 9 || customerEmail.trim().isNotEmpty;
-    final hasCity = cityId > 0;
-    final hasAddress = custAddress.trim().length >= 5;
-    final hasReferral = referralSource.trim().isNotEmpty;
-    return hasName && hasContact && hasCity && hasAddress && hasReferral;
+  /// Services for this vehicle: EV jobs and combustion jobs are separate entries.
+  List<ServiceEntity> get visibleServices =>
+      [for (final s in availableServices) if (s.isEv == isEv) s];
+
+  int get selectedItemCount =>
+      selectedServices.length +
+      selectedPackages.length +
+      selectedVariants.where((v) => v.packageId == null).length;
+
+  List<String> get selectedItemNames => [
+        for (final p in selectedPackages) p.name,
+        for (final s in selectedServices) s.name,
+        for (final v in selectedVariants)
+          if (v.packageId == null) v.variantName ?? 'Produk #${v.variantId}',
+      ];
+
+  /// Names of the sub-variants picked inside packages, e.g. "Ice Blue".
+  List<String> get selectedPackageChildNames => [
+        for (final p in selectedPackages)
+          for (final slot in p.choiceSlots)
+            for (final child in slot.variant.children)
+              if (selectedPackageChildren[p.id]?[slot.variantId] == child.id)
+                '${slot.variant.displayName}: ${child.displayName}',
+      ];
+
+  /// Problems per field for [step], in the order the fields are shown.
+  Map<String, String> fieldErrors(int step) {
+    switch (step) {
+      case 1:
+        final hasPhone = customerPhone.trim().isNotEmpty;
+        final hasEmail = customerEmail.trim().isNotEmpty;
+        return {
+          if (customerName.trim().length < 3) 'name': 'Nama lengkap minimal 3 karakter.',
+          if (!hasPhone && !hasEmail)
+            'phone': 'Isi nomor WhatsApp atau email.'
+          else if (hasPhone && !InputValidators.isIndonesianMobile(customerPhone))
+            'phone': 'Nomor harus diawali 08 / 628 / 8 dan minimal 10 digit.',
+          if (hasEmail && InputValidators.email(customerEmail) != null)
+            'email': 'Format email tidak valid.',
+          if (referralSource.trim().isEmpty) 'referral': 'Pilih sumber informasi.',
+          if (cityId <= 0) 'city': 'Pilih kota domisili dari daftar.',
+          if (custAddress.trim().length < 5) 'address': 'Alamat minimal 5 karakter.',
+          // The backend never returns the complaint, so an edit cannot be blocked by it.
+          if (!isEditing && notes.trim().isEmpty)
+            'notes': 'Tuliskan keluhan atau kebutuhan servis Anda.',
+        };
+      case 2:
+        final color = vehicleColor.trim();
+        return {
+          if (vehicleModel.trim().isEmpty) 'model': 'Merek & model kendaraan wajib diisi.',
+          if (vehiclePlat.trim().length < 3) 'plat': 'Nomor polisi wajib diisi.',
+          if (color.isEmpty)
+            'color': 'Warna kendaraan wajib diisi.'
+          else if (int.tryParse(color) != null)
+            'color': 'Warna tidak boleh hanya berupa angka.',
+        };
+      case 3:
+        if (selectedItemCount == 0) {
+          return const {'items': 'Pilih minimal satu paket, jasa, atau sparepart.'};
+        }
+        for (final p in selectedPackages) {
+          for (final slot in p.choiceSlots) {
+            if (selectedPackageChildren[p.id]?[slot.variantId] == null) {
+              return {'items': 'Pilih varian ${slot.variant.displayName} pada paket ${p.name}.'};
+            }
+          }
+        }
+        for (final v in availableVariants) {
+          if (v.children.isNotEmpty &&
+              selectedVariants.any((s) => s.packageId == null && s.variantId == v.id)) {
+            return {'items': 'Pilih varian untuk ${v.name}.'};
+          }
+        }
+        return const {};
+      case 4:
+        return {
+          if (selectedWorkshop == null) 'workshop': 'Pilih cabang bengkel.',
+          if (selectedDate == null) 'date': 'Pilih tanggal kedatangan.',
+          if (selectedHour == null) 'hour': 'Pilih jam kedatangan yang masih tersedia.',
+        };
+      default:
+        return const {};
+    }
   }
 
-  bool get isStep2Valid =>
-      vehicleType.isNotEmpty &&
-      vehicleModel.trim().isNotEmpty &&
-      vehiclePlat.trim().length >= 3 &&
-      vehicleColor.trim().isNotEmpty;
+  bool get isStep1Valid => fieldErrors(1).isEmpty;
+  bool get isStep2Valid => fieldErrors(2).isEmpty;
+  bool get isStep3Valid => fieldErrors(3).isEmpty;
+  bool get isStep4Valid => fieldErrors(4).isEmpty;
 
-  bool get isStep3Valid {
-    final hasMainItem = selectedServices.isNotEmpty || selectedPackages.isNotEmpty || selectedVariants.isNotEmpty;
-    return hasMainItem;
-  }
-
-  bool get isStep4Valid =>
-      selectedWorkshop != null && selectedDate != null && selectedHour != null;
+  /// Visible inline errors of [step]; empty until the customer tries to continue.
+  Map<String, String> visibleErrors(int step) =>
+      showErrorsForStep == step ? fieldErrors(step) : const {};
 
   bool canProceed(int step) {
     switch (step) {
@@ -225,7 +308,10 @@ class BookingState extends Equatable {
   BookingState copyWith({
     int? currentStep,
     bool? isLoading,
+    bool? isCatalogLoading,
+    bool? isLoadingSlots,
     bool? isLockingSlot,
+    int? showErrorsForStep,
     bool? isValidatingVoucher,
     String? errorMessage,
     List<WorkshopEntity>? workshops,
@@ -275,7 +361,10 @@ class BookingState extends Equatable {
     return BookingState(
       currentStep: currentStep ?? this.currentStep,
       isLoading: isLoading ?? this.isLoading,
+      isCatalogLoading: isCatalogLoading ?? this.isCatalogLoading,
+      isLoadingSlots: isLoadingSlots ?? this.isLoadingSlots,
       isLockingSlot: isLockingSlot ?? this.isLockingSlot,
+      showErrorsForStep: showErrorsForStep ?? this.showErrorsForStep,
       isValidatingVoucher: isValidatingVoucher ?? this.isValidatingVoucher,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       workshops: workshops ?? this.workshops,
@@ -324,7 +413,10 @@ class BookingState extends Equatable {
   List<Object?> get props => [
         currentStep,
         isLoading,
+        isCatalogLoading,
+        isLoadingSlots,
         isLockingSlot,
+        showErrorsForStep,
         isValidatingVoucher,
         errorMessage,
         workshops,

@@ -189,16 +189,24 @@ class MallCategoryEntity extends Equatable {
   final int? parentId;
   final String name;
   final String slug;
+  final String imageUrl;
+  final List<MallCategoryEntity> children;
 
   const MallCategoryEntity({
     required this.id,
     this.parentId,
     required this.name,
     required this.slug,
+    this.imageUrl = '',
+    this.children = const [],
   });
 
+  /// Products hang on sub categories, so a parent is queried by its children.
+  List<int> get queryIds =>
+      children.isEmpty ? [id] : [for (final child in children) child.id];
+
   @override
-  List<Object?> get props => [id, parentId, name, slug];
+  List<Object?> get props => [id, parentId, name, slug, imageUrl, children];
 }
 
 class MallWarehouseEntity extends Equatable {
@@ -227,6 +235,10 @@ class MallProductVariantOptionEntity extends Equatable {
   final int price;
   final int discPrice;
   final int stock;
+  final String imageUrl;
+
+  /// Readable attribute values ("White / Yellow"); empty when not given.
+  final String attributeLabel;
 
   const MallProductVariantOptionEntity({
     required this.id,
@@ -235,12 +247,103 @@ class MallProductVariantOptionEntity extends Equatable {
     required this.price,
     required this.discPrice,
     this.stock = 0,
+    this.imageUrl = '',
+    this.attributeLabel = '',
   });
 
   int get effectivePrice => discPrice > 0 ? discPrice : price;
 
+  String get displayName => attributeLabel.isNotEmpty ? attributeLabel : name;
+
   @override
-  List<Object?> get props => [id, name, sku, price, discPrice, stock];
+  List<Object?> get props =>
+      [id, name, sku, price, discPrice, stock, imageUrl, attributeLabel];
+}
+
+/// Catalog filter; everything here is applied by the backend, never on a
+/// partially loaded list.
+class MallCatalogQuery extends Equatable {
+  final List<int> categoryIds;
+  final String search;
+  final MallSortOption sort;
+  final int? warehouseId;
+  final bool inStockOnly;
+  final bool newestFirst;
+  final bool popularFirst;
+  final bool excludeFlashSale;
+  final int page;
+  final int limit;
+
+  const MallCatalogQuery({
+    this.categoryIds = const [],
+    this.search = '',
+    this.sort = MallSortOption.all,
+    this.warehouseId,
+    this.inStockOnly = false,
+    this.newestFirst = false,
+    this.popularFirst = false,
+    this.excludeFlashSale = false,
+    this.page = 1,
+    this.limit = 12,
+  });
+
+  MallCatalogQuery copyWith({MallSortOption? sort, int? page}) => MallCatalogQuery(
+        categoryIds: categoryIds,
+        search: search,
+        sort: sort ?? this.sort,
+        warehouseId: warehouseId,
+        inStockOnly: inStockOnly,
+        newestFirst: newestFirst,
+        popularFirst: popularFirst,
+        excludeFlashSale: excludeFlashSale,
+        page: page ?? this.page,
+        limit: limit,
+      );
+
+  @override
+  List<Object?> get props => [
+        categoryIds,
+        search,
+        sort,
+        warehouseId,
+        inStockOnly,
+        newestFirst,
+        popularFirst,
+        excludeFlashSale,
+        page,
+        limit,
+      ];
+}
+
+class MallCatalogPage extends Equatable {
+  final List<MallProductEntity> items;
+  final int total;
+  final bool hasMore;
+
+  const MallCatalogPage({
+    this.items = const [],
+    this.total = 0,
+    this.hasMore = false,
+  });
+
+  @override
+  List<Object?> get props => [items, total, hasMore];
+}
+
+/// Product picked by the store team for the home page.
+class MallHighlightEntity extends Equatable {
+  final String badgeLabel;
+  final String title;
+  final MallProductEntity product;
+
+  const MallHighlightEntity({
+    required this.badgeLabel,
+    required this.title,
+    required this.product,
+  });
+
+  @override
+  List<Object?> get props => [badgeLabel, title, product];
 }
 
 class MallProductReviewEntity extends Equatable {
@@ -298,6 +401,9 @@ class MallVoucherEntity extends Equatable {
   final String discountLabel;
   final String discountUnit;
   final int minPurchase;
+  final int maxDiscount;
+  final bool isShipping;
+  final DateTime? validUntil;
 
   const MallVoucherEntity({
     required this.code,
@@ -307,6 +413,9 @@ class MallVoucherEntity extends Equatable {
     required this.discountLabel,
     required this.discountUnit,
     this.minPurchase = 0,
+    this.maxDiscount = 0,
+    this.isShipping = false,
+    this.validUntil,
   });
 
   @override
@@ -318,10 +427,14 @@ class MallVoucherEntity extends Equatable {
         discountLabel,
         discountUnit,
         minPurchase,
+        maxDiscount,
+        isShipping,
+        validUntil,
       ];
 }
 
 class MallProductEntity extends Equatable {
+  /// Catalog variant id: used by the detail, cart, order and booking endpoints.
   final int id;
   final int categoryId;
   final String productName;
@@ -344,6 +457,10 @@ class MallProductEntity extends Equatable {
   final Map<int, int> warehouseStocks;
   final double rating;
   final int reviewCount;
+  final String categoryName;
+
+  /// End of the running flash sale, as given by the backend.
+  final DateTime? flashSaleEndsAt;
 
   const MallProductEntity({
     required this.id,
@@ -368,6 +485,8 @@ class MallProductEntity extends Equatable {
     this.warehouseStocks = const {},
     this.rating = 0,
     this.reviewCount = 0,
+    this.categoryName = '',
+    this.flashSaleEndsAt,
   });
 
   int get effectivePrice => discPrice > 0 ? discPrice : price;
@@ -422,48 +541,93 @@ class MallProductEntity extends Equatable {
         warehouseStocks,
         rating,
         reviewCount,
+        categoryName,
+        flashSaleEndsAt,
       ];
 }
 
+/// Product inside a package line of the cart (packages are added on the web shop).
+class MallCartPackageItem extends Equatable {
+  final int variantId;
+  final int? childVariantId;
+  final String name;
+  final int quantity;
+
+  const MallCartPackageItem({
+    required this.variantId,
+    this.childVariantId,
+    required this.name,
+    this.quantity = 1,
+  });
+
+  @override
+  List<Object?> get props => [variantId, childVariantId, name, quantity];
+}
+
 class CartItemEntity extends Equatable {
+  /// Backend cart id when signed in, local counter for guests.
   final int id;
   final MallProductEntity product;
+
+  /// Chosen child variant; null when the product has none.
+  final MallProductVariantOptionEntity? variant;
   final int quantity;
   final String warehouseName;
-  final String? selectedVariantName;
   final bool isSelected;
-  final bool withInstallation;
+  final int? packageId;
+  final List<MallCartPackageItem> packageItems;
 
   const CartItemEntity({
     required this.id,
     required this.product,
+    this.variant,
     this.quantity = 1,
     this.warehouseName = 'Gudang Utama',
-    this.selectedVariantName,
     this.isSelected = true,
-    this.withInstallation = false,
+    this.packageId,
+    this.packageItems = const [],
   });
 
-  int get unitPrice => product.effectivePrice;
+  bool get isPackage => packageId != null;
 
-  int get subtotal =>
-      unitPrice * quantity + (withInstallation ? product.installationPrice : 0);
+  /// The id that is priced, stocked and ordered.
+  int get variantId => variant?.id ?? product.id;
+
+  int get unitPrice => variant?.effectivePrice ?? product.effectivePrice;
+
+  int get originalUnitPrice => variant?.price ?? product.price;
+
+  bool get hasDiscount => originalUnitPrice > unitPrice;
+
+  int get subtotal => unitPrice * quantity;
+
+  int stockFor(int? warehouseId) =>
+      variant?.stock ?? product.stockForWarehouse(warehouseId);
+
+  String get imageUrl {
+    final own = variant?.imageUrl ?? '';
+    return own.isNotEmpty ? own : product.resolvedImageUrl;
+  }
+
+  String get variantLabel {
+    if (isPackage) return packageItems.map((i) => i.name).join(', ');
+    return variant?.displayName ?? product.subtitle;
+  }
 
   CartItemEntity copyWith({
     int? quantity,
     bool? isSelected,
-    bool? withInstallation,
     String? warehouseName,
-    String? selectedVariantName,
   }) {
     return CartItemEntity(
       id: id,
       product: product,
+      variant: variant,
       quantity: quantity ?? this.quantity,
       warehouseName: warehouseName ?? this.warehouseName,
-      selectedVariantName: selectedVariantName ?? this.selectedVariantName,
       isSelected: isSelected ?? this.isSelected,
-      withInstallation: withInstallation ?? this.withInstallation,
+      packageId: packageId,
+      packageItems: packageItems,
     );
   }
 
@@ -471,12 +635,23 @@ class CartItemEntity extends Equatable {
   List<Object?> get props => [
         id,
         product,
+        variant,
         quantity,
         warehouseName,
-        selectedVariantName,
         isSelected,
-        withInstallation,
+        packageId,
+        packageItems,
       ];
+}
+
+class MallAppliedVoucher extends Equatable {
+  final String code;
+  final bool isShipping;
+
+  const MallAppliedVoucher(this.code, {this.isShipping = false});
+
+  @override
+  List<Object?> get props => [code, isShipping];
 }
 
 /// Input for both `POST /orders/preview` and `POST /orders`. Contains only
@@ -489,6 +664,7 @@ class MallCheckoutRequest extends Equatable {
   final String? paymentMethodSlug;
   final bool useKoin;
   final int koinUsed;
+  final MallAppliedVoucher? voucher;
 
   const MallCheckoutRequest({
     required this.items,
@@ -498,11 +674,12 @@ class MallCheckoutRequest extends Equatable {
     this.paymentMethodSlug,
     this.useKoin = false,
     this.koinUsed = 0,
+    this.voucher,
   });
 
   @override
   List<Object?> get props =>
-      [items, addressId, warehouseId, shipping, paymentMethodSlug, useKoin, koinUsed];
+      [items, addressId, warehouseId, shipping, paymentMethodSlug, useKoin, koinUsed, voucher];
 }
 
 /// Real payment instructions from `POST /payments/create` or

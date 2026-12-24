@@ -13,6 +13,7 @@ class AccessoriesBloc extends Bloc<AccessoriesEvent, AccessoriesState> {
     on<LoadAccessoriesHubEvent>(_onLoadHub);
     on<SelectAccessoryCategoryEvent>(_onSelectCategory);
     on<RegisterPairedAccessoryEvent>(_onRegisterPairedAccessory);
+    on<AddMaintenancePartEvent>(_onAddMaintenancePart);
   }
 
   Future<void> _onLoadHub(
@@ -44,6 +45,21 @@ class AccessoriesBloc extends Bloc<AccessoriesEvent, AccessoriesState> {
     Emitter<AccessoriesState> emit,
   ) {
     emit(state.copyWith(selectedCategory: event.category));
+  }
+
+  void _onAddMaintenancePart(
+    AddMaintenancePartEvent event,
+    Emitter<AccessoriesState> emit,
+  ) {
+    final current = state.summary;
+    if (current == null) return;
+    emit(
+      state.copyWith(
+        summary: current.copyWith(
+          maintenanceParts: [...current.maintenanceParts, event.part],
+        ),
+      ),
+    );
   }
 
   void _onRegisterPairedAccessory(

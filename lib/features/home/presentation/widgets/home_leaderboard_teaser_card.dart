@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/home_cockpit_entity.dart';
 import '../utils/home_formatters.dart';
 
@@ -46,11 +47,10 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        NineStatusPill(
-                          label: teaser.categoryLabel,
-                          tone: NineTone.warning,
-                          surface: NineStatusSurface.soft,
-                          borderless: true,
+                        NineTinyPill(
+                          teaser.categoryLabel.toUpperCase(),
+                          background: AppColors.warningSurface,
+                          foreground: AppColors.warningText,
                         ),
                       ],
                     ),
@@ -149,8 +149,8 @@ class _LeaderAvatar extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          width: 46,
-          height: 46,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
             color: AppColors.obsidian,
             borderRadius: AppRadius.squircleRadius,
@@ -170,7 +170,7 @@ class _LeaderAvatar extends StatelessWidget {
             width: 20,
             height: 20,
             decoration: BoxDecoration(
-              color: AppColors.warningText,
+              color: AppColors.warning,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.surface, width: 1.5),
             ),

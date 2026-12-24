@@ -1,254 +1,369 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
-import '../../../../shared/widgets/controls/nine_text_field.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/regency_entity.dart';
+import '../blocs/booking_state.dart';
 
+typedef ContactChanged = void Function({
+  String? name,
+  String? phone,
+  String? email,
+  String? address,
+  String? referralSource,
+  bool? hasVisited,
+  String? notes,
+});
+
+/// Step 1: contact, address and complaint.
 class ContactSectionWidget extends StatefulWidget {
-  final String initialName;
-  final String initialPhone;
-  final String initialEmail;
-  final String initialAddress;
-  final String initialCityName;
-  final int initialCityId;
-  final String initialReferralSource;
-  final bool initialHasVisited;
-  final String initialNotes;
-  final List<RegencyEntity> regencyResults;
-  final Function({
-    String? name,
-    String? phone,
-    String? email,
-    String? address,
-    String? referralSource,
-    bool? hasVisited,
-    String? notes,
-  }) onUpdated;
+  final BookingState state;
+  final ContactChanged onUpdated;
   final ValueChanged<String> onSearchRegency;
   final ValueChanged<RegencyEntity> onSelectRegency;
 
   const ContactSectionWidget({
     super.key,
-    required this.initialName,
-    required this.initialPhone,
-    required this.initialEmail,
-    required this.initialAddress,
-    required this.initialCityName,
-    required this.initialCityId,
-    required this.initialReferralSource,
-    required this.initialHasVisited,
-    required this.initialNotes,
-    required this.regencyResults,
+    required this.state,
     required this.onUpdated,
     required this.onSearchRegency,
     required this.onSelectRegency,
   });
+
+  /// Values follow the garage website so both channels report the same sources.
+  static const referralSources = {
+    'Instagram': 'Instagram (@nine.autoservice)',
+    'TikTok': 'TikTok (@nine.indonesia)',
+    'YouTube': 'YouTube Channel',
+    'Facebook': 'Facebook',
+    'Teman/Keluarga': 'Rekomendasi Teman / Keluarga',
+    'Google Search': 'Pencarian Google / Google Maps',
+    'Event/Otomotif': 'Event Otomotif / Pameran',
+    'Billboard/Spanduk': 'Billboard / Spanduk',
+    'Dealer/Mobil': 'Dealer Mobil',
+    'Lainnya': 'Lainnya',
+  };
 
   @override
   State<ContactSectionWidget> createState() => _ContactSectionWidgetState();
 }
 
 class _ContactSectionWidgetState extends State<ContactSectionWidget> {
-  late final TextEditingController _cityController;
-
-  static const List<String> _referralSources = [
-    'Google Search',
-    'Instagram',
-    'Facebook',
-    'TikTok',
-    'YouTube',
-    'Teman/Keluarga',
-    'Billboard/Spanduk',
-    'Event/Otomotif',
-    'Dealer/Mobil',
-    'Lainnya',
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _cityController = TextEditingController(text: widget.initialCityName);
-  }
-
-  @override
-  void didUpdateWidget(covariant ContactSectionWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.initialCityName != oldWidget.initialCityName &&
-        widget.initialCityName.isNotEmpty &&
-        _cityController.text != widget.initialCityName) {
-      _cityController.text = widget.initialCityName;
-    }
-  }
+  bool _referralOpen = false;
+  bool _cityOpen = false;
+  String _cityQuery = '';
+  Timer? _searchDelay;
 
   @override
   void dispose() {
-    _cityController.dispose();
+    _searchDelay?.cancel();
     super.dispose();
+  }
+
+  void _searchCity(String query) {
+    setState(() => _cityQuery = query);
+    _searchDelay?.cancel();
+    _searchDelay = Timer(
+      const Duration(milliseconds: 300),
+      () => widget.onSearchRegency(query),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    final state = widget.state;
+    final errors = state.visibleErrors(1);
+    const gap = SizedBox(height: 14);
+
+    return BentoCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Informasi Kontak & Domisili', style: AppTextStyles.h2),
-          const SizedBox(height: 4),
-          Text(
-            'Data digunakan untuk penerbitan tiket SPK dan pengingat WhatsApp otomatis.',
-            style: AppTextStyles.bodyMedium,
+          const NineCardHeader(
+            icon: TablerIcons.user_check,
+            title: 'Data Kontak Pemesan',
+            subtitle: 'Digunakan untuk konfirmasi SPK dan notifikasi WhatsApp',
           ),
-          const SizedBox(height: 16),
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                NineTextField(
-                  label: 'Nama Lengkap *',
-                  hint: 'Minimal 3 karakter',
-                  initialValue: widget.initialName,
-                  prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
-                  onChanged: (val) => widget.onUpdated(name: val),
+          gap,
+          const _InfoBanner(
+            'Email atau Nomor WhatsApp harus diisi salah satu untuk konfirmasi reservasi SPK.',
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Nama Lengkap',
+            required: true,
+            error: errors['name'],
+            child: NineFormField(
+              value: state.customerName,
+              hint: 'Masukkan nama lengkap',
+              semanticLabel: 'Nama Lengkap',
+              icon: TablerIcons.user,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              hasError: errors.containsKey('name'),
+              onChanged: (v) => widget.onUpdated(name: v),
+            ),
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Nomor WhatsApp / HP Aktif',
+            required: true,
+            helper: 'Format nomor Indonesia (08... / 628...), minimal 10 digit.',
+            error: errors['phone'],
+            child: NineFormField(
+              value: state.customerPhone,
+              hint: 'Contoh: 81234567890',
+              semanticLabel: 'Nomor WhatsApp',
+              prefix: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: AppRadius.smRadius,
                 ),
-                const SizedBox(height: 14),
-                NineTextField(
-                  label: 'Nomor WhatsApp *',
-                  hint: 'Contoh: 081234567890',
-                  initialValue: widget.initialPhone,
-                  keyboardType: TextInputType.phone,
-                  prefixIcon: const Icon(Icons.phone_iphone_rounded, size: 20),
-                  onChanged: (val) => widget.onUpdated(phone: val),
+                child: Text(
+                  '+62',
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 14),
-                NineTextField(
-                  label: 'Email (Opsional)',
-                  hint: 'email@contoh.com',
-                  initialValue: widget.initialEmail,
-                  keyboardType: TextInputType.emailAddress,
-                  prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
-                  onChanged: (val) => widget.onUpdated(email: val),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Tahu Nine Garage dari mana? *',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: _referralSources.contains(widget.initialReferralSource)
-                      ? widget.initialReferralSource
-                      : _referralSources.first,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: AppColors.surfaceMuted,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: AppRadius.buttonRadius,
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: AppRadius.buttonRadius,
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                  ),
-                  items: _referralSources
-                      .map((src) => DropdownMenuItem(value: src, child: Text(src)))
-                      .toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      widget.onUpdated(referralSource: val);
-                    }
+              ),
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              hasError: errors.containsKey('phone'),
+              onChanged: (v) => widget.onUpdated(phone: v),
+            ),
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Alamat Email',
+            error: errors['email'],
+            child: NineFormField(
+              value: state.customerEmail,
+              hint: 'nama@email.com',
+              semanticLabel: 'Alamat Email',
+              icon: TablerIcons.mail,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              hasError: errors.containsKey('email'),
+              onChanged: (v) => widget.onUpdated(email: v),
+            ),
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Darimana Mengetahui Nine Garage?',
+            required: true,
+            error: errors['referral'],
+            child: _buildReferral(state, errors.containsKey('referral')),
+          ),
+          gap,
+          _VisitedCheckbox(
+            value: state.hasVisited,
+            onChanged: (v) => widget.onUpdated(hasVisited: v),
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Kota Domisili',
+            required: true,
+            error: errors['city'],
+            child: _buildCity(state, errors.containsKey('city')),
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Alamat Lengkap',
+            required: true,
+            error: errors['address'],
+            child: NineFormField(
+              value: state.custAddress,
+              hint: 'Alamat jalan, nomor rumah, RT/RW, kelurahan...',
+              semanticLabel: 'Alamat Lengkap',
+              icon: TablerIcons.map_pin,
+              maxLines: 2,
+              hasError: errors.containsKey('address'),
+              onChanged: (v) => widget.onUpdated(address: v),
+            ),
+          ),
+          gap,
+          NineFieldGroup(
+            label: 'Keluhan / Catatan Kendala Servis',
+            required: !state.isEditing,
+            trailing: state.isEditing ? null : const NineTinyPill.green('Wajib Diisi'),
+            error: errors['notes'],
+            child: NineFormField(
+              value: state.notes,
+              hint: 'Contoh: Lampu utama bawaan halogen sangat redup saat hujan malam hari...',
+              semanticLabel: 'Keluhan servis',
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              hasError: errors.containsKey('notes'),
+              onChanged: (v) => widget.onUpdated(notes: v),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReferral(BookingState state, bool hasError) {
+    const sources = ContactSectionWidget.referralSources;
+    final current = state.referralSource;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NineSelectField(
+          value: current.isEmpty ? null : sources[current] ?? current,
+          hint: 'Pilih sumber informasi',
+          isOpen: _referralOpen,
+          hasError: hasError,
+          onTap: () => setState(() => _referralOpen = !_referralOpen),
+        ),
+        if (_referralOpen)
+          NineOptionPanel(
+            options: [
+              for (final entry in sources.entries)
+                (
+                  label: entry.value,
+                  selected: entry.key == current,
+                  onTap: () {
+                    setState(() => _referralOpen = false);
+                    widget.onUpdated(referralSource: entry.key);
                   },
                 ),
-                const SizedBox(height: 10),
-                CheckboxListTile(
-                  value: widget.initialHasVisited,
-                  onChanged: (val) => widget.onUpdated(hasVisited: val ?? false),
-                  title: Text(
-                    'Saya sudah pernah berkunjung ke Nine Garage sebelumnya',
-                    style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-                  ),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: AppColors.obsidian,
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCity(BookingState state, bool hasError) {
+    // A loaded booking has only the city id, not its name.
+    final selected = state.cityName.isNotEmpty
+        ? state.cityName
+        : state.cityId > 0
+            ? 'Kota tersimpan'
+            : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NineSelectField(
+          value: selected,
+          hint: 'Pilih kota / kabupaten',
+          isOpen: _cityOpen,
+          hasError: hasError,
+          onTap: () => setState(() => _cityOpen = !_cityOpen),
+        ),
+        if (_cityOpen)
+          NineOptionPanel(
+            header: Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: NineFormField(
+                value: _cityQuery,
+                hint: 'Cari kota, misalnya Surabaya',
+                semanticLabel: 'Cari kota',
+                icon: TablerIcons.search,
+                autofocus: true,
+                onChanged: _searchCity,
+              ),
+            ),
+            emptyText: _cityQuery.trim().length < 2
+                ? 'Ketik minimal 2 huruf untuk mencari kota.'
+                : 'Kota tidak ditemukan.',
+            options: [
+              for (final regency in state.regencyResults)
+                (
+                  label: regency.name,
+                  selected: regency.id == state.cityId,
+                  onTap: () {
+                    setState(() {
+                      _cityOpen = false;
+                      _cityQuery = '';
+                    });
+                    widget.onSelectRegency(regency);
+                  },
                 ),
-              ],
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _InfoBanner extends StatelessWidget {
+  final String text;
+
+  const _InfoBanner(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: AppRadius.squircleRadius,
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          const Icon(TablerIcons.info_circle, size: 17, color: AppColors.ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
             ),
           ),
-          const SizedBox(height: 14),
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Alamat Domisili (Untuk Klaim Garansi)', style: AppTextStyles.h3),
-                const SizedBox(height: 12),
-                NineTextField(
-                  label: 'Kota / Kabupaten *',
-                  hint: 'Ketik minimal 2 huruf (misal: Jakarta, Tangerang)',
-                  controller: _cityController,
-                  prefixIcon: const Icon(Icons.location_city_rounded, size: 20),
-                  suffixIcon: widget.initialCityId > 0
-                      ? const Icon(Icons.check_circle_rounded, color: AppColors.primaryDark, size: 20)
-                      : null,
-                  onChanged: widget.onSearchRegency,
-                ),
-                if (widget.regencyResults.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    constraints: const BoxConstraints(maxHeight: 180),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: AppRadius.buttonRadius,
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: widget.regencyResults.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.borderSubtle),
-                      itemBuilder: (ctx, idx) {
-                        final regency = widget.regencyResults[idx];
-                        return ListTile(
-                          dense: true,
-                          title: Text(regency.name, style: AppTextStyles.bodyMedium),
-                          onTap: () {
-                            _cityController.text = regency.name;
-                            widget.onSelectRegency(regency);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                NineTextField(
-                  label: 'Alamat Lengkap *',
-                  hint: 'Minimal 5 karakter (Nama jalan, blok, kecamatan)',
-                  initialValue: widget.initialAddress,
-                  maxLines: 2,
-                  prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
-                  onChanged: (val) => widget.onUpdated(address: val),
-                ),
-                const SizedBox(height: 14),
-                NineTextField(
-                  label: 'Catatan Keluhan / Permintaan Khusus',
-                  hint: 'Contoh: Lampu biled kanan redup, pasang klakson relay',
-                  initialValue: widget.initialNotes,
-                  maxLines: 2,
-                  prefixIcon: const Icon(Icons.edit_note_rounded, size: 20),
-                  onChanged: (val) => widget.onUpdated(notes: val),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+class _VisitedCheckbox extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _VisitedCheckbox({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: value,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: AppRadius.squircleRadius,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: AppRadius.squircleRadius,
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: value ? AppColors.ink : AppColors.surface,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: value ? AppColors.ink : AppColors.textMuted),
+                ),
+                child: value
+                    ? const Icon(TablerIcons.check, size: 13, color: AppColors.textInverse)
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Saya sudah pernah melakukan servis / instalasi di Nine Garage sebelumnya',
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

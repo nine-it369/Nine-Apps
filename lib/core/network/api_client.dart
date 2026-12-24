@@ -81,4 +81,8 @@ class ApiClient {
   }) {
     return dio.patch<T>(path, data: data, queryParameters: queryParameters, options: options);
   }
+
+  Future<Response<T>> delete<T>(String path, {dynamic data, Options? options}) {
+    return dio.delete<T>(path, data: data, options: options);
+  }
 }

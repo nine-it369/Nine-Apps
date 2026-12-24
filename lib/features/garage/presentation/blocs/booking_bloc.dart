@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../core/utils/input_validators.dart';
 import '../../data/datasources/garage_sse_datasource.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_variant_item_entity.dart';
+import '../../domain/entities/package_entity.dart';
+import '../../domain/entities/service_entity.dart';
+import '../../domain/entities/variant_entity.dart';
 import '../../domain/entities/voucher_entity.dart';
+import '../../domain/entities/workshop_entity.dart';
 import '../../domain/usecases/cancel_preview_booking_usecase.dart';
 import '../../domain/usecases/get_availability_usecase.dart';
 import '../../domain/usecases/get_booking_by_ticket_usecase.dart';
@@ -42,6 +47,10 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   final GetBookingByTicketUseCase getBookingByTicketUseCase;
   final IGarageSseDataSource sseDataSource;
 
+  /// Voucher on the booking being edited. The detail response has only its code and
+  /// a PATCH without `voucher_id` removes it, so it is applied again on review.
+  String? _bookedVoucherCode;
+
   Timer? _reviewTimer;
   StreamSubscription<BookingSseEvent>? _sseSubscription;
 
@@ -73,6 +82,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     on<TogglePackageSelectionEvent>(_onTogglePackage);
     on<ToggleVariantSelectionEvent>(_onToggleVariant);
     on<SelectPackageChildEvent>(_onSelectPackageChild);
+    on<SelectVariantChildEvent>(_onSelectVariantChild);
     on<ToggleApplyDiscountEvent>(_onToggleApplyDiscount);
     on<SelectWorkshopEvent>(_onSelectWorkshop);
     on<SelectDateEvent>(_onSelectDate);
@@ -88,6 +98,11 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
 
   @override
   Future<void> close() {
+    // Leaving the review step without submitting frees the held slot for others.
+    if (state.currentStep == 5 &&
+        state.submissionStatus != BookingSubmissionStatus.success) {
+      unawaited(_releaseCurrentPreviewLock());
+    }
     _reviewTimer?.cancel();
     _sseSubscription?.cancel();
     sseDataSource.unsubscribe();
@@ -109,122 +124,217 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   }
 
   Future<void> _onInit(InitBookingEvent event, Emitter<BookingState> emit) async {
-    emit(state.copyWith(isLoading: true, clearError: true));
+    emit(state.copyWith(
+      isLoading: true,
+      clearError: true,
+      customerName: event.customerName,
+      customerPhone: event.customerPhone,
+      customerEmail: event.customerEmail,
+    ));
 
     final workshopsResult = await getWorkshopsUseCase(const NoParams());
-    final servicesResult = await getServicesUseCase(
-      GetServicesParams(vehicleType: state.vehicleType),
-    );
-    final packagesResult = await getPackagesUseCase(const NoParams());
-    final variantsResult = await getVariantsUseCase(
-      GetVariantsParams(
-        vehicleType: state.vehicleType,
-        isEv: state.isEv,
-      ),
-    );
-
-    workshopsResult.fold(
-      (failure) => emit(state.copyWith(
+    final workshops = workshopsResult.fold((_) => const <WorkshopEntity>[], (w) => w);
+    if (workshopsResult.isLeft) {
+      emit(state.copyWith(
         isLoading: false,
-        errorMessage: failure.message,
-      )),
-      (workshops) {
-        final services = servicesResult.fold((_) => state.availableServices, (s) => s);
-        final packages = packagesResult.fold((_) => state.availablePackages, (p) => p);
-        final variants = variantsResult.fold((_) => state.availableVariants, (v) => v);
+        errorMessage: workshopsResult.fold((f) => f.message, (_) => null),
+      ));
+      return;
+    }
 
-        final defaultWorkshop = workshops.isNotEmpty ? workshops.first : null;
-        final defaultDate = DateTime.now().add(const Duration(days: 1));
+    emit(state.copyWith(
+      workshops: workshops,
+      selectedWorkshop: workshops.firstOrNull,
+      selectedDate: DateTime.now().add(const Duration(days: 1)),
+    ));
+    await _loadCatalog(emit);
+    emit(state.copyWith(isLoading: false));
 
-        emit(state.copyWith(
-          isLoading: false,
-          workshops: workshops,
-          availableServices: services,
-          availablePackages: packages,
-          availableVariants: variants,
-          selectedWorkshop: defaultWorkshop,
-          selectedDate: defaultDate,
-        ));
-
-        if (defaultWorkshop != null) {
-          add(SelectDateEvent(defaultDate));
+    final preselected =
+        state.availablePackages.where((p) => p.id == event.packageId).firstOrNull;
+    if (preselected != null) {
+      add(TogglePackageSelectionEvent(preselected));
+    }
+    final variantId = event.variantId;
+    if (variantId != null) {
+      final variant = state.availableVariants.where((v) => v.owns(variantId)).firstOrNull;
+      if (variant != null && variant.isInStock) {
+        final service =
+            variant.installServiceFor(vehicleType: state.vehicleType, isEv: state.isEv);
+        add(ToggleVariantSelectionEvent(variant: variant, withInstallation: service != null));
+        final child = variant.children.where((c) => c.id == variantId).firstOrNull;
+        if (child != null && child.isInStock) {
+          add(SelectVariantChildEvent(parent: variant, child: child));
         }
-      },
-    );
+      }
+    }
+    if (state.selectedWorkshop != null) {
+      add(SelectDateEvent(state.selectedDate!));
+    }
+  }
+
+  /// Loads services, packages and products for the current vehicle and branch.
+  Future<void> _loadCatalog(Emitter<BookingState> emit) async {
+    final vehicleType = state.vehicleType;
+    final isEv = state.isEv;
+    final workshopId = state.selectedWorkshop?.id;
+    emit(state.copyWith(isCatalogLoading: true));
+
+    final (servicesResult, packagesResult, variantsResult) = await (
+      getServicesUseCase(GetServicesParams(vehicleType: vehicleType)),
+      getPackagesUseCase(GetPackagesParams(
+        vehicleType: vehicleType,
+        isEv: isEv,
+        workshopId: workshopId,
+      )),
+      getVariantsUseCase(GetVariantsParams(
+        vehicleType: vehicleType,
+        isEv: isEv,
+        workshopId: workshopId,
+        limit: 200,
+      )),
+    ).wait;
+
+    // The customer switched vehicle or branch meanwhile; the newer load wins.
+    if (vehicleType != state.vehicleType ||
+        isEv != state.isEv ||
+        workshopId != state.selectedWorkshop?.id) {
+      return;
+    }
+    final failure = servicesResult.fold<Failure?>((f) => f, (_) => null) ??
+        packagesResult.fold<Failure?>((f) => f, (_) => null) ??
+        variantsResult.fold<Failure?>((f) => f, (_) => null);
+    emit(state.copyWith(
+      isCatalogLoading: false,
+      availableServices: servicesResult.fold((_) => const <ServiceEntity>[], (s) => s),
+      availablePackages: packagesResult.fold((_) => const <PackageEntity>[], (p) => p),
+      availableVariants: variantsResult.fold((_) => const <VariantEntity>[], (v) => v),
+      errorMessage: failure == null ? null : 'Sebagian katalog bengkel gagal dimuat. ${failure.message}',
+    ));
   }
 
   Future<void> _onGoToStep(GoToStepEvent event, Emitter<BookingState> emit) async {
-    if (event.step >= 1 && event.step <= 5) {
-      if (state.currentStep == 5 && event.step < 5) {
-        await _releaseCurrentPreviewLock();
+    final target = event.step;
+    if (target < 1 || target > 5 || target == state.currentStep || state.isLockingSlot) return;
+
+    if (target > state.currentStep) {
+      for (var step = state.currentStep; step < target; step++) {
+        if (!state.canProceed(step)) {
+          emit(state.copyWith(currentStep: step, clearError: true));
+          _emitStepErrors(step, emit);
+          return;
+        }
       }
-      emit(state.copyWith(currentStep: event.step, clearError: true));
+      if (target == 5) {
+        emit(state.copyWith(currentStep: 4, clearError: true));
+        await _lockSlotAndReview(emit);
+        return;
+      }
+    } else if (state.currentStep == 5) {
+      await _releaseCurrentPreviewLock();
     }
+    emit(state.copyWith(currentStep: target, showErrorsForStep: 0, clearError: true));
+  }
+
+  void _emitStepErrors(int step, Emitter<BookingState> emit) {
+    // Cleared first so repeating the same mistake shows the message again.
+    emit(state.copyWith(clearError: true));
+    emit(state.copyWith(
+      showErrorsForStep: step,
+      errorMessage: state.fieldErrors(step).values.firstOrNull,
+    ));
   }
 
   Future<void> _onNextStep(NextStepEvent event, Emitter<BookingState> emit) async {
-    if (state.currentStep >= 5 || !state.canProceed(state.currentStep)) {
+    if (state.currentStep >= 5 || state.isLockingSlot) return;
+    if (!state.canProceed(state.currentStep)) {
+      _emitStepErrors(state.currentStep, emit);
       return;
     }
 
-    // Moving from Step 4 (Schedule) -> Step 5 (Review) triggers 3-min slot preview lock + vouchers load
-    if (state.currentStep == 4 &&
-        state.selectedWorkshop != null &&
-        state.selectedDate != null &&
-        state.selectedHour != null) {
-      emit(state.copyWith(isLockingSlot: true, clearError: true));
-
-      final dateStr = DateTimeUtils.formatForApi(state.selectedDate!);
-      final phone = InputValidators.normalizePhoneForBackend(state.customerPhone);
-
-      final lockResult = await previewBookingUseCase(PreviewBookingParams(
-        workshopId: state.selectedWorkshop!.id,
-        bookingDate: dateStr,
-        hour: state.selectedHour!,
-        customerPhone: phone,
-        customerEmail: state.customerEmail.trim().isNotEmpty ? state.customerEmail.trim() : null,
-        serviceIds: state.selectedServices.map((s) => s.id).toList(),
-        packageIds: state.selectedPackages.map((p) => p.id).toList(),
-        isEv: state.isEv,
-      ));
-
-      final vouchersResult = await getVouchersUseCase(GetVouchersParams(
-        workshopId: state.selectedWorkshop!.id,
-        date: dateStr,
-        time: state.selectedHour,
-      ));
-      final vouchers = vouchersResult.fold((_) => <VoucherEntity>[], (v) => v);
-
-      lockResult.fold(
-        (failure) {
-          emit(state.copyWith(
-            isLockingSlot: false,
-            errorMessage: failure.message,
-          ));
-        },
-        (_) {
-          emit(state.copyWith(
-            isLockingSlot: false,
-            currentStep: 5,
-            reviewSecondsRemaining: 180,
-            availableVouchers: vouchers,
-            clearError: true,
-          ));
-          _startReviewTimer();
-        },
-      );
+    if (state.currentStep == 4) {
+      await _lockSlotAndReview(emit);
       return;
     }
 
-    emit(state.copyWith(currentStep: state.currentStep + 1, clearError: true));
+    emit(state.copyWith(
+      currentStep: state.currentStep + 1,
+      showErrorsForStep: 0,
+      clearError: true,
+    ));
+    // The chosen items decide how many technicians the slot needs.
+    if (state.currentStep == 4 && state.timeSlots.isNotEmpty) {
+      _keepOrPickHour(emit, autoPick: true);
+    }
+  }
+
+  /// Holds the slot for 3 minutes on the backend, then opens the review step.
+  Future<void> _lockSlotAndReview(Emitter<BookingState> emit) async {
+    final workshop = state.selectedWorkshop!;
+    final date = state.selectedDate!;
+    final hour = state.selectedHour!;
+    final dateStr = DateTimeUtils.formatForApi(date);
+    emit(state.copyWith(isLockingSlot: true, clearError: true));
+
+    final lockResult = await previewBookingUseCase(PreviewBookingParams(
+      workshopId: workshop.id,
+      bookingDate: dateStr,
+      hour: hour,
+      customerPhone: InputValidators.normalizePhoneForBackend(state.customerPhone),
+      customerEmail: state.customerEmail.trim().isNotEmpty ? state.customerEmail.trim() : null,
+      serviceIds: state.selectedServices.map((s) => s.id).toList(),
+      packageIds: state.selectedPackages.map((p) => p.id).toList(),
+      variantItems: state.selectedVariants,
+      isEv: state.isEv,
+    ));
+
+    final failure = lockResult.fold<Failure?>((f) => f, (_) => null);
+    if (failure != null) {
+      if (failure.code == 409) {
+        emit(state.copyWith(clearSelectedHour: true));
+        await _fetchAvailability(workshop.id, date, emit, autoPick: false);
+      }
+      emit(state.copyWith(
+        isLockingSlot: false,
+        errorMessage: failure.code == 409
+            ? 'Jadwal ini baru saja dipesan atau sedang dipilih pelanggan lain. Silakan pilih jam lain.'
+            : failure.message,
+      ));
+      return;
+    }
+
+    final vouchersResult = await getVouchersUseCase(GetVouchersParams(
+      workshopId: workshop.id,
+      date: dateStr,
+      time: hour,
+    ));
+    emit(state.copyWith(
+      isLockingSlot: false,
+      currentStep: 5,
+      showErrorsForStep: 0,
+      reviewSecondsRemaining: 180,
+      availableVouchers: vouchersResult.fold((_) => <VoucherEntity>[], (v) => v),
+      clearError: true,
+    ));
+    _startReviewTimer();
+
+    final bookedCode = _bookedVoucherCode;
+    if (bookedCode != null && bookedCode.isNotEmpty && state.appliedVoucher == null) {
+      _bookedVoucherCode = null;
+      add(ApplyVoucherCodeEvent(bookedCode));
+    }
   }
 
   Future<void> _onPrevStep(PrevStepEvent event, Emitter<BookingState> emit) async {
-    if (state.currentStep > 1) {
+    if (state.currentStep > 1 && !state.isLockingSlot) {
       if (state.currentStep == 5) {
         await _releaseCurrentPreviewLock();
       }
-      emit(state.copyWith(currentStep: state.currentStep - 1, clearError: true));
+      emit(state.copyWith(
+        currentStep: state.currentStep - 1,
+        showErrorsForStep: 0,
+        clearError: true,
+      ));
     }
   }
 
@@ -312,27 +422,15 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     ));
 
     if (typeChanged || evChanged) {
-      final servicesResult = await getServicesUseCase(
-        GetServicesParams(vehicleType: event.vehicleType ?? state.vehicleType),
-      );
-      final variantsResult = await getVariantsUseCase(
-        GetVariantsParams(
-          vehicleType: event.vehicleType ?? state.vehicleType,
-          isEv: event.isEv ?? state.isEv,
-          workshopId: state.selectedWorkshop?.id,
-        ),
-      );
-
-      final services = servicesResult.fold((_) => state.availableServices, (s) => s);
-      final variants = variantsResult.fold((_) => state.availableVariants, (v) => v);
-
+      // Prices and compatible items differ per vehicle, so start the selection over.
       emit(state.copyWith(
-        availableServices: services,
-        availableVariants: variants,
         selectedServices: const [],
+        selectedPackages: const [],
         selectedVariants: const [],
         selectedPackageChildren: const {},
+        clearVoucher: true,
       ));
+      await _loadCatalog(emit);
     }
   }
 
@@ -347,71 +445,145 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   }
 
   void _onTogglePackage(TogglePackageSelectionEvent event, Emitter<BookingState> emit) {
-    final current = List.of(state.selectedPackages);
-    final currentChildren = Map<int, Map<int, int>>.from(state.selectedPackageChildren);
+    final package = event.package;
+    final packages = List.of(state.selectedPackages);
+    final children = Map<int, Map<int, int>>.from(state.selectedPackageChildren);
+    final variants = List.of(state.selectedVariants);
 
-    if (current.any((p) => p.id == event.package.id)) {
-      current.removeWhere((p) => p.id == event.package.id);
-      currentChildren.remove(event.package.id);
+    if (packages.any((p) => p.id == package.id)) {
+      packages.removeWhere((p) => p.id == package.id);
+      children.remove(package.id);
+      variants.removeWhere((v) => v.packageId == package.id);
     } else {
-      current.add(event.package);
+      packages.add(package);
+      // Start from the first option that is in stock, shown right on the card.
+      for (final slot in package.choiceSlots) {
+        final option = slot.variant.children.where((c) => c.isInStock).firstOrNull;
+        if (option == null) continue;
+        (children[package.id] ??= {})[slot.variantId] = option.id;
+        variants.add(_packageChildItem(package.id, slot, option));
+      }
     }
     emit(state.copyWith(
-      selectedPackages: current,
-      selectedPackageChildren: currentChildren,
+      selectedPackages: packages,
+      selectedPackageChildren: children,
+      selectedVariants: variants,
       clearVoucher: true,
       clearError: true,
     ));
   }
 
+  BookingVariantItemEntity _packageChildItem(
+    int packageId,
+    PackageVariantSlotEntity? slot,
+    VariantEntity child,
+  ) =>
+      BookingVariantItemEntity(
+        variantId: child.id,
+        qty: slot?.qty ?? 1,
+        packageId: packageId,
+        variantName: child.name,
+      );
+
   void _onToggleVariant(ToggleVariantSelectionEvent event, Emitter<BookingState> emit) {
-    final current = List<BookingVariantItemEntity>.from(state.selectedVariants);
-    final exists = current.indexWhere((v) => v.variantId == event.variant.id && v.packageId == null);
+    final variant = event.variant;
+    final current = List.of(state.selectedVariants);
+    final index = _standaloneIndex(current, variant);
 
-    if (exists != -1) {
-      current.removeAt(exists);
+    if (index == -1) {
+      final child = variant.children.where((c) => c.isInStock).firstOrNull;
+      current.add(_standaloneItem(variant, child, event.withInstallation));
+    } else if (current[index].withInstallation != event.withInstallation) {
+      final child =
+          variant.children.where((c) => c.id == current[index].variantId).firstOrNull;
+      current[index] = _standaloneItem(variant, child, event.withInstallation);
     } else {
-      final reqService = event.variant.requiredServices.firstOrNull;
-      current.add(BookingVariantItemEntity(
-        variantId: event.variant.id,
-        qty: 1,
-        withInstallation: event.withInstallation,
-        serviceId: event.withInstallation ? reqService?.serviceId : null,
-        servicePrice: event.withInstallation ? (reqService?.servicePrice ?? event.variant.installationPrice) : 0,
-        serviceDiscPrice: event.withInstallation ? (reqService?.serviceDiscPrice ?? event.variant.installationPricePromo) : 0,
-        serviceName: event.withInstallation ? reqService?.serviceName : null,
-        variantName: event.variant.name,
-        price: event.variant.price,
-        discPrice: event.variant.discPrice,
-      ));
+      current.removeAt(index);
     }
-
     emit(state.copyWith(selectedVariants: current, clearVoucher: true, clearError: true));
   }
 
-  void _onSelectPackageChild(SelectPackageChildEvent event, Emitter<BookingState> emit) {
-    final currentChildren = Map<int, Map<int, int>>.from(state.selectedPackageChildren);
-    currentChildren[event.packageId] ??= {};
-    currentChildren[event.packageId]![event.parentVariantId] = event.childVariantId;
+  void _onSelectVariantChild(SelectVariantChildEvent event, Emitter<BookingState> emit) {
+    final current = List.of(state.selectedVariants);
+    final index = _standaloneIndex(current, event.parent);
+    if (index == -1) return;
+    current[index] =
+        _standaloneItem(event.parent, event.child, current[index].withInstallation);
+    emit(state.copyWith(selectedVariants: current, clearVoucher: true, clearError: true));
+  }
 
-    // Sinkronisasi ke variant_items dengan package_id
-    final currentVariants = List<BookingVariantItemEntity>.from(state.selectedVariants);
-    currentVariants.removeWhere((v) => v.packageId == event.packageId && v.variantId == event.parentVariantId);
-    currentVariants.add(BookingVariantItemEntity(
-      variantId: event.childVariantId,
-      qty: 1,
-      packageId: event.packageId,
-    ));
+  int _standaloneIndex(List<BookingVariantItemEntity> items, VariantEntity variant) =>
+      items.indexWhere((v) => v.packageId == null && variant.owns(v.variantId));
+
+  BookingVariantItemEntity _standaloneItem(
+    VariantEntity variant,
+    VariantEntity? child,
+    bool withInstallation,
+  ) {
+    final source = child != null && child.requiredServices.isNotEmpty ? child : variant;
+    final service = withInstallation
+        ? source.installServiceFor(vehicleType: state.vehicleType, isEv: state.isEv)
+        : null;
+    final priced = child != null && child.price > 0 ? child : variant;
+    return BookingVariantItemEntity(
+      variantId: child?.id ?? variant.id,
+      withInstallation: withInstallation,
+      serviceId: service?.serviceId,
+      servicePrice: withInstallation ? service?.servicePrice ?? variant.installationPrice : 0,
+      serviceDiscPrice:
+          withInstallation ? service?.serviceDiscPrice ?? variant.installationPricePromo : 0,
+      serviceName: service?.serviceName,
+      variantName: child == null ? variant.name : '${variant.name} – ${child.displayName}',
+      price: priced.price,
+      discPrice: priced.discPrice,
+    );
+  }
+
+  void _onSelectPackageChild(SelectPackageChildEvent event, Emitter<BookingState> emit) {
+    final slot = state.selectedPackages
+        .where((p) => p.id == event.packageId)
+        .expand((p) => p.variantSlots)
+        .where((s) => s.variantId == event.parentVariantId)
+        .firstOrNull;
+    final parent = slot?.variant ??
+        state.availableVariants.where((v) => v.id == event.parentVariantId).firstOrNull;
+    final previousId = state.selectedPackageChildren[event.packageId]?[event.parentVariantId];
+    final children = {
+      ...state.selectedPackageChildren,
+      event.packageId: {
+        ...?state.selectedPackageChildren[event.packageId],
+        event.parentVariantId: event.childVariantId,
+      },
+    };
+
+    final child = parent?.children.where((c) => c.id == event.childVariantId).firstOrNull;
+    final variants = [
+      for (final v in state.selectedVariants)
+        if (v.packageId != event.packageId ||
+            (v.variantId != event.parentVariantId &&
+                v.variantId != previousId &&
+                !(parent?.owns(v.variantId) ?? false)))
+          v,
+      if (child != null)
+        _packageChildItem(event.packageId, slot, child)
+      else
+        BookingVariantItemEntity(variantId: event.childVariantId, packageId: event.packageId),
+    ];
 
     emit(state.copyWith(
-      selectedPackageChildren: currentChildren,
-      selectedVariants: currentVariants,
+      selectedPackageChildren: children,
+      selectedVariants: variants,
+      clearVoucher: true,
       clearError: true,
     ));
   }
 
   void _onToggleApplyDiscount(ToggleApplyDiscountEvent event, Emitter<BookingState> emit) {
-    emit(state.copyWith(applyDiscount: event.applyDiscount, clearError: true));
+    emit(state.copyWith(
+      applyDiscount: event.applyDiscount,
+      clearVoucher: true,
+      clearError: true,
+    ));
   }
 
   Future<void> _onSelectWorkshop(SelectWorkshopEvent event, Emitter<BookingState> emit) async {
@@ -421,43 +593,34 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       clearError: true,
     ));
 
-    // Update variants to include stock at this workshop
-    final variantsResult = await getVariantsUseCase(GetVariantsParams(
-      workshopId: event.workshop.id,
-      vehicleType: state.vehicleType,
-      isEv: state.isEv,
-    ));
-    variantsResult.fold(
-      (_) => null,
-      (variants) => emit(state.copyWith(availableVariants: variants)),
-    );
-
+    // Availability first: it is what the customer is looking at on this step.
     if (state.selectedDate != null) {
       await _fetchAvailability(event.workshop.id, state.selectedDate!, emit);
+      _subscribeSse(event.workshop.id, DateTimeUtils.formatForApi(state.selectedDate!));
     }
+    // Stock differs per branch.
+    await _loadCatalog(emit);
   }
 
   Future<void> _onSelectDate(SelectDateEvent event, Emitter<BookingState> emit) async {
-    final startDateStr = DateTimeUtils.formatForApi(event.date);
+    emit(state.copyWith(selectedDate: event.date, clearSelectedHour: true, clearError: true));
+    _emitEndDate(emit);
+
+    final workshop = state.selectedWorkshop;
+    if (workshop != null) {
+      await _fetchAvailability(workshop.id, event.date, emit);
+      _subscribeSse(workshop.id, DateTimeUtils.formatForApi(event.date));
+    }
+  }
+
+  void _emitEndDate(Emitter<BookingState> emit) {
     final rollover = DurationCalculator.calculateEndDate(
-      startDateStr: startDateStr,
+      startDateStr: DateTimeUtils.formatForApi(state.selectedDate!),
       totalEstimatedMinutes: state.estimatedMinutes,
       startHourStr: state.selectedHour,
       hasBiled: state.hasBiledService,
     );
-
-    emit(state.copyWith(
-      selectedDate: event.date,
-      endDate: rollover.endDate,
-      isMultiDay: rollover.isMultiDay,
-      clearSelectedHour: true,
-      clearError: true,
-    ));
-
-    if (state.selectedWorkshop != null) {
-      await _fetchAvailability(state.selectedWorkshop!.id, event.date, emit);
-      _subscribeSse(state.selectedWorkshop!.id, startDateStr);
-    }
+    emit(state.copyWith(endDate: rollover.endDate, isMultiDay: rollover.isMultiDay));
   }
 
   void _subscribeSse(int workshopId, String bookingDate) {
@@ -472,67 +635,97 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     });
   }
 
-  void _onSseUpdateReceived(BookingSseUpdateReceivedEvent event, Emitter<BookingState> emit) {
+  Future<void> _onSseUpdateReceived(
+    BookingSseUpdateReceivedEvent event,
+    Emitter<BookingState> emit,
+  ) async {
     if (state.selectedWorkshop != null && state.selectedDate != null) {
-      _fetchAvailability(state.selectedWorkshop!.id, state.selectedDate!, emit);
+      await _fetchAvailability(
+        state.selectedWorkshop!.id,
+        state.selectedDate!,
+        emit,
+        autoPick: false,
+        silent: true,
+      );
     }
   }
 
   Future<void> _fetchAvailability(
     int workshopId,
     DateTime date,
-    Emitter<BookingState> emit,
-  ) async {
-    final formattedDate = DateTimeUtils.formatForApi(date);
+    Emitter<BookingState> emit, {
+    bool autoPick = true,
+    bool silent = false,
+  }) async {
+    if (!silent) emit(state.copyWith(isLoadingSlots: true));
     final result = await getAvailabilityUseCase(GetAvailabilityParams(
       workshopId: workshopId,
-      bookingDate: formattedDate,
+      bookingDate: DateTimeUtils.formatForApi(date),
       excludeTicket: state.isEditing ? state.editingTicket : null,
     ));
 
+    // A newer branch or date was chosen while this request was running.
+    if (workshopId != state.selectedWorkshop?.id || date != state.selectedDate) return;
+
     result.fold(
-      (failure) => emit(state.copyWith(errorMessage: failure.message)),
+      (failure) => emit(silent
+          ? state
+          : state.copyWith(
+              isLoadingSlots: false,
+              timeSlots: const [],
+              errorMessage: failure.message,
+            )),
       (slots) {
-        final firstAvailable = slots.where((s) => s.isAvailable).firstOrNull?.hour;
-        emit(state.copyWith(
-          timeSlots: slots,
-          selectedHour: firstAvailable,
-        ));
+        emit(state.copyWith(isLoadingSlots: false, timeSlots: slots));
+        _keepOrPickHour(emit, autoPick: autoPick);
       },
     );
   }
 
-  void _onSelectTimeSlot(SelectTimeSlotEvent event, Emitter<BookingState> emit) {
-    final validation = SlotCalculator.validateConsecutiveSlots(
-      startHour: event.hour,
-      availability: state.timeSlots,
-      totalMinutes: state.estimatedMinutes,
-      techniciansNeeded: state.requiredTechnicians,
-    );
+  /// Keeps the chosen hour while it still fits, otherwise clears it or picks the
+  /// first one that does. On the review step the slot is held by this customer
+  /// and shows up as taken, so the choice must stay untouched there.
+  void _keepOrPickHour(Emitter<BookingState> emit, {required bool autoPick}) {
+    if (state.currentStep == 5 || state.isLockingSlot) return;
+    final hour = state.selectedHour;
+    if (hour == null || !_fits(hour)) {
+      final next =
+          autoPick ? state.timeSlots.where((s) => _fits(s.hour)).firstOrNull?.hour : null;
+      emit(state.copyWith(
+        selectedHour: next,
+        clearSelectedHour: next == null,
+        clearSlotConflict: true,
+      ));
+    }
+    if (state.selectedDate != null) _emitEndDate(emit);
+  }
 
+  bool _fits(String hour) => _validateHour(hour).isValid;
+
+  SlotValidationResult _validateHour(String hour) => SlotCalculator.validateConsecutiveSlots(
+        startHour: hour,
+        availability: state.timeSlots,
+        totalMinutes: state.estimatedMinutes,
+        techniciansNeeded: state.requiredTechnicians,
+      );
+
+  void _onSelectTimeSlot(SelectTimeSlotEvent event, Emitter<BookingState> emit) {
+    final validation = _validateHour(event.hour);
     if (!validation.isValid) {
+      emit(state.copyWith(clearError: true));
       emit(state.copyWith(
         slotConflict: validation,
-        errorMessage: 'Jadwal teknisi penuh atau slot waktu tidak tersedia secara berurutan.',
+        errorMessage: 'Teknisi pada pukul ${event.hour} tidak mencukupi. Silakan pilih jam lain.',
       ));
       return;
     }
 
-    final startDateStr = DateTimeUtils.formatForApi(state.selectedDate!);
-    final rollover = DurationCalculator.calculateEndDate(
-      startDateStr: startDateStr,
-      totalEstimatedMinutes: state.estimatedMinutes,
-      startHourStr: event.hour,
-      hasBiled: state.hasBiledService,
-    );
-
     emit(state.copyWith(
       selectedHour: event.hour,
-      endDate: rollover.endDate,
-      isMultiDay: rollover.isMultiDay,
       clearSlotConflict: true,
       clearError: true,
     ));
+    _emitEndDate(emit);
   }
 
   Future<void> _onApplyVoucher(ApplyVoucherEvent event, Emitter<BookingState> emit) async {
@@ -552,6 +745,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       workshopId: state.selectedWorkshop!.id,
       serviceIds: state.selectedServices.map((s) => s.id).toList(),
       packageIds: state.selectedPackages.map((p) => p.id).toList(),
+      variantItems: state.selectedVariants,
     ));
 
     result.fold(
@@ -584,6 +778,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         .where((v) => v.code.toUpperCase() == code)
         .firstOrNull;
     if (matched == null) {
+      emit(state.copyWith(clearError: true));
       emit(state.copyWith(
         errorMessage: 'Kode voucher "$code" tidak ditemukan atau belum tersedia untuk jadwal ini.',
       ));
@@ -596,44 +791,94 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     emit(state.copyWith(clearVoucher: true, clearError: true));
   }
 
-  Future<void> _onLoadBookingForEdit(LoadBookingForEditEvent event, Emitter<BookingState> emit) async {
+  Future<void> _onLoadBookingForEdit(
+    LoadBookingForEditEvent event,
+    Emitter<BookingState> emit,
+  ) async {
     emit(state.copyWith(isLoading: true, clearError: true));
-    final result = await getBookingByTicketUseCase(event.ticket);
-    result.fold(
-      (failure) => emit(state.copyWith(isLoading: false, errorMessage: failure.message)),
-      (booking) {
-        DateTime? bookingDate;
-        try {
-          bookingDate = DateTime.parse(booking.bookingDate);
-        } catch (_) {}
+    final (bookingResult, workshopsResult) = await (
+      getBookingByTicketUseCase(event.ticket),
+      getWorkshopsUseCase(const NoParams()),
+    ).wait;
 
-        emit(state.copyWith(
-          isLoading: false,
-          isEditing: true,
-          editingTicket: event.ticket,
-          customerName: booking.customerName,
-          customerPhone: booking.customerPhone,
-          customerEmail: booking.customerEmail,
-          custAddress: booking.custAddress,
-          cityId: booking.cityId,
-          cityName: booking.cityName,
-          vehicleType: booking.vehicleType,
-          vehicleModel: booking.vehicleModel,
-          vehiclePlat: booking.vehiclePlat,
-          vehicleColor: booking.vehicleColor,
-          isEv: booking.isEv,
-          notes: booking.notes,
-          selectedDate: bookingDate,
-          selectedHour: booking.hour,
-          currentStep: 4,
-          clearError: true,
-        ));
+    final failure = bookingResult.fold<Failure?>((f) => f, (_) => null) ??
+        workshopsResult.fold<Failure?>((f) => f, (_) => null);
+    final booking = bookingResult.fold<BookingEntity?>((_) => null, (b) => b);
+    if (failure != null || booking == null) {
+      emit(state.copyWith(isLoading: false, errorMessage: failure?.message));
+      return;
+    }
 
-        if (bookingDate != null) {
-          add(SelectDateEvent(bookingDate));
+    final workshops = workshopsResult.fold((_) => const <WorkshopEntity>[], (w) => w);
+    final date = DateTime.tryParse(booking.bookingDate);
+    emit(state.copyWith(
+      isEditing: true,
+      editingTicket: event.ticket,
+      workshops: workshops,
+      selectedWorkshop: workshops.where((w) => w.id == booking.workshopId).firstOrNull,
+      customerName: booking.customerName,
+      customerPhone: booking.customerPhone,
+      customerEmail: booking.customerEmail,
+      custAddress: booking.custAddress,
+      cityId: booking.cityId,
+      cityName: booking.cityName,
+      referralSource: booking.referralSource,
+      hasVisited: booking.hasVisited,
+      vehicleType: booking.vehicleType,
+      vehicleModel: booking.vehicleModel,
+      vehiclePlat: booking.vehiclePlat,
+      vehicleColor: booking.vehicleColor,
+      isEv: booking.isEv,
+      notes: booking.notes,
+      selectedDate: date,
+      selectedHour: booking.hour,
+    ));
+    _bookedVoucherCode = booking.voucherCode;
+    await _loadCatalog(emit);
+
+    // PATCH replaces every item, so the booked items must be selected again here;
+    // otherwise saving a new schedule would silently drop them.
+    final services =
+        state.availableServices.where((s) => booking.serviceIds.contains(s.id)).toList();
+    final packages =
+        state.availablePackages.where((p) => booking.packageIds.contains(p.id)).toList();
+    final children = <int, Map<int, int>>{};
+    final variants = <BookingVariantItemEntity>[];
+    var missing = services.length < booking.serviceIds.length ||
+        packages.length < booking.packageIds.length;
+    for (final item in booking.variantItems) {
+      if (item.packageId != null) {
+        // The response lists every part of the package; only chosen children are items.
+        final package = packages.where((p) => p.id == item.packageId).firstOrNull;
+        for (final slot in package?.choiceSlots ?? const <PackageVariantSlotEntity>[]) {
+          final child =
+              slot.variant.children.where((c) => c.id == item.variantId).firstOrNull;
+          if (child == null) continue;
+          (children[package!.id] ??= {})[slot.variantId] = child.id;
+          variants.add(_packageChildItem(package.id, slot, child));
         }
-      },
-    );
+      } else {
+        variants.add(item);
+        if (!state.availableVariants.any((v) => v.owns(item.variantId))) missing = true;
+      }
+    }
+
+    emit(state.copyWith(
+      isLoading: false,
+      selectedServices: services,
+      selectedPackages: packages,
+      selectedVariants: variants,
+      selectedPackageChildren: children,
+      currentStep: missing ? 3 : 4,
+      errorMessage: missing
+          ? 'Sebagian layanan pada booking ini tidak lagi ada di katalog. Periksa kembali pilihan Anda.'
+          : null,
+    ));
+
+    if (date != null && state.selectedWorkshop != null) {
+      await _fetchAvailability(state.selectedWorkshop!.id, date, emit, autoPick: false);
+      _subscribeSse(state.selectedWorkshop!.id, DateTimeUtils.formatForApi(date));
+    }
   }
 
   Future<void> _onSubmitBooking(SubmitBookingEvent event, Emitter<BookingState> emit) async {

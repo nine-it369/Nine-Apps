@@ -68,7 +68,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.space4),
-              NineButton(
+              NineButton.obsidian(
                 text: 'Simpan ke Aksesoris',
                 block: true,
                 leadingIcon: const Icon(TablerIcons.check, size: 16),
@@ -274,7 +274,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
           placeholder: 'Cth: 9F4A-99812 atau 4C-9902',
         ),
         const SizedBox(height: AppSpacing.space4),
-        NineButton(
+        NineButton.obsidian(
           text: 'Deteksi & Tautkan Perangkat',
           block: true,
           leadingIcon: const Icon(TablerIcons.link, size: 16),

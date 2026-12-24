@@ -48,7 +48,7 @@ class _CannedAdapter implements HttpClientAdapter {
 
 const _mallRoutes = <String, Object>{
   '/carousels': {'data': []},
-  '/categories': {
+  '/categories/parents': {
     'data': [
       {'id': 1, 'name': 'Headlight', 'slug': 'headlight'},
     ],
@@ -122,7 +122,7 @@ void main() {
       await updateFuture;
     });
 
-    test('MallBloc initializes catalog, filters category, and performs live search', () async {
+    test('MallBloc initializes the catalog and manages the cart', () async {
       final mallBloc = sl<MallBloc>();
       mallBloc.add(const InitMallEvent());
 
@@ -132,27 +132,6 @@ void main() {
           predicate<MallState>((s) => s.status == MallStatus.loading),
           predicate<MallState>((s) => s.status == MallStatus.loaded && s.categories.isNotEmpty),
         ]),
-      );
-
-      // Filter by category ID 1 (Headlight)
-      mallBloc.add(const FilterMallCategoryEvent(1));
-      await expectLater(
-        mallBloc.stream,
-        emits(predicate<MallState>((s) => s.selectedCategoryId == 1)),
-      );
-
-      // Toggle off category filter
-      mallBloc.add(const FilterMallCategoryEvent(1));
-      await expectLater(
-        mallBloc.stream,
-        emits(predicate<MallState>((s) => s.selectedCategoryId == null)),
-      );
-
-      // Search query
-      mallBloc.add(const SearchMallProductEvent('BiLED'));
-      await expectLater(
-        mallBloc.stream,
-        emits(predicate<MallState>((s) => s.searchQuery == 'BiLED')),
       );
 
       // Cart Operations: Add item, update quantity, toggle selection

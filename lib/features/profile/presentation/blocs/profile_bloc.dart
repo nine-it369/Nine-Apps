@@ -21,6 +21,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.getOrdersUseCase,
   }) : super(const ProfileState()) {
     on<LoadProfileEvent>(_onLoadProfile);
+    on<ResetProfileEvent>((event, emit) => emit(const ProfileState()));
     on<SubmitUpdateProfileEvent>(_onUpdateProfile);
     on<SubmitChangePasswordEvent>(_onChangePassword);
   }
@@ -85,7 +86,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     emit(state.copyWith(status: ProfileStatus.loading, errorMessage: null));
     final result = await changePasswordUseCase(
       ChangePasswordParams(
-        oldPassword: event.oldPassword,
         newPassword: event.newPassword,
       ),
     );

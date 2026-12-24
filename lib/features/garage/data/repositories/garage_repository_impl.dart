@@ -4,6 +4,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/booking_availability_entity.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_history_page_entity.dart';
+import '../../domain/entities/booking_variant_item_entity.dart';
 import '../../domain/entities/garage_category_entity.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/regency_entity.dart';
@@ -41,9 +42,19 @@ class GarageRepositoryImpl implements IGarageRepository {
   }
 
   @override
-  Future<Either<Failure, List<PackageEntity>>> getPackages() async {
+  Future<Either<Failure, List<PackageEntity>>> getPackages({
+    String? vehicleType,
+    bool? isEv,
+    int? workshopId,
+    int? maxPages,
+  }) async {
     try {
-      final result = await remoteDataSource.getPackages();
+      final result = await remoteDataSource.getPackages(
+        vehicleType: vehicleType,
+        isEv: isEv,
+        workshopId: workshopId,
+        maxPages: maxPages,
+      );
       return Either.right(result);
     } catch (e) {
       return Either.left(mapExceptionToFailure(e));
@@ -113,6 +124,7 @@ class GarageRepositoryImpl implements IGarageRepository {
     String? customerEmail,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
     required bool isEv,
   }) async {
     try {
@@ -124,6 +136,7 @@ class GarageRepositoryImpl implements IGarageRepository {
         customerEmail: customerEmail,
         serviceIds: serviceIds,
         packageIds: packageIds,
+        variantItems: variantItems,
         isEv: isEv,
       );
       return Either.right(null);
@@ -182,6 +195,7 @@ class GarageRepositoryImpl implements IGarageRepository {
     required int workshopId,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
   }) async {
     try {
       final result = await remoteDataSource.validateVoucher(
@@ -193,6 +207,7 @@ class GarageRepositoryImpl implements IGarageRepository {
         workshopId: workshopId,
         serviceIds: serviceIds,
         packageIds: packageIds,
+        variantItems: variantItems,
       );
       return Either.right(result);
     } catch (e) {

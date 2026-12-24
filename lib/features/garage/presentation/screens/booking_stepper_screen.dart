@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../shared/widgets/buttons/nine_primary_button.dart';
-import '../../../../shared/widgets/buttons/nine_secondary_button.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../blocs/booking_bloc.dart';
 import '../blocs/booking_event.dart';
 import '../blocs/booking_state.dart';
+import '../booking_args.dart';
 import '../widgets/booking_stepper_header.dart';
 import '../widgets/contact_section_widget.dart';
 import '../widgets/review_section_widget.dart';
@@ -17,148 +19,187 @@ import '../widgets/schedule_section_widget.dart';
 import '../widgets/service_section_widget.dart';
 import '../widgets/vehicle_section_widget.dart';
 
+/// Five-step booking form (`screen-garage-stepper` in the prototype).
 class BookingStepperScreen extends StatelessWidget {
-  final String? editTicket;
-  const BookingStepperScreen({super.key, this.editTicket});
+  final BookingArgs args;
+
+  const BookingStepperScreen({super.key, this.args = const BookingArgs()});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) {
+      create: (_) {
         final bloc = sl<BookingBloc>();
-        if (editTicket != null && editTicket!.isNotEmpty) {
-          bloc.add(LoadBookingForEditEvent(editTicket!));
-        } else {
-          bloc.add(InitBookingEvent());
+        final ticket = args.ticket;
+        if (ticket != null && ticket.isNotEmpty) {
+          return bloc..add(LoadBookingForEditEvent(ticket));
         }
-        return bloc;
+        final user = sl<AuthBloc>().state.user;
+        // Google accounts carry a placeholder such as "g1234" instead of a number.
+        final phone = user?.phone ?? '';
+        return bloc
+          ..add(InitBookingEvent(
+            packageId: args.packageId,
+            variantId: args.variantId,
+            customerName: user?.name,
+            customerPhone: RegExp(r'^[+0-9]').hasMatch(phone) ? phone : null,
+            customerEmail: user?.email,
+          ));
       },
       child: const _BookingStepperView(),
     );
   }
 }
 
-class _BookingStepperView extends StatelessWidget {
+class _BookingStepperView extends StatefulWidget {
   const _BookingStepperView();
 
   @override
+  State<_BookingStepperView> createState() => _BookingStepperViewState();
+}
+
+class _BookingStepperViewState extends State<_BookingStepperView> {
+  static const _subtitles = [
+    'Kontak & Keluhan',
+    'Identifikasi Kendaraan',
+    'Pilih Layanan & Varian',
+    'Jadwal & Cabang',
+    'Review & E-SPK',
+  ];
+
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _back(BookingState state) {
+    if (state.currentStep > 1) {
+      context.read<BookingBloc>().add(PrevStepEvent());
+    } else if (context.canPop()) {
+      context.pop();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocConsumer<BookingBloc, BookingState>(
-      listener: (context, state) {
-        if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-          ScaffoldMessenger.of(context)
+    final bloc = context.read<BookingBloc>();
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<BookingBloc, BookingState>(
+          listenWhen: (a, b) => b.errorMessage != null && a.errorMessage != b.errorMessage,
+          listener: (context, state) => ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
               SnackBar(
                 content: Text(state.errorMessage!),
-                backgroundColor: AppColors.danger,
+                backgroundColor: AppColors.ink,
                 behavior: SnackBarBehavior.floating,
               ),
-            );
-        }
-
-        if (state.submissionStatus == BookingSubmissionStatus.success &&
-            state.submittedBooking != null) {
-          context.pushReplacement(
+            ),
+        ),
+        BlocListener<BookingBloc, BookingState>(
+          listenWhen: (a, b) =>
+              a.submissionStatus != b.submissionStatus &&
+              b.submissionStatus == BookingSubmissionStatus.success &&
+              b.submittedBooking != null,
+          listener: (context, state) => context.pushReplacement(
             RouteNames.bookingSuccess,
             extra: state.submittedBooking,
-          );
-        }
-      },
-      builder: (context, state) {
-        final bloc = context.read<BookingBloc>();
-
-        return Scaffold(
-          backgroundColor: AppColors.canvas,
-          appBar: AppBar(
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-              onPressed: () {
-                if (state.currentStep > 1) {
-                  bloc.add(PrevStepEvent());
-                } else {
-                  context.pop();
-                }
-              },
-            ),
-            title: Text('Reservasi Servis Bengkel', style: AppTextStyles.h3),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Center(
-                  child: Text(
-                    'Langkah ${state.currentStep}/5',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryDark,
+          ),
+        ),
+        BlocListener<BookingBloc, BookingState>(
+          listenWhen: (a, b) => a.currentStep != b.currentStep,
+          listener: (_, _) {
+            FocusManager.instance.primaryFocus?.unfocus();
+            if (_scroll.hasClients) _scroll.jumpTo(0);
+          },
+        ),
+      ],
+      child: BlocBuilder<BookingBloc, BookingState>(
+        builder: (context, state) {
+          final step = state.currentStep;
+          return PopScope(
+            // The system back gesture walks back through the steps first.
+            canPop: step == 1,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _back(state);
+            },
+            child: Scaffold(
+              backgroundColor: AppColors.surface,
+              body: SafeArea(
+                child: Column(
+                  children: [
+                    NineSubScreenHeader(
+                      title: state.isEditing
+                          ? 'Ubah Booking Servis'
+                          : 'Booking Servis & Instalasi',
+                      subtitle: 'Langkah $step dari 5 • ${_subtitles[step - 1]}',
+                      onBack: () => _back(state),
+                      trailing: NineTinyPill(
+                        '$step / 5',
+                        style: AppTextStyles.mono
+                            .copyWith(fontSize: 11, fontWeight: FontWeight.w700, height: 2),
+                      ),
                     ),
-                  ),
+                    BookingStepperHeader(
+                      currentStep: step,
+                      onStepTapped: (target) => bloc.add(GoToStepEvent(target)),
+                    ),
+                    Expanded(
+                      child: state.isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(color: AppColors.primary),
+                            )
+                          : SingleChildScrollView(
+                              controller: _scroll,
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 640),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      _buildStep(state, bloc),
+                                      const SizedBox(height: 14),
+                                      _buildActions(state, bloc),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          body: Column(
-            children: [
-              BookingStepperHeader(
-                currentStep: state.currentStep,
-                onStepTapped: (step) {
-                  if (step < state.currentStep) {
-                    bloc.add(GoToStepEvent(step));
-                  }
-                },
-              ),
-              Expanded(
-                child: state.isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                        ),
-                      )
-                    : _buildCurrentStepView(context, state, bloc),
-              ),
-              _buildBottomActionBar(context, state, bloc),
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildCurrentStepView(BuildContext context, BookingState state, BookingBloc bloc) {
+  Widget _buildStep(BookingState state, BookingBloc bloc) {
     switch (state.currentStep) {
       case 1:
         return ContactSectionWidget(
-          initialName: state.customerName,
-          initialPhone: state.customerPhone,
-          initialEmail: state.customerEmail,
-          initialAddress: state.custAddress,
-          initialCityName: state.cityName,
-          initialCityId: state.cityId,
-          initialReferralSource: state.referralSource,
-          initialHasVisited: state.hasVisited,
-          initialNotes: state.notes,
-          regencyResults: state.regencyResults,
+          state: state,
           onSearchRegency: (q) => bloc.add(SearchRegencyEvent(q)),
           onSelectRegency: (r) => bloc.add(SelectRegencyEvent(r)),
-          onUpdated: ({
-            String? name,
-            String? phone,
-            String? email,
-            String? address,
-            String? referralSource,
-            bool? hasVisited,
-            String? notes,
-          }) {
-            bloc.add(UpdateContactEvent(
-              name: name,
-              phone: phone,
-              email: email,
-              address: address,
-              referralSource: referralSource,
-              hasVisited: hasVisited,
-              notes: notes,
-            ));
-          },
+          onUpdated: ({name, phone, email, address, referralSource, hasVisited, notes}) =>
+              bloc.add(UpdateContactEvent(
+            name: name,
+            phone: phone,
+            email: email,
+            address: address,
+            referralSource: referralSource,
+            hasVisited: hasVisited,
+            notes: notes,
+          )),
         );
       case 2:
         return VehicleSectionWidget(
@@ -167,42 +208,32 @@ class _BookingStepperView extends StatelessWidget {
           vehicleModel: state.vehicleModel,
           vehiclePlat: state.vehiclePlat,
           vehicleColor: state.vehicleColor,
-          onUpdated: ({
-            String? vehicleType,
-            bool? isEv,
-            String? model,
-            String? plat,
-            String? color,
-          }) {
-            bloc.add(UpdateVehicleEvent(
-              vehicleType: vehicleType,
-              isEv: isEv,
-              model: model,
-              plat: plat,
-              color: color,
-            ));
-          },
+          errors: state.visibleErrors(2),
+          onUpdated: ({vehicleType, isEv, model, plat, color}) => bloc.add(UpdateVehicleEvent(
+            vehicleType: vehicleType,
+            isEv: isEv,
+            model: model,
+            plat: plat,
+            color: color,
+          )),
         );
       case 3:
         return ServiceSectionWidget(
-          availableServices: state.availableServices,
-          availablePackages: state.availablePackages,
-          availableVariants: state.availableVariants,
-          selectedServices: state.selectedServices,
-          selectedPackages: state.selectedPackages,
-          selectedVariants: state.selectedVariants,
-          selectedPackageChildren: state.selectedPackageChildren,
-          isEv: state.isEv,
-          applyDiscount: state.applyDiscount,
-          onToggleService: (service) => bloc.add(ToggleServiceSelectionEvent(service)),
-          onTogglePackage: (pkg) => bloc.add(TogglePackageSelectionEvent(pkg)),
-          onToggleVariant: (variant, withInstallation) => bloc.add(
-            ToggleVariantSelectionEvent(variant: variant, withInstallation: withInstallation),
+          state: state,
+          onToggleService: (s) => bloc.add(ToggleServiceSelectionEvent(s)),
+          onTogglePackage: (p) => bloc.add(TogglePackageSelectionEvent(p)),
+          onToggleVariant: (v, withInstallation) => bloc.add(
+            ToggleVariantSelectionEvent(variant: v, withInstallation: withInstallation),
           ),
-          onSelectPackageChild: (pkgId, parentId, childId) => bloc.add(
-            SelectPackageChildEvent(packageId: pkgId, parentVariantId: parentId, childVariantId: childId),
+          onSelectVariantChild: (parent, child) =>
+              bloc.add(SelectVariantChildEvent(parent: parent, child: child)),
+          onSelectPackageChild: (packageId, parentId, childId) => bloc.add(
+            SelectPackageChildEvent(
+              packageId: packageId,
+              parentVariantId: parentId,
+              childVariantId: childId,
+            ),
           ),
-          onToggleApplyDiscount: (val) => bloc.add(ToggleApplyDiscountEvent(val)),
         );
       case 4:
         return ScheduleSectionWidget(
@@ -212,75 +243,80 @@ class _BookingStepperView extends StatelessWidget {
           timeSlots: state.timeSlots,
           selectedHour: state.selectedHour,
           estimatedMinutes: state.estimatedMinutes,
-          slotsNeeded: state.slotsNeeded,
           requiredTechnicians: state.requiredTechnicians,
           isMultiDay: state.isMultiDay,
           endDate: state.endDate,
-          slotConflict: state.slotConflict,
+          isLoadingSlots: state.isLoadingSlots,
+          errors: state.visibleErrors(4),
           onSelectWorkshop: (ws) => bloc.add(SelectWorkshopEvent(ws)),
           onSelectDate: (date) => bloc.add(SelectDateEvent(date)),
           onSelectTimeSlot: (hour) => bloc.add(SelectTimeSlotEvent(hour)),
         );
-      case 5:
+      default:
         return ReviewSectionWidget(
           state: state,
           onApplyVoucher: (v) => bloc.add(ApplyVoucherEvent(v)),
           onApplyVoucherCode: (code) => bloc.add(ApplyVoucherCodeEvent(code)),
           onRemoveVoucher: () => bloc.add(RemoveVoucherEvent()),
-          onToggleApplyDiscount: (val) => bloc.add(ToggleApplyDiscountEvent(val)),
-          onEditStep: (step) => bloc.add(GoToStepEvent(step)),
         );
-      default:
-        return const SizedBox.shrink();
     }
   }
 
-  Widget _buildBottomActionBar(BuildContext context, BookingState state, BookingBloc bloc) {
-    final canProceed = state.canProceed(state.currentStep);
-    final isLastStep = state.currentStep == 5;
-    final isBusy =
-        state.submissionStatus == BookingSubmissionStatus.submitting || state.isLockingSlot;
+  Widget _buildActions(BookingState state, BookingBloc bloc) {
+    final submitting = state.submissionStatus == BookingSubmissionStatus.submitting;
+    final busy = submitting || state.isLockingSlot;
+    void next() => bloc.add(NextStepEvent());
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            if (state.currentStep > 1) ...[
-              Expanded(
-                flex: 1,
-                child: NineSecondaryButton(
-                  label: 'Kembali',
-                  onPressed: isBusy ? null : () => bloc.add(PrevStepEvent()),
-                ),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              flex: 2,
-              child: NinePrimaryButton(
-                label: isLastStep ? 'Konfirmasi Booking' : 'Lanjut',
-                icon: isLastStep ? Icons.check_circle_outline_rounded : Icons.arrow_forward_rounded,
-                isLoading: isBusy,
-                onPressed: canProceed && !isBusy
-                    ? () {
-                        if (isLastStep) {
-                          bloc.add(SubmitBookingEvent());
-                        } else {
-                          bloc.add(NextStepEvent());
-                        }
-                      }
-                    : null,
-              ),
-            ),
-          ],
+    if (state.currentStep == 1) {
+      return NinePillButton(
+        label: 'Lanjut ke Identifikasi Kendaraan',
+        trailing: TablerIcons.arrow_right,
+        onPressed: next,
+      );
+    }
+    if (state.currentStep == 5) {
+      return Column(
+        children: [
+          NinePillButton(
+            label: state.isEditing
+                ? 'Simpan Perubahan E-SPK'
+                : 'Terbitkan E-SPK Digital Sekarang',
+            leading: TablerIcons.file_certificate,
+            leadingColor: AppColors.primary,
+            isLoading: submitting,
+            onPressed: state.isValidatingVoucher ? null : () => bloc.add(SubmitBookingEvent()),
+          ),
+          const SizedBox(height: 8),
+          NinePillButton(
+            label: 'Kembali ke Pemilihan Jadwal',
+            leading: TablerIcons.chevron_left,
+            secondary: true,
+            onPressed: busy ? null : () => _back(state),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: NinePillButton(
+            label: 'Kembali',
+            leading: TablerIcons.chevron_left,
+            secondary: true,
+            onPressed: busy ? null : () => _back(state),
+          ),
         ),
-      ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: NinePillButton(
+            label: const {2: 'Pilih Layanan', 3: 'Pilih Jadwal'}[state.currentStep] ??
+                'Review E-SPK',
+            trailing: TablerIcons.arrow_right,
+            isLoading: busy,
+            onPressed: next,
+          ),
+        ),
+      ],
     );
   }
 }

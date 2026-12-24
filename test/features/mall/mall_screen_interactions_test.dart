@@ -19,6 +19,7 @@ import 'package:nine_apps/features/mall/presentation/blocs/mall_product_detail_b
 import 'package:nine_apps/features/mall/presentation/screens/mall_landing_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_payment_sse_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_product_detail_screen.dart';
+import 'package:nine_apps/features/mall/presentation/widgets/mall_shared_widgets.dart';
 import 'package:nine_apps/features/profile/domain/entities/customer_address_entity.dart';
 import 'package:nine_apps/features/profile/domain/entities/customer_order_summary_entity.dart';
 import 'package:nine_apps/features/profile/domain/repositories/i_profile_repository.dart';
@@ -26,7 +27,6 @@ import 'package:nine_apps/features/profile/domain/usecases/profile_usecases.dart
 import 'package:nine_apps/features/profile/presentation/blocs/profile_bloc.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart';
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 
 const _product = MallProductEntity(
   id: 7,
@@ -39,12 +39,14 @@ const _product = MallProductEntity(
   discPrice: 1500000,
   isFlashSale: true,
   slug: 'projector-x7',
+  stock: 4,
   galleryUrls: ['assets/mall/banner_nine_autoseries.png'],
 );
 
 class _Repo implements IMallRepository {
   bool failTracking = false;
   bool failDetail = false;
+  final queries = <MallCatalogQuery>[];
   MallPaymentStatus paymentStatus = MallPaymentStatus.paid;
 
   @override
@@ -56,14 +58,14 @@ class _Repo implements IMallRepository {
   Future<Either<Failure, List<MallWarehouseEntity>>> getWarehouses() async =>
       Either.right(const [MallWarehouseEntity(id: 1, name: 'Gudang Surabaya')]);
   @override
-  Future<Either<Failure, List<MallProductEntity>>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) async =>
-      Either.right(const [_product]);
+  Future<Either<Failure, MallCatalogPage>> getVariants(MallCatalogQuery query) async {
+    queries.add(query);
+    return Either.right(const MallCatalogPage(items: [_product], total: 1));
+  }
+
+  @override
+  Future<Either<Failure, List<MallHighlightEntity>>> getHighlights() async =>
+      Either.right(const []);
   @override
   Future<Either<Failure, MallProductEntity>> getVariantDetail(int id, {int? warehouseId}) async =>
       failDetail ? Either.left(const ServerFailure('Produk tidak ditemukan.')) : Either.right(_product);
@@ -137,7 +139,6 @@ class _Profile implements IProfileRepository {
       getProfile();
   @override
   Future<Either<Failure, void>> changePassword({
-    required String oldPassword,
     required String newPassword,
   }) async =>
       Either.right(null);
@@ -231,20 +232,31 @@ void main() {
     router.pop();
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.widgetWithText(NineButton, 'Projector').first);
+    await tester.tap(find.text('Lihat Semua').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('page:category'), findsOneWidget);
     router.pop();
     await tester.pump(const Duration(milliseconds: 300));
 
+    await tester.tap(find.widgetWithText(MallFilterPill, 'Projector'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('HASIL KATALOG'), findsOneWidget);
+    expect(repo.queries.last.categoryIds, [3]);
+    await tester.tap(find.text('Reset'));
+    await tester.pump(const Duration(milliseconds: 100));
+
     await tester.enterText(find.byType(TextField).first, 'proj');
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('HASIL KATALOG'), findsOneWidget);
+    expect(repo.queries.last.search, isEmpty); // waits until typing pauses
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(repo.queries.last.search, 'proj');
+    expect(find.text('1 produk ditemukan'), findsOneWidget);
     await tester.tap(find.text('Reset'));
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.enterText(find.byType(TextField).last, 'JT123');
-    await tester.tap(find.text('Lacak Resi'));
+    await tester.tap(find.text('Lacak'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Status Pengiriman'), findsOneWidget);
     expect(find.text('DC Surabaya'), findsOneWidget);
@@ -253,7 +265,7 @@ void main() {
 
     repo.failTracking = true;
     await tester.enterText(find.byType(TextField).last, 'JT404');
-    await tester.tap(find.text('Lacak Resi'));
+    await tester.tap(find.text('Lacak'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Nomor resi tidak ditemukan.'), findsOneWidget);
 

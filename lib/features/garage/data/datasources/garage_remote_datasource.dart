@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -15,7 +17,12 @@ import '../models/workshop_model.dart';
 abstract class IGarageRemoteDataSource {
   Future<List<WorkshopModel>> getWorkshops();
   Future<List<ServiceModel>> getServices({String? vehicleType});
-  Future<List<PackageModel>> getPackages();
+  Future<List<PackageModel>> getPackages({
+    String? vehicleType,
+    bool? isEv,
+    int? workshopId,
+    int? maxPages,
+  });
   Future<List<VariantModel>> getVariants({
     int? workshopId,
     int? categoryId,
@@ -91,39 +98,80 @@ class GarageRemoteDataSourceImpl implements IGarageRemoteDataSource {
   }
 
   @override
-  Future<List<ServiceModel>> getServices({String? vehicleType}) async {
-    final queryParams = <String, dynamic>{
-      'limit': 50,
-      if (vehicleType != null && vehicleType.isNotEmpty && vehicleType != 'all')
-        'vehicle_type': vehicleType,
-    };
-    final response = await apiClient.get(
-      ApiEndpoints.services,
-      queryParameters: queryParams,
-    );
-    if (response.statusCode == 200 && response.data != null) {
-      final rawData = response.data['data'] as List<dynamic>? ?? [];
-      return rawData
-          .map((e) => ServiceModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+  Future<List<ServiceModel>> getServices({String? vehicleType}) => _getAllPages(
+        ApiEndpoints.services,
+        query: {'vehicle_type': ?_vehicleFilter(vehicleType)},
+        fromJson: ServiceModel.fromJson,
+        errorMessage: 'Gagal memuat katalog jasa servis.',
+      );
+
+  static String? _vehicleFilter(String? vehicleType) =>
+      vehicleType == null || vehicleType.isEmpty || vehicleType == 'all' ? null : vehicleType;
+
+  /// `/services` and `/packages` ignore `limit` and always answer 5 rows per page,
+  /// so the whole catalog has to be read page by page.
+  Future<List<T>> _getAllPages<T>(
+    String endpoint, {
+    required Map<String, dynamic> query,
+    required T Function(Map<String, dynamic>) fromJson,
+    required String errorMessage,
+    int? maxPages,
+  }) async {
+    const parallelRequests = 4;
+
+    Future<({List<T> items, int totalPages})> load(int page) async {
+      final response = await apiClient.get<Map<String, dynamic>>(
+        endpoint,
+        queryParameters: {...query, 'page': page},
+      );
+      final body = response.data;
+      if (response.statusCode != 200 || body == null) {
+        throw ServerException(message: errorMessage);
+      }
+      final data = body['data'];
+      final meta = body['meta'];
+      return (
+        items: [
+          if (data is List)
+            for (final e in data.whereType<Map<String, dynamic>>()) fromJson(e),
+        ],
+        totalPages:
+            meta is Map ? int.tryParse(meta['total_page']?.toString() ?? '') ?? 1 : 1,
+      );
     }
-    throw const ServerException(message: 'Gagal memuat katalog jasa servis.');
+
+    final first = await load(1);
+    final lastPage =
+        maxPages == null ? first.totalPages : math.min(maxPages, first.totalPages);
+    final result = [...first.items];
+    for (var start = 2; start <= lastPage; start += parallelRequests) {
+      final end = math.min(start + parallelRequests - 1, lastPage);
+      final pages = await Future.wait([for (var p = start; p <= end; p++) load(p)]);
+      for (final page in pages) {
+        result.addAll(page.items);
+      }
+    }
+    return result;
   }
 
   @override
-  Future<List<PackageModel>> getPackages() async {
-    final response = await apiClient.get(
-      ApiEndpoints.packages,
-      queryParameters: {'limit': 50},
-    );
-    if (response.statusCode == 200 && response.data != null) {
-      final rawData = response.data['data'] as List<dynamic>? ?? [];
-      return rawData
-          .map((e) => PackageModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-    throw const ServerException(message: 'Gagal memuat katalog paket layanan.');
-  }
+  Future<List<PackageModel>> getPackages({
+    String? vehicleType,
+    bool? isEv,
+    int? workshopId,
+    int? maxPages,
+  }) =>
+      _getAllPages(
+        ApiEndpoints.packages,
+        query: {
+          'vehicle_type': ?_vehicleFilter(vehicleType),
+          'is_ev': ?isEv,
+          'workshop_id': ?workshopId,
+        },
+        fromJson: PackageModel.fromJson,
+        errorMessage: 'Gagal memuat katalog paket layanan.',
+        maxPages: maxPages,
+      );
 
   @override
   Future<List<VariantModel>> getVariants({

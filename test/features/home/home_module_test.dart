@@ -85,7 +85,6 @@ class _StubProfileRepository implements IProfileRepository {
 
   @override
   Future<Either<Failure, void>> changePassword({
-    required String oldPassword,
     required String newPassword,
   }) async => Either.right(null);
 
@@ -120,14 +119,12 @@ class _StubMallRepository implements IMallRepository {
       Either.right(const []);
 
   @override
-  Future<Either<Failure, List<MallProductEntity>>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) async =>
-      Either.right(products);
+  Future<Either<Failure, MallCatalogPage>> getVariants(MallCatalogQuery query) async =>
+      Either.right(MallCatalogPage(items: products, total: products.length));
+
+  @override
+  Future<Either<Failure, List<MallHighlightEntity>>> getHighlights() async =>
+      Either.right(const []);
 
   @override
   Future<Either<Failure, MallProductEntity>> getVariantDetail(
@@ -533,7 +530,7 @@ void main() {
 
         expect(find.text('Honda HR-V'), findsOneWidget);
         expect(find.text('GPS Tracker'), findsOneWidget);
-        expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
+        expect(find.text('Hai, Aditya'), findsOneWidget);
         expect(find.text('2.450 Poin'), findsOneWidget);
         expect(find.text('LEADERBOARD'), findsOneWidget);
         expect(find.text('Budi Santoso'), findsOneWidget);
@@ -710,6 +707,7 @@ void main() {
       sku: 'PF2-65W',
       price: 1000000,
       discPrice: 800000,
+      stock: 5,
     );
 
     test('HomeUnavailableDataSource maps every call to FeatureUnavailableFailure', () async {

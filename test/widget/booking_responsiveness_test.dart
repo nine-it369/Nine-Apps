@@ -82,8 +82,8 @@ void main() {
         FlutterError.onError = oldOnError;
       }
 
-      expect(find.text('Reservasi Servis Bengkel'), findsOneWidget);
-      expect(find.text('Informasi Kontak & Domisili'), findsOneWidget);
+      expect(find.text('Booking Servis & Instalasi'), findsOneWidget);
+      expect(find.text('DATA KONTAK PEMESAN'), findsOneWidget);
       expect(errors, isEmpty, reason: errors.map((e) => e.toString()).join('\n---\n'));
 
       // Verify BookingSuccessScreen responsiveness + QR rendering

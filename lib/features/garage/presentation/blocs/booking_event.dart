@@ -13,7 +13,29 @@ abstract class BookingEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class InitBookingEvent extends BookingEvent {}
+class InitBookingEvent extends BookingEvent {
+  /// Package to preselect when the customer taps "Booking" on a package card.
+  final int? packageId;
+
+  /// Product to preselect, with installation when the workshop offers it.
+  final int? variantId;
+
+  /// Signed-in customer, used to fill the contact step.
+  final String? customerName;
+  final String? customerPhone;
+  final String? customerEmail;
+
+  const InitBookingEvent({
+    this.packageId,
+    this.variantId,
+    this.customerName,
+    this.customerPhone,
+    this.customerEmail,
+  });
+
+  @override
+  List<Object?> get props => [packageId, variantId, customerName, customerPhone, customerEmail];
+}
 
 class GoToStepEvent extends BookingEvent {
   final int step;
@@ -127,6 +149,16 @@ class SelectPackageChildEvent extends BookingEvent {
 
   @override
   List<Object?> get props => [packageId, parentVariantId, childVariantId];
+}
+
+class SelectVariantChildEvent extends BookingEvent {
+  final VariantEntity parent;
+  final VariantEntity child;
+
+  const SelectVariantChildEvent({required this.parent, required this.child});
+
+  @override
+  List<Object?> get props => [parent, child];
 }
 
 class ToggleApplyDiscountEvent extends BookingEvent {

@@ -22,7 +22,7 @@ class _FailingProfileRemote implements IProfileRemoteDataSource {
       throw const ServerException(message: 'Unauthorized', statusCode: 401);
 
   @override
-  Future<void> changePassword({required String oldPassword, required String newPassword}) =>
+  Future<void> changePassword({required String newPassword}) =>
       throw StateError('Bad state: no element');
 
   @override
@@ -90,7 +90,7 @@ void main() {
     }
 
     test('changePassword reports failure instead of fake success', () async {
-      await expectFriendlyFailure(repo.changePassword(oldPassword: 'a', newPassword: 'b'));
+      await expectFriendlyFailure(repo.changePassword(newPassword: 'b'));
     });
 
     test('updateProfile reports failure instead of fake success', () async {
@@ -119,7 +119,7 @@ void main() {
     });
 
     test('mutations still never fake success', () async {
-      expect((await repo.changePassword(oldPassword: 'a', newPassword: 'b')).isLeft, isTrue);
+      expect((await repo.changePassword(newPassword: 'b')).isLeft, isTrue);
       expect((await repo.updateProfile(name: 'Budi')).isLeft, isTrue);
     });
   });

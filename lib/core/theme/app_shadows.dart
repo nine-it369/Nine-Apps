@@ -8,9 +8,9 @@ class AppShadows {
 
   static const List<BoxShadow> bentoCard = [
     BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 18,
-      offset: Offset(0, 4),
+      color: Color(0x08000000),
+      blurRadius: 10,
+      offset: Offset(0, 2),
     ),
   ];
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
@@ -9,13 +10,19 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/whatsapp_launcher.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_bloc.dart';
+import '../blocs/mall_catalog_cubit.dart';
 import '../blocs/mall_event.dart';
 import '../blocs/mall_state.dart';
+import '../mall_category_args.dart';
+import '../widgets/mall_home_sections.dart';
 import '../widgets/mall_shared_widgets.dart';
 
-/// SCR-10: Master Mall Landing Screen (`screen-mall-landing`).
+/// SCR-10: Mall home. Header and theme follow the prototype, sections and their
+/// order follow the web shop (`Frontend-Mall/app/pages/index.vue`).
 class MallLandingScreen extends StatefulWidget {
   const MallLandingScreen({super.key});
 
@@ -24,98 +31,440 @@ class MallLandingScreen extends StatefulWidget {
 }
 
 class _MallLandingScreenState extends State<MallLandingScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _awbController = TextEditingController();
-  bool _heroVideoPlaying = false;
-  bool _heroVideoMuted = true;
+  static const _searchDelay = Duration(milliseconds: 350);
 
-  static const List<MallVideoEntity> _bundledShowcaseVideos = [
-    MallVideoEntity(
-      id: 1,
-      title: 'OPTIMUS TPE Carpet',
-      description:
-          'Cetakan presisi per tipe mobil, tahan air, dan mudah dibersihkan.',
-      posterUrl: 'assets/mall/poster_karpet.webp',
-      videoUrl: 'assets/videos/karpet.mp4',
-    ),
-    MallVideoEntity(
-      id: 2,
-      title: 'LUXIMOS Biled Projector',
-      description:
-          'Cahaya fokus dengan cut-off presisi tanpa menyilaukan lawan arah.',
-      posterUrl: 'assets/mall/poster_biled.webp',
-      videoUrl: 'assets/videos/luximos_biled_projector.mp4',
-    ),
-    MallVideoEntity(
-      id: 3,
-      title: 'LUXIMOS Shooting Light',
-      description:
-          'Sorotan jarak jauh material full die-cast tahan segala cuaca.',
-      posterUrl: 'assets/mall/poster_tembak.webp',
-      videoUrl: 'assets/videos/luximos_lampu_tembak_sorot.mp4',
-    ),
-  ];
+  /// Pages loaded by scrolling before the customer has to ask for more.
+  static const _autoPages = 3;
+
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  late final MallBloc _mall = context.read<MallBloc>();
+
+  /// Search and category results, replacing the sections while active.
+  late final _results = MallCatalogCubit(_mall.getCatalogUseCase);
+
+  /// "Semua Produk" at the end of the page.
+  late final _catalog = MallCatalogCubit(_mall.getCatalogUseCase);
+  Timer? _searchTimer;
+  int? _categoryId;
+  bool _showBackToTop = false;
+
+  bool get _isFiltering => _categoryId != null || _searchController.text.trim().isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _seedCatalog(_mall.state);
+    _scrollController.addListener(_onScroll);
+  }
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _searchController.dispose();
-    _awbController.dispose();
+    _scrollController.dispose();
+    unawaited(_results.close());
+    unawaited(_catalog.close());
     super.dispose();
   }
 
-  void _openProductDetail(BuildContext context, MallProductEntity product) {
-    unawaited(
-      context.push(
-        RouteNames.mallProductDetailPath(product.id),
-        extra: product,
-      ),
-    );
+  void _seedCatalog(MallState state) => _catalog.seed(
+        MallCatalogQuery(warehouseId: state.selectedWarehouse?.id),
+        state.catalog,
+      );
+
+  void _onScroll() {
+    final position = _scrollController.position;
+    final showTop = position.pixels > 1200;
+    if (showTop != _showBackToTop) setState(() => _showBackToTop = showTop);
+    if (position.userScrollDirection == ScrollDirection.forward) return;
+    if (position.extentAfter > 600) return;
+    final list = _isFiltering ? _results : _catalog;
+    if (list.state.query.page < _autoPages) unawaited(list.loadMore());
   }
 
-  void _openCategory(
-    BuildContext context, {
-    required int categoryId,
-    required String title,
-  }) {
-    unawaited(
-      context.push(
-        RouteNames.mallCategoryPath(categoryId),
-        extra: title,
-      ),
-    );
+  void _onSearchChanged(String _) {
+    setState(() {});
+    _searchTimer?.cancel();
+    _searchTimer = Timer(_searchDelay, _loadResults);
   }
 
-  void _showVideoPreviewSheet(BuildContext context, MallVideoEntity video) {
+  void _selectCategory(int? id) {
+    setState(() => _categoryId = id);
+    _loadResults();
+  }
+
+  void _resetFilter() {
+    _searchController.clear();
+    _selectCategory(null);
+  }
+
+  void _loadResults() {
+    _searchTimer?.cancel();
+    if (!_isFiltering) return _results.clear();
     unawaited(
-      NineBottomSheet.show<void>(
-        context: context,
-        title: video.title,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            NineVideoHeroCard(
-              videoChild: MallProductImage(imageUrl: video.posterUrl),
-              title: video.title,
-              subtitle: 'Official Showcase Nine AutoSeries',
-              isPlaying: true,
-              isMuted: _heroVideoMuted,
-              onToggleMute: () =>
-                  setState(() => _heroVideoMuted = !_heroVideoMuted),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            Text(video.description, style: AppTextStyles.bodyCompact),
-          ],
+      _results.load(
+        MallCatalogQuery(
+          categoryIds: [?_categoryId],
+          search: _searchController.text,
+          warehouseId: _mall.state.selectedWarehouse?.id,
         ),
       ),
     );
   }
 
-  void _showShipmentResult(
-    BuildContext context,
-    MallShipmentTrackingEntity tracking,
-  ) {
-    unawaited(
+  void _openProduct(MallProductEntity product) => unawaited(
+        context.push(RouteNames.mallProductDetailPath(product.id), extra: product),
+      );
+
+  void _openCatalog(MallCategoryArgs args, {int categoryId = 0}) =>
+      unawaited(context.push(RouteNames.mallCategoryPath(categoryId), extra: args));
+
+  void _onMallChanged(BuildContext context, MallState state) {
+    final tracking = state.shipmentTracking;
+    if (tracking != null) {
+      showMallShipment(context, tracking);
+    } else if (state.trackingError != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(state.trackingError!)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<MallBloc, MallState>(
+          listenWhen: (a, b) =>
+              a.shipmentTracking != b.shipmentTracking || a.trackingError != b.trackingError,
+          listener: _onMallChanged,
+        ),
+        BlocListener<MallBloc, MallState>(
+          listenWhen: (a, b) =>
+              a.catalog != b.catalog || a.selectedWarehouse != b.selectedWarehouse,
+          listener: (_, state) {
+            _seedCatalog(state);
+            if (_isFiltering) _loadResults();
+          },
+        ),
+      ],
+      child: BlocBuilder<MallBloc, MallState>(
+        builder: (context, state) => Scaffold(
+          backgroundColor: AppColors.canvas,
+          floatingActionButton: _showBackToTop
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 84),
+                  child: NineSquareIconButton(
+                    icon: TablerIcons.arrow_up,
+                    tooltip: 'Kembali ke atas',
+                    filled: true,
+                    onPressed: () => unawaited(
+                      _scrollController.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 350),
+                        curve: Curves.easeOut,
+                      ),
+                    ),
+                  ),
+                )
+              : null,
+          body: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () async {
+              _mall.add(const InitMallEvent());
+              await _mall.stream
+                  .firstWhere((s) => s.status != MallStatus.loading)
+                  .timeout(const Duration(seconds: 20), onTimeout: () => _mall.state);
+            },
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverToBoxAdapter(child: _buildHeader(context, state)),
+                if (_isFiltering) ..._buildResults(state) else ..._buildSections(context, state),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: AppSpacing.dockBottomBuffer),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, MallState state) {
+    final categories = [
+      for (final parent in state.categories)
+        ...(parent.children.isEmpty ? [parent] : parent.children),
+    ];
+    return NinePatternHeader(
+      title: 'Nine Mall Official Store',
+      subtitle: '100% Suku Cadang Resmi & Garansi Nasional',
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+      actions: [
+        Semantics(
+          button: true,
+          label: 'Riwayat Pesanan Mall',
+          child: NineSpringTap(
+            onTap: () => unawaited(context.push(RouteNames.orderHistory)),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.textInverse.withValues(alpha: 0.1),
+                borderRadius: AppRadius.squircleRadius,
+                border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.15)),
+              ),
+              child: const Icon(TablerIcons.history, color: AppColors.textInverse, size: 19),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.space2),
+        MallHeaderCartButton(
+          count: state.cartTotalQuantity,
+          onDark: true,
+          onTap: () => unawaited(context.push(RouteNames.mallCart)),
+        ),
+      ],
+      bottom: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSearchField(),
+          if (categories.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  MallFilterPill(
+                    label: 'Semua',
+                    onDark: true,
+                    selected: _categoryId == null,
+                    onTap: () => _selectCategory(null),
+                  ),
+                  for (final category in categories) ...[
+                    const SizedBox(width: 8),
+                    MallFilterPill(
+                      label: category.name,
+                      onDark: true,
+                      selected: _categoryId == category.id,
+                      onTap: () => _selectCategory(category.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.only(left: 16, right: 4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.squircleRadius,
+      ),
+      child: Row(
+        children: [
+          const Icon(TablerIcons.search, size: 18, color: AppColors.ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              onSubmitted: (_) => _loadResults(),
+              textInputAction: TextInputAction.search,
+              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w500),
+              decoration: InputDecoration(
+                hintText: 'Cari BiLED, foglamp, klakson...',
+                hintStyle: AppTextStyles.labelMedium.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          if (_searchController.text.isNotEmpty)
+            IconButton(
+              tooltip: 'Hapus pencarian',
+              icon: const Icon(TablerIcons.x, size: 16, color: AppColors.ink),
+              onPressed: () {
+                _searchController.clear();
+                setState(() {});
+                _loadResults();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ---- Search and category results -----------------------------------------
+
+  List<Widget> _buildResults(MallState mall) {
+    return [
+      _box(
+        top: 24,
+        child: BlocBuilder<MallCatalogCubit, MallCatalogState>(
+          bloc: _results,
+          builder: (context, state) => Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'HASIL KATALOG',
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      state.status == MallCatalogStatus.loaded
+                          ? '${state.total} produk ditemukan'
+                          : 'Mencari produk…',
+                      style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _resetFilter,
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(TablerIcons.x, size: 13, color: AppColors.ink),
+                label: Text(
+                  'Reset',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      MallCatalogSliver(cubit: _results, onOpen: _openProduct),
+    ];
+  }
+
+  // ---- Home sections -------------------------------------------------------
+
+  Widget _box({required Widget child, double top = 24}) => SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, top, 16, 0),
+          child: child,
+        ),
+      );
+
+  List<Widget> _buildSections(BuildContext context, MallState state) {
+    if (state.status == MallStatus.error && state.products.isEmpty) {
+      return [
+        _box(
+          child: MallMessageCard(
+            icon: TablerIcons.cloud_off,
+            title: 'Katalog Belum Tersedia',
+            message: state.errorMessage ?? 'Koneksi ke server Nine Mall sedang terganggu.',
+            onAction: () => _mall.add(const InitMallEvent()),
+          ),
+        ),
+      ];
+    }
+    final loading = state.isInitialLoading;
+    return [
+      _box(child: MallBannerCarousel(banners: state.carousels)),
+      if (state.warehouses.isNotEmpty) _box(top: 12, child: const MallWarehouseBar()),
+      _box(top: 12, child: const MallAwbTracker()),
+      if (state.categories.isNotEmpty)
+        _box(
+          child: MallExploreSection(
+            onOpen: _openProduct,
+            onSeeAll: (category) => _openCatalog(
+              MallCategoryArgs(title: category.name),
+              categoryId: category.id,
+            ),
+          ),
+        ),
+      if (state.vouchers.isNotEmpty) _box(child: MallVoucherSection(vouchers: state.vouchers)),
+      if (loading)
+        _box(child: const MallProductGridSkeleton())
+      else if (state.newArrivals.isNotEmpty)
+        _box(
+          child: MallProductSection(
+            title: 'PRODUK TERBARU',
+            products: state.newArrivals.take(4).toList(),
+            onOpen: _openProduct,
+            onSeeAll: () => _openCatalog(
+              const MallCategoryArgs(title: 'Produk Terbaru', newestFirst: true),
+            ),
+          ),
+        ),
+      _box(child: MallGarageBanner(onTap: () => unawaited(context.push(RouteNames.garage)))),
+      if (state.videos.isNotEmpty) _box(child: MallVideoSection(videos: state.videos)),
+      if (state.flashSaleProducts.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: MallFlashSaleSection(
+              products: state.flashSaleProducts,
+              onOpen: _openProduct,
+              onExpired: () => _mall.add(const InitMallEvent()),
+            ),
+          ),
+        ),
+      if (state.highlights.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: MallHighlightSection(highlights: state.highlights, onOpen: _openProduct),
+          ),
+        ),
+      if (state.popularProducts.isNotEmpty)
+        _box(
+          child: MallProductSection(
+            title: 'PRODUK TERLARIS',
+            products: state.popularProducts,
+            onOpen: _openProduct,
+            onSeeAll: () => _openCatalog(
+              const MallCategoryArgs(title: 'Produk Terlaris', popularFirst: true),
+            ),
+          ),
+        ),
+      _box(
+        child: MallConsultBanner(
+          onTap: () => unawaited(
+            WhatsappLauncher.openCare(
+              context,
+              message: 'Halo Nine, saya ingin konsultasi produk di Nine Mall.',
+            ),
+          ),
+        ),
+      ),
+      if (!loading) ...[
+        _box(child: const MallSectionTitle('SEMUA PRODUK')),
+        MallCatalogSliver(cubit: _catalog, onOpen: _openProduct),
+      ],
+      _box(child: MallAssuranceBanner(onTap: () => unawaited(context.push(RouteNames.garage)))),
+    ];
+  }
+}
+
+void showMallShipment(BuildContext context, MallShipmentTrackingEntity tracking) => unawaited(
       NineBottomSheet.show<void>(
         context: context,
         title: 'Status Pengiriman',
@@ -128,800 +477,9 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
               value: tracking.status,
               valueTone: NineTone.green,
             ),
-            NineKeyValueRowData(
-              label: 'Lokasi Terakhir',
-              value: tracking.lastLocation,
-            ),
+            NineKeyValueRowData(label: 'Lokasi Terakhir', value: tracking.lastLocation),
           ],
         ),
       ),
     );
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<MallBloc, MallState>(
-      listenWhen: (prev, curr) =>
-          prev.shipmentTracking != curr.shipmentTracking ||
-          prev.trackingError != curr.trackingError,
-      listener: (context, state) {
-        if (state.shipmentTracking != null) {
-          _showShipmentResult(context, state.shipmentTracking!);
-        } else if (state.trackingError != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.trackingError!)),
-          );
-        }
-      },
-      builder: (context, mallState) {
-        return Scaffold(
-          backgroundColor: AppColors.canvas,
-          body: RefreshIndicator(
-            color: AppColors.primary,
-            onRefresh: () async {
-              context.read<MallBloc>().add(const InitMallEvent());
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: AppSpacing.dockBottomBuffer),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(context, mallState),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.screenGutter,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: AppSpacing.space3),
-                        if (mallState.warehouses.isNotEmpty) ...[
-                          _buildWarehouseSelector(context, mallState),
-                          const SizedBox(height: AppSpacing.space3),
-                        ],
-                        _buildAwbTracker(context, mallState),
-                        const SizedBox(height: AppSpacing.sectionGap),
-                        if (mallState.searchQuery.trim().isNotEmpty ||
-                            mallState.selectedCategoryId != null) ...[
-                          _buildFilteredCatalog(context, mallState),
-                        ] else ...[
-                          _buildHeroCarousel(context, mallState),
-                          const SizedBox(height: AppSpacing.sectionGap),
-                          _buildExploreSection(context, mallState),
-                          if (mallState.flashSaleProducts.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.sectionGap),
-                            _buildFlashSaleSection(context, mallState),
-                          ],
-                          if (mallState.vouchers.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.sectionGap),
-                            _buildVoucherSection(context, mallState),
-                          ],
-                          const SizedBox(height: AppSpacing.sectionGap),
-                          _buildGaragePartnerBanner(context),
-                          const SizedBox(height: AppSpacing.sectionGap),
-                          _buildVideoGallery(context, mallState),
-                          if (mallState.products.length > 2) ...[
-                            const SizedBox(height: AppSpacing.sectionGap),
-                            _buildBestSellerSection(context, mallState),
-                          ],
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, MallState mallState) {
-    final categories = mallState.categories;
-
-    return NinePatternHeader(
-      title: 'Nine Mall Official Store',
-      subtitle: '100% Suku Cadang Resmi & Garansi Nasional',
-      actions: [
-        Semantics(
-          button: true,
-          label: 'Riwayat Pesanan Mall',
-          child: NineSpringTap(
-            onTap: () => unawaited(context.push(RouteNames.orderHistory)),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.textInverse.withValues(alpha: 0.12),
-                borderRadius: AppRadius.mdRadius,
-                border: Border.all(
-                  color: AppColors.textInverse.withValues(alpha: 0.16),
-                ),
-              ),
-              child: const Icon(
-                TablerIcons.history,
-                color: AppColors.textInverse,
-                size: 19,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        MallHeaderCartButton(
-          count: mallState.cartTotalQuantity,
-          onDark: true,
-          onTap: () => unawaited(context.push(RouteNames.mallCart)),
-        ),
-      ],
-      bottom: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: AppRadius.mdRadius,
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  TablerIcons.search,
-                  size: 18,
-                  color: AppColors.textPrimary,
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    style: AppTextStyles.bodyCompact.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                    onChanged: (q) => context
-                        .read<MallBloc>()
-                        .add(SearchMallProductEvent(q)),
-                    decoration: InputDecoration(
-                      hintText: 'Cari BiLED, foglamp, klakson...',
-                      hintStyle: AppTextStyles.bodyCompact.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-                if (mallState.searchQuery.isNotEmpty)
-                  NineSpringTap(
-                    onTap: () {
-                      _searchController.clear();
-                      context
-                          .read<MallBloc>()
-                          .add(const SearchMallProductEvent(''));
-                    },
-                    child: const Icon(
-                      TablerIcons.x,
-                      size: 16,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (categories.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.space2),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _CategoryPill(
-                    label: 'Semua',
-                    selected: mallState.selectedCategoryId == null,
-                    onTap: () => context
-                        .read<MallBloc>()
-                        .add(const FilterMallCategoryEvent(null)),
-                  ),
-                  for (final cat in categories)
-                    _CategoryPill(
-                      label: cat.name,
-                      selected: mallState.selectedCategoryId == cat.id,
-                      onTap: () => context
-                          .read<MallBloc>()
-                          .add(FilterMallCategoryEvent(cat.id)),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWarehouseSelector(BuildContext context, MallState mallState) {
-    final active = mallState.selectedWarehouse ?? mallState.warehouses.first;
-    return NineWarehouseBar(
-      warehouseName: active.name,
-      distanceText: active.distanceText ??
-          (active.city.isNotEmpty ? active.city : 'Gudang Resmi Nine'),
-      stockCount: mallState.activeWarehouseReadyProductCount,
-      onTap: () => unawaited(
-        showMallWarehousePickerSheet(
-          context: context,
-          warehouses: mallState.warehouses,
-          selectedWarehouse: active,
-          onSelected: (wh) =>
-              context.read<MallBloc>().add(SelectMallWarehouseEvent(wh)),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAwbTracker(BuildContext context, MallState mallState) {
-    return NineCard(
-      padding: NineCardPadding.sm,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                TablerIcons.truck,
-                size: 16,
-                color: AppColors.textPrimary,
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Expanded(
-                child: Text(
-                  'Lacak Pengiriman Pesanan (AWB)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.space2),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.space3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
-                    borderRadius: AppRadius.smRadius,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  alignment: Alignment.center,
-                  child: TextField(
-                    controller: _awbController,
-                    style: AppTextStyles.mono.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Masukkan nomor resi ekspedisi...',
-                      hintStyle: AppTextStyles.bodySmall,
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              NineButton(
-                text: 'Lacak Resi',
-                size: NineSize.sm,
-                loading: mallState.isTrackingShipment,
-                onPressed: () => context
-                    .read<MallBloc>()
-                    .add(TrackMallShipmentEvent(_awbController.text)),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroCarousel(BuildContext context, MallState mallState) {
-    if (mallState.carousels.isNotEmpty) {
-      return NineCarousel(
-        height: 156,
-        autoPlay: mallState.carousels.length > 1,
-        showArrows: mallState.carousels.length > 1,
-        items: mallState.carousels
-            .map(
-              (banner) => ClipRRect(
-                borderRadius: AppRadius.cardRadius,
-                child: MallProductImage(imageUrl: banner.imageUrl),
-              ),
-            )
-            .toList(),
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: AppRadius.cardRadius,
-      child: AspectRatio(
-        aspectRatio: 16 / 8,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const MallProductImage(
-              imageUrl: 'assets/mall/banner_nine_autoseries.png',
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    AppColors.obsidian.withValues(alpha: 0.8),
-                    AppColors.obsidian.withValues(alpha: 0.1),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: AppSpacing.space4,
-              right: AppSpacing.space4,
-              bottom: AppSpacing.space4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'NINE AUTOSERIES OFFICIAL STORE',
-                    style: AppTextStyles.microHeader.copyWith(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.space1),
-                  Text(
-                    'Katalog Suku Cadang Resmi 2026',
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: AppColors.textInverse,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilteredCatalog(BuildContext context, MallState mallState) {
-    final results = mallState.filteredProducts;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        NineSectionHeader(
-          title: 'HASIL KATALOG (${results.length})',
-          actionLabel: 'Reset',
-          onActionTap: () {
-            _searchController.clear();
-            context.read<MallBloc>()
-              ..add(const SearchMallProductEvent(''))
-              ..add(const FilterMallCategoryEvent(null));
-          },
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        if (results.isEmpty)
-          const NineEmptyState(
-            title: 'Produk Tidak Ditemukan',
-            description:
-                'Coba gunakan kata kunci lain atau pilih kategori berbeda.',
-            icon: NineIconBox(
-              icon: Icon(TablerIcons.search_off),
-              size: NineSize.xl,
-            ),
-          )
-        else
-          _buildTwoColumnGrid(context, mallState, results),
-      ],
-    );
-  }
-
-  Widget _buildExploreSection(BuildContext context, MallState mallState) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        NineSectionHeader(
-          title: 'JELAJAHI PRODUK KAMI',
-          actionLabel: 'Lihat Semua',
-          onActionTap: () => _openCategory(
-            context,
-            categoryId: 0,
-            title: 'Seluruh Produk Nine',
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        if (mallState.status == MallStatus.loading &&
-            mallState.products.isEmpty)
-          const NineScreenLoading(message: 'Memuat katalog Nine Mall...')
-        else if (mallState.status == MallStatus.error &&
-            mallState.products.isEmpty)
-          NineErrorState(
-            title: 'Katalog Belum Tersedia',
-            message: mallState.errorMessage ??
-                'Koneksi ke server Nine Mall sedang terganggu.',
-            onRetry: () => context.read<MallBloc>().add(const InitMallEvent()),
-          )
-        else if (mallState.products.isEmpty)
-          const NineEmptyState(
-            title: 'Belum Ada Produk Tersedia',
-            description:
-                'Katalog produk resmi Nine Mall akan segera tampil di sini.',
-            icon: NineIconBox(
-              icon: Icon(TablerIcons.package_off),
-              size: NineSize.xl,
-            ),
-          )
-        else ...[
-          if (mallState.categories.isNotEmpty) ...[
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: mallState.categories.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(width: AppSpacing.space2),
-                itemBuilder: (context, idx) {
-                  final cat = mallState.categories[idx];
-                  return NineButton(
-                    text: cat.name,
-                    size: NineSize.sm,
-                    variant: NineButtonVariant.secondary,
-                    onPressed: () => _openCategory(
-                      context,
-                      categoryId: cat.id,
-                      title: cat.name,
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-          ],
-          _buildTwoColumnGrid(
-            context,
-            mallState,
-            mallState.products.take(4).toList(),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildFlashSaleSection(BuildContext context, MallState mallState) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
-      decoration: BoxDecoration(
-        color: AppColors.headerCarbon,
-        borderRadius: AppRadius.cardRadius,
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.space4,
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  TablerIcons.bolt,
-                  size: 18,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: AppSpacing.space1),
-                Expanded(
-                  child: Text(
-                    'FLASH SALE NINE MALL',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: AppColors.textInverse,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                const Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: NineCountdownTimer(
-                      duration: Duration(hours: 2, minutes: 45),
-                      showHours: true,
-                      backgroundColor: AppColors.danger,
-                      foregroundColor: AppColors.textInverse,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space3),
-          SizedBox(
-            height: 248,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.space4,
-              ),
-              itemCount: mallState.flashSaleProducts.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: AppSpacing.space3),
-              itemBuilder: (context, idx) {
-                final product = mallState.flashSaleProducts[idx];
-                return MallProductGridCard(
-                  width: 158,
-                  product: product,
-                  activeWarehouseId: mallState.selectedWarehouse?.id,
-                  warehouseName: mallState.selectedWarehouse?.name,
-                  flashSaleAccent: true,
-                  onTap: () => _openProductDetail(context, product),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVoucherSection(BuildContext context, MallState mallState) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const NineSectionHeader(title: 'VOUCHER BELANJA'),
-        const SizedBox(height: AppSpacing.space2),
-        SizedBox(
-          height: 172,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: mallState.vouchers.length,
-            separatorBuilder: (_, _) =>
-                const SizedBox(width: AppSpacing.space3),
-            itemBuilder: (context, index) {
-              final voucher = mallState.vouchers[index];
-              return SizedBox(
-                width: 280,
-                child: NineVoucherCard(
-                  selectable: true,
-                  voucher: NineVoucherItem(
-                    id: voucher.code,
-                    code: voucher.code,
-                    title: voucher.title,
-                    description: voucher.subtitle,
-                    discountValue: voucher.discountLabel,
-                    discountLabel: voucher.discountUnit,
-                    scope: NineVoucherScope.mall,
-                    scopeLabel: 'NINE MALL',
-                    typeLabel: voucher.badgeLabel,
-                    minPurchase: voucher.minPurchase > 0
-                        ? 'Min. ${formatMallRupiah(voucher.minPurchase)}'
-                        : null,
-                    validUntil: 'Kode: ${voucher.code}',
-                  ),
-                  onSelect: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Kode voucher ${voucher.code} siap digunakan saat checkout.',
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGaragePartnerBanner(BuildContext context) {
-    return NinePromoBannerCard(
-      height: 158,
-      eyebrow: 'Instalasi & Servis • Nine Garage Mitra',
-      title: 'Booking Teknisi & Bengkel Resmi',
-      subtitle: 'Retrofit BiLED, Foglamp, Kelistrikan & Garansi Nasional',
-      trailing: const Icon(
-        TablerIcons.arrow_right,
-        color: AppColors.primary,
-        size: 20,
-      ),
-      onTap: () => unawaited(context.push(RouteNames.garage)),
-    );
-  }
-
-  Widget _buildVideoGallery(BuildContext context, MallState mallState) {
-    final videos =
-        mallState.videos.isNotEmpty ? mallState.videos : _bundledShowcaseVideos;
-    final featured = videos.first;
-    final secondary = videos.skip(1).take(2).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const NineSectionHeader(title: 'GALERI VIDEO PRODUK'),
-        const SizedBox(height: AppSpacing.space2),
-        NineVideoHeroCard(
-          videoChild: MallProductImage(imageUrl: featured.posterUrl),
-          title: featured.title,
-          subtitle: featured.description,
-          isPlaying: _heroVideoPlaying,
-          isMuted: _heroVideoMuted,
-          onTogglePlay: () {
-            setState(() => _heroVideoPlaying = !_heroVideoPlaying);
-            _showVideoPreviewSheet(context, featured);
-          },
-          onToggleMute: () =>
-              setState(() => _heroVideoMuted = !_heroVideoMuted),
-        ),
-        for (final item in secondary) ...[
-          const SizedBox(height: AppSpacing.space2),
-          NineCard(
-            interactive: true,
-            padding: NineCardPadding.sm,
-            onTap: () => _showVideoPreviewSheet(context, item),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: AppRadius.smRadius,
-                  child: SizedBox(
-                    width: 96,
-                    height: 64,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        MallProductImage(imageUrl: item.posterUrl),
-                        Center(
-                          child: Container(
-                            width: 30,
-                            height: 30,
-                            decoration: const BoxDecoration(
-                              color: AppColors.obsidian,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              TablerIcons.player_play_filled,
-                              color: AppColors.textInverse,
-                              size: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.space1),
-                      Text(
-                        item.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildBestSellerSection(BuildContext context, MallState mallState) {
-    final bestSellers = mallState.products.skip(2).take(4).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        NineSectionHeader(
-          title: 'PRODUK TERBARU & TERLARIS',
-          actionLabel: 'Lihat Semua',
-          onActionTap: () => _openCategory(
-            context,
-            categoryId: 0,
-            title: 'Produk Terlaris Nine',
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        _buildTwoColumnGrid(context, mallState, bestSellers),
-      ],
-    );
-  }
-
-  Widget _buildTwoColumnGrid(
-    BuildContext context,
-    MallState mallState,
-    List<MallProductEntity> items,
-  ) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: items.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: AppSpacing.space3,
-        crossAxisSpacing: AppSpacing.space3,
-        childAspectRatio: 0.68,
-      ),
-      itemBuilder: (context, idx) {
-        final product = items[idx];
-        return MallProductGridCard(
-          product: product,
-          activeWarehouseId: mallState.selectedWarehouse?.id,
-          warehouseName: mallState.selectedWarehouse?.name,
-          onTap: () => _openProductDetail(context, product),
-        );
-      },
-    );
-  }
-}
-
-class _CategoryPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _CategoryPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.space2),
-      child: NineSpringTap(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.space3,
-            vertical: AppSpacing.space2,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary
-                : AppColors.textInverse.withValues(alpha: 0.14),
-            borderRadius: AppRadius.pillRadius,
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: selected ? AppColors.obsidian : AppColors.textInverse,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

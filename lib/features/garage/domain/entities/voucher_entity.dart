@@ -12,6 +12,7 @@ class VoucherEntity extends Equatable {
   final num minPurchase;
   final num? maxDiscount;
   final bool isActive;
+  final DateTime? validUntil;
 
   const VoucherEntity({
     required this.id,
@@ -25,6 +26,7 @@ class VoucherEntity extends Equatable {
     this.minPurchase = 0,
     this.maxDiscount,
     this.isActive = true,
+    this.validUntil,
   });
 
   @override
@@ -40,6 +42,7 @@ class VoucherEntity extends Equatable {
         minPurchase,
         maxDiscount,
         isActive,
+        validUntil,
       ];
 }
 

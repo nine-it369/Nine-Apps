@@ -42,9 +42,9 @@ class SlotCalculator {
       totalMinutes += service.estimatedMinutes > 0 ? service.estimatedMinutes : 30;
     }
 
-    // 2. Paket Layanan (120 menit default jika tidak ada sub-service terinci)
-    for (final _ in selectedPackages) {
-      totalMinutes += 120;
+    // 2. Paket Layanan (jumlah durasi jasa di dalam paket, sama dengan backend)
+    for (final package in selectedPackages) {
+      totalMinutes += package.estimatedMinutes(isEv);
     }
 
     // 3. Varian Produk Mandiri dengan Jasa Pasang (Durasi instalasi paralel: diambil nilai maksimum)
@@ -55,7 +55,8 @@ class SlotCalculator {
       if (!v.withInstallation) continue;
 
       final variantObj = _findVariant(v.variantId, allVariants);
-      int mins = variantObj?.estimatedMinutes ?? 0;
+      final mins =
+          _installService(v, variantObj)?.estimatedMinutes ?? variantObj?.estimatedMinutes ?? 0;
       if (mins > maxVariantMinutes) {
         maxVariantMinutes = mins;
       }
@@ -71,6 +72,7 @@ class SlotCalculator {
     required List<PackageEntity> selectedPackages,
     required List<BookingVariantItemEntity> selectedVariants,
     required List<VariantEntity> allVariants,
+    bool isEv = false,
   }) {
     int maxTech = 0;
     bool hasSelectedItems = false;
@@ -85,9 +87,10 @@ class SlotCalculator {
       }
     }
 
-    for (final _ in selectedPackages) {
+    for (final package in selectedPackages) {
       hasSelectedItems = true;
-      if (1 > maxTech) maxTech = 1;
+      final needed = package.requiredTechnicians(isEv);
+      if (needed > maxTech) maxTech = needed;
     }
 
     for (final v in selectedVariants) {
@@ -96,7 +99,9 @@ class SlotCalculator {
 
       hasSelectedItems = true;
       final variantObj = _findVariant(v.variantId, allVariants);
-      final req = variantObj?.requiredTechnicians ?? 1;
+      final req = _installService(v, variantObj)?.requiredTechnicians ??
+          variantObj?.requiredTechnicians ??
+          1;
       if (req > maxTech) maxTech = req;
     }
 
@@ -184,11 +189,22 @@ class SlotCalculator {
     );
   }
 
+  static VariantRequiredServiceEntity? _installService(
+    BookingVariantItemEntity item,
+    VariantEntity? variant,
+  ) {
+    for (final s in variant?.requiredServices ?? const <VariantRequiredServiceEntity>[]) {
+      if (s.serviceId == item.serviceId) return s;
+    }
+    return null;
+  }
+
   static VariantEntity? _findVariant(int variantId, List<VariantEntity> allVariants) {
     for (final v in allVariants) {
       if (v.id == variantId) return v;
       for (final child in v.children) {
-        if (child.id == variantId) return child;
+        // Children often come without their own service list.
+        if (child.id == variantId) return child.requiredServices.isEmpty ? v : child;
       }
     }
     return null;

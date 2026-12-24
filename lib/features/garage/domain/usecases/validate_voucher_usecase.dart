@@ -1,5 +1,6 @@
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../entities/booking_variant_item_entity.dart';
 import '../entities/voucher_entity.dart';
 import '../repositories/i_garage_repository.dart';
 
@@ -12,6 +13,7 @@ class ValidateVoucherParams {
   final int workshopId;
   final List<int> serviceIds;
   final List<int> packageIds;
+  final List<BookingVariantItemEntity> variantItems;
 
   const ValidateVoucherParams({
     required this.voucherId,
@@ -22,6 +24,7 @@ class ValidateVoucherParams {
     required this.workshopId,
     this.serviceIds = const [],
     this.packageIds = const [],
+    this.variantItems = const [],
   });
 }
 
@@ -40,6 +43,7 @@ class ValidateVoucherUseCase implements UseCase<VoucherValidationResultEntity, V
       workshopId: params.workshopId,
       serviceIds: params.serviceIds,
       packageIds: params.packageIds,
+      variantItems: params.variantItems,
     );
   }
 }

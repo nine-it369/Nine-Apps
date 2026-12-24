@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
@@ -21,6 +22,7 @@ import '../../features/garage/presentation/blocs/garage_landing_bloc.dart';
 import '../../features/garage/presentation/blocs/garage_landing_event.dart';
 import '../../features/garage/presentation/blocs/spk_list_bloc.dart';
 import '../../features/garage/presentation/blocs/spk_list_event.dart';
+import '../../features/garage/presentation/booking_args.dart';
 import '../../features/garage/presentation/screens/booking_stepper_screen.dart';
 import '../../features/garage/presentation/screens/booking_success_screen.dart';
 import '../../features/garage/presentation/screens/garage_landing_screen.dart';
@@ -34,21 +36,33 @@ import '../../features/home/presentation/screens/driveclub_leaderboard_screen.da
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/screens/home_search_screen.dart';
 import '../../features/mall/domain/entities/mall_entities.dart';
+import '../../features/mall/presentation/blocs/mall_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_checkout_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_payment_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_product_detail_bloc.dart';
+import '../../features/mall/presentation/mall_category_args.dart';
 import '../../features/mall/presentation/screens/mall_cart_screen.dart';
 import '../../features/mall/presentation/screens/mall_category_screen.dart';
 import '../../features/mall/presentation/screens/mall_checkout_screen.dart';
 import '../../features/mall/presentation/screens/mall_landing_screen.dart';
 import '../../features/mall/presentation/screens/mall_payment_sse_screen.dart';
 import '../../features/mall/presentation/screens/mall_product_detail_screen.dart';
+import '../../features/profile/domain/entities/account_extras_entity.dart';
+import '../../features/profile/domain/repositories/i_customer_account_repository.dart';
+import '../../features/profile/presentation/blocs/account_action_cubit.dart';
+import '../../features/profile/presentation/blocs/address_form_cubit.dart';
+import '../../features/profile/presentation/blocs/koin_history_cubit.dart';
+import '../../features/profile/presentation/screens/add_address_screen.dart';
 import '../../features/profile/presentation/screens/change_password_screen.dart';
+import '../../features/profile/presentation/screens/e_warranty_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../../features/profile/presentation/screens/family_screen.dart';
+import '../../features/profile/presentation/screens/invoices_screen.dart';
 import '../../features/profile/presentation/screens/loyalty_points_screen.dart';
 import '../../features/profile/presentation/screens/order_history_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/saved_addresses_screen.dart';
+import '../../features/profile/presentation/screens/vehicle_health_screen.dart';
 import '../../features/profile/presentation/screens/vouchers_screen.dart';
 import '../../features/smart_lighting/presentation/blocs/smart_lighting_bloc.dart';
 import '../../features/smart_lighting/presentation/screens/sensor_override_screen.dart';
@@ -108,7 +122,7 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.profile,
                 name: 'profile',
-                builder: (context, state) => const ProfileScreen(),
+                builder: (context, state) => ProfileScreen(extras: sl<AccountExtrasEntity>()),
               ),
             ],
           ),
@@ -162,8 +176,14 @@ class AppRouter {
         path: RouteNames.booking,
         name: 'booking',
         builder: (context, state) {
-          final ticket = state.extra as String?;
-          return BookingStepperScreen(editTicket: ticket);
+          final extra = state.extra;
+          return BookingStepperScreen(
+            args: switch (extra) {
+              final BookingArgs args => args,
+              final String ticket => BookingArgs(ticket: ticket),
+              _ => const BookingArgs(),
+            },
+          );
         },
       ),
       GoRoute(
@@ -271,17 +291,64 @@ class AppRouter {
       GoRoute(
         path: RouteNames.vouchers,
         name: 'vouchers',
-        builder: (context, state) => const VouchersScreen(),
+        builder: (context, state) => BlocProvider<AccountActionCubit>(
+          create: (_) => AccountActionCubit(sl<ICustomerAccountRepository>()),
+          child: const VouchersScreen(),
+        ),
       ),
       GoRoute(
         path: RouteNames.loyalty,
         name: 'loyalty',
-        builder: (context, state) => const LoyaltyPointsScreen(),
+        builder: (context, state) => BlocProvider<KoinHistoryCubit>(
+          create: (_) {
+            final cubit = KoinHistoryCubit(sl<ICustomerAccountRepository>());
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const LoyaltyPointsScreen(),
+        ),
       ),
       GoRoute(
         path: RouteNames.savedAddresses,
         name: 'savedAddresses',
-        builder: (context, state) => const SavedAddressesScreen(),
+        builder: (context, state) => BlocProvider<AccountActionCubit>(
+          create: (_) => AccountActionCubit(sl<ICustomerAccountRepository>()),
+          child: const SavedAddressesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.addAddress,
+        name: 'addAddress',
+        builder: (context, state) => BlocProvider<AddressFormCubit>(
+          create: (_) {
+            final cubit = AddressFormCubit(sl<ICustomerAccountRepository>());
+            unawaited(cubit.start());
+            return cubit;
+          },
+          child: const AddAddressScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.family,
+        name: 'family',
+        builder: (context, state) => FamilyScreen(family: sl<AccountExtrasEntity>().family),
+      ),
+      GoRoute(
+        path: RouteNames.eWarranty,
+        name: 'eWarranty',
+        builder: (context, state) =>
+            EWarrantyScreen(warranty: sl<AccountExtrasEntity>().warranty),
+      ),
+      GoRoute(
+        path: RouteNames.vehicleHealth,
+        name: 'vehicleHealth',
+        builder: (context, state) =>
+            VehicleHealthScreen(health: sl<AccountExtrasEntity>().health),
+      ),
+      GoRoute(
+        path: RouteNames.invoices,
+        name: 'invoices',
+        builder: (context, state) => const InvoicesScreen(),
       ),
       GoRoute(
         path: RouteNames.orderHistory,
@@ -293,8 +360,11 @@ class AppRouter {
         name: 'mallCategory',
         builder: (context, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
-          final title = state.extra as String?;
-          return MallCategoryScreen(categoryId: id, categoryTitle: title);
+          final extra = state.extra;
+          return MallCategoryScreen(
+            categoryId: id,
+            args: extra is MallCategoryArgs ? extra : null,
+          );
         },
       ),
       GoRoute(
@@ -302,12 +372,14 @@ class AppRouter {
         name: 'mallProductDetail',
         builder: (context, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
-          final initialProduct = state.extra as MallProductEntity?;
+          final extra = state.extra;
+          final initialProduct = extra is MallProductEntity ? extra : null;
           return BlocProvider<MallProductDetailBloc>(
             create: (_) => sl<MallProductDetailBloc>()
               ..add(
                 LoadMallProductDetailEvent(
                   productId: id,
+                  warehouseId: sl<MallBloc>().state.selectedWarehouse?.id,
                   initialProduct: initialProduct,
                 ),
               ),

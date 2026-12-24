@@ -9,6 +9,7 @@ import 'package:nine_apps/features/garage/data/datasources/garage_sse_datasource
 import 'package:nine_apps/features/garage/domain/entities/booking_availability_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_history_page_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/booking_variant_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/garage_category_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/package_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/regency_entity.dart';
@@ -113,7 +114,12 @@ class _ConfigurableGarageRepository implements IGarageRepository {
   }
 
   @override
-  Future<Either<Failure, List<PackageEntity>>> getPackages() async {
+  Future<Either<Failure, List<PackageEntity>>> getPackages({
+    String? vehicleType,
+    bool? isEv,
+    int? workshopId,
+    int? maxPages,
+  }) async {
     return Either.right(const [
       PackageEntity(
         id: 10,
@@ -204,6 +210,7 @@ class _ConfigurableGarageRepository implements IGarageRepository {
     String? customerEmail,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
     required bool isEv,
   }) async {
     if (failPreview) return Either.left(const ServerFailure('Slot sudah dikunci pengguna lain'));
@@ -243,6 +250,7 @@ class _ConfigurableGarageRepository implements IGarageRepository {
     required int workshopId,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
   }) async {
     if (failVoucherValidation) {
       return Either.left(const ServerFailure('Gagal validasi voucher'));
@@ -560,7 +568,7 @@ void main() {
       const voucher = VoucherEntity(id: 1, code: 'V1', name: 'V');
       final dt = DateTime(2026, 12, 20);
 
-      expect(InitBookingEvent().props, isEmpty);
+      expect(const InitBookingEvent(packageId: 1), equals(const InitBookingEvent(packageId: 1)));
       expect(const GoToStepEvent(2), equals(const GoToStepEvent(2)));
       expect(NextStepEvent().props, isEmpty);
       expect(PrevStepEvent().props, isEmpty);
@@ -634,6 +642,7 @@ void main() {
               phone: '081234567890',
               email: 'budi@nine.id',
               address: 'Jl. Merdeka 1',
+              notes: 'Lampu redup',
             ),
           )
           ..add(const SearchRegencyEvent('Jakarta'));
@@ -770,9 +779,10 @@ void main() {
         await Future.delayed(const Duration(milliseconds: 20));
 
         // GoToStep(5) -> GoToStep(3) releases lock too
-        bloc
-          ..add(const GoToStepEvent(5))
-          ..add(const GoToStepEvent(3));
+        bloc.add(const GoToStepEvent(5));
+        await Future.delayed(const Duration(milliseconds: 40));
+        expect(bloc.state.currentStep, 5);
+        bloc.add(const GoToStepEvent(3));
         await Future.delayed(const Duration(milliseconds: 30));
         expect(bloc.state.currentStep, 3);
 

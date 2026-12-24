@@ -39,6 +39,11 @@ class RouteNames {
   static const String loyalty = '/profile/loyalty';
   static const String savedAddresses = '/profile/addresses';
   static const String orderHistory = '/profile/orders';
+  static const String family = '/profile/family';
+  static const String eWarranty = '/profile/warranty';
+  static const String vehicleHealth = '/profile/health';
+  static const String invoices = '/profile/invoices';
+  static const String addAddress = '/profile/addresses/new';
   static const String login = '/login';
   static const String register = '/register';
   static const String forgotPassword = '/forgot-password';

@@ -10,14 +10,16 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/bento/nine_dashed_card.dart';
 import '../../../smart_lighting/presentation/blocs/smart_lighting_bloc.dart';
-import '../../../smart_lighting/presentation/widgets/home_hero_led_card.dart';
+import '../../../smart_lighting/presentation/blocs/smart_lighting_state.dart';
 import '../../../smart_lighting/presentation/widgets/smart_lamp_modals.dart';
 import '../../domain/entities/accessory_hub_entity.dart';
 import '../blocs/accessories_bloc.dart';
 import '../blocs/accessories_event.dart';
 import '../blocs/accessories_state.dart';
 import '../utils/accessory_formatters.dart';
+import '../widgets/add_component_sheet.dart';
 
 /// SCR-15: Aksesoris Terpasang (IoT Hub).
 class AccessoriesScreen extends StatelessWidget {
@@ -86,52 +88,9 @@ class _AccessoriesHubView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                NinePatternHeader(
-                  title: 'Aksesoris Terpasang',
-                  subtitle: 'Kendalikan perangkat real-time kendaraan Anda.',
-                  actions: [
-                    IconButton(
-                      onPressed: () => _openPairingFlow(context),
-                      tooltip: 'Tambah Aksesoris Baru',
-                      icon: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.obsidianSurface,
-                          borderRadius: AppRadius.mdRadius,
-                          border: Border.all(
-                            color: AppColors.textInverse.withValues(alpha: 0.16),
-                          ),
-                        ),
-                        child: const Icon(
-                          TablerIcons.plus,
-                          size: 20,
-                          color: AppColors.textInverse,
-                        ),
-                      ),
-                    ),
-                  ],
-                  bottom: GestureDetector(
-                    onTap: () => _navigateToMall(context),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Beli di Nine Mall',
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.space1),
-                        const Icon(
-                          TablerIcons.chevron_right,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                      ],
-                    ),
-                  ),
+                _HubHeader(
+                  onBuy: () => _navigateToMall(context),
+                  onAdd: () => _openPairingFlow(context),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.screenGutter),
@@ -178,11 +137,6 @@ class _AccessoriesHubView extends StatelessWidget {
       children: [
         _buildFilterBar(context, summary, selected),
         const SizedBox(height: AppSpacing.space4),
-        if (selected == AccessoryCategory.all ||
-            selected == AccessoryCategory.led) ...[
-          _buildSmartLightingSection(),
-          const SizedBox(height: AppSpacing.space4),
-        ],
         if ((selected == AccessoryCategory.all ||
                 selected == AccessoryCategory.gps) &&
             summary.gpsDevice != null) ...[
@@ -195,6 +149,12 @@ class _AccessoriesHubView extends StatelessWidget {
           _buildDashcamCard(context, summary.dashcamDevice!),
           const SizedBox(height: AppSpacing.listGap),
         ],
+        if ((selected == AccessoryCategory.all ||
+                selected == AccessoryCategory.led) &&
+            summary.ledCount > 0) ...[
+          _buildLedCard(context),
+          const SizedBox(height: AppSpacing.listGap),
+        ],
         for (final extra in summary.extraPairedDevices)
           if (_matchesCategory(selected, extra.kind)) ...[
             _buildPairedExtraCard(context, extra),
@@ -202,15 +162,40 @@ class _AccessoriesHubView extends StatelessWidget {
           ],
         if (selected == AccessoryCategory.all ||
             selected == AccessoryCategory.components) ...[
-          _buildComponentsCard(summary),
+          _buildComponentsCard(context, summary),
           const SizedBox(height: AppSpacing.listGap),
         ],
-        NineDashedActionTile(
-          icon: TablerIcons.plus,
-          title: 'Tautkan Aksesoris Baru',
-          subtitle:
-              'Tambahkan Dashcam, Smart LED (Khusus Nine / Universal), atau GPS Tracker Nine',
+        NineDashedCard(
           onTap: () => _openPairingFlow(context),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: AppRadius.squircleRadius,
+                ),
+                child: const Icon(TablerIcons.plus, size: 24, color: AppColors.ink),
+              ),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Tautkan Aksesoris Baru', style: AppTextStyles.labelMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Tambahkan Dashcam, Smart LED, atau GPS Tracker Nine',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -247,7 +232,7 @@ class _AccessoriesHubView extends StatelessWidget {
     };
 
     return NineCard(
-      radius: NineCardRadius.bento,
+      radius: NineCardRadius.card,
       interactive: true,
       onTap: () => _openRoute(context, route),
       child: Row(
@@ -286,7 +271,7 @@ class _AccessoriesHubView extends StatelessWidget {
     AccessoryCategory selected,
   ) {
     return NineCard(
-      radius: NineCardRadius.bento,
+      radius: NineCardRadius.card,
       padding: NineCardPadding.sm,
       child: Row(
         children: [
@@ -304,13 +289,6 @@ class _AccessoriesHubView extends StatelessWidget {
                   const SizedBox(width: AppSpacing.space2),
                   _buildCategoryChip(
                     context,
-                    AccessoryCategory.led,
-                    'Smart LED (${summary.totalLedCount})',
-                    selected == AccessoryCategory.led,
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  _buildCategoryChip(
-                    context,
                     AccessoryCategory.gps,
                     'GPS 4G (${summary.gpsCount})',
                     selected == AccessoryCategory.gps,
@@ -321,6 +299,13 @@ class _AccessoriesHubView extends StatelessWidget {
                     AccessoryCategory.dashcam,
                     'Kamera 4K (${summary.dashcamCount})',
                     selected == AccessoryCategory.dashcam,
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  _buildCategoryChip(
+                    context,
+                    AccessoryCategory.led,
+                    'Smart LED (${summary.totalLedCount})',
+                    selected == AccessoryCategory.led,
                   ),
                   const SizedBox(width: AppSpacing.space2),
                   _buildCategoryChip(
@@ -384,7 +369,7 @@ class _AccessoriesHubView extends StatelessWidget {
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.obsidian : AppColors.surfaceSubtle,
+          color: isSelected ? AppColors.ink : AppColors.surfaceSubtle,
           borderRadius: AppRadius.pillRadius,
         ),
         alignment: Alignment.center,
@@ -399,62 +384,91 @@ class _AccessoriesHubView extends StatelessWidget {
     );
   }
 
-  Widget _buildSmartLightingSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
+  Widget _buildLedCard(BuildContext context) {
+    return BlocBuilder<SmartLightingBloc, SmartLightingState>(
+      builder: (context, lighting) {
+        final device = lighting.lampState.activeDevice;
+        return NineCard(
+          interactive: true,
+          onTap: () => _openRoute(context, RouteNames.smartLampStudio),
+          footer: Row(
+            children: [
+              const Icon(TablerIcons.palette, size: 14, color: AppColors.ink),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Presets & Kontrol RGB',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
                   ),
-                  const SizedBox(width: AppSpacing.space2),
-                  Flexible(
-                    child: Text(
-                      'SMART LIGHTING IOT',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.microHeader.copyWith(
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.space2),
-            Flexible(
-              child: Text(
-                'Khusus Nine & Universal',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        const HomeHeroLedCard(),
-      ],
+              const SizedBox(width: AppSpacing.space2),
+              Text('Atur Warna', style: AppTextStyles.tabularSmall),
+              const Icon(TablerIcons.chevron_right, size: 16, color: AppColors.ink),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: AppRadius.mdRadius,
+                ),
+                child: const Icon(TablerIcons.bulb, size: 22, color: AppColors.textPrimary),
+              ),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Smart Custom LED Matrix',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.labelLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.space1),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.space2,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSubtle,
+                        borderRadius: AppRadius.smRadius,
+                      ),
+                      child: Text(
+                        'ID: ${device.id}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: NineStatusPill(label: 'Online'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget _buildGpsCard(BuildContext context, GpsDeviceSummaryEntity gps) {
     return NineCard(
-      radius: NineCardRadius.bento,
+      radius: NineCardRadius.card,
       interactive: true,
       onTap: () => _openRoute(context, RouteNames.iotGps),
       footer: Row(
@@ -583,7 +597,7 @@ class _AccessoriesHubView extends StatelessWidget {
     DashcamDeviceSummaryEntity dashcam,
   ) {
     return NineCard(
-      radius: NineCardRadius.bento,
+      radius: NineCardRadius.card,
       interactive: true,
       onTap: () => _openRoute(context, RouteNames.iotDashcam),
       footer: Row(
@@ -697,9 +711,12 @@ class _AccessoriesHubView extends StatelessWidget {
     );
   }
 
-  Widget _buildComponentsCard(AccessoryHubSummaryEntity summary) {
+  Widget _buildComponentsCard(
+    BuildContext context,
+    AccessoryHubSummaryEntity summary,
+  ) {
     return NineCard(
-      radius: NineCardRadius.bento,
+      radius: NineCardRadius.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -740,7 +757,7 @@ class _AccessoriesHubView extends StatelessWidget {
               const SizedBox(width: AppSpacing.space2),
               const FittedBox(
                 fit: BoxFit.scaleDown,
-                child: NineStatusPill(label: 'Aktif'),
+                child: NineStatusPill(label: 'Online'),
               ),
             ],
           ),
@@ -753,7 +770,54 @@ class _AccessoriesHubView extends StatelessWidget {
                   if (i > 0) const SizedBox(width: AppSpacing.space2),
                   _buildPartItem(summary.maintenanceParts[i]),
                 ],
+                const SizedBox(width: AppSpacing.space2),
+                SizedBox(
+                  width: 105,
+                  height: 72,
+                  child: NineDashedCard(
+                    radius: AppRadius.md,
+                    padding: EdgeInsets.zero,
+                    onTap: () => unawaited(showAddComponentSheet(context)),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(TablerIcons.plus, size: 14, color: AppColors.textSecondary),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tambah Baru',
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          const Divider(height: 1, color: AppColors.borderSubtle),
+          InkWell(
+            onTap: () => unawaited(showAddComponentSheet(context)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: [
+                  const Icon(TablerIcons.plus, size: 14, color: AppColors.ink),
+                  const SizedBox(width: AppSpacing.space1),
+                  Flexible(
+                    child: Text(
+                      'Tambah Komponen Suku Cadang Baru',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -796,9 +860,7 @@ class _AccessoriesHubView extends StatelessWidget {
             child: LinearProgressIndicator(
               value: part.wearRatio,
               backgroundColor: AppColors.border,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                part.needsService ? AppColors.warning : AppColors.primaryDark,
-              ),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
               minHeight: 5,
             ),
           ),
@@ -826,6 +888,68 @@ class _AccessoriesHubView extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Carbon header with the inline "Beli di Nine Mall" link and a 44px add button.
+class _HubHeader extends StatelessWidget {
+  final VoidCallback onBuy;
+  final VoidCallback onAdd;
+
+  const _HubHeader({required this.onBuy, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = AppTextStyles.bodySmall.copyWith(
+      color: AppColors.textInverse.withValues(alpha: 0.75),
+    );
+    return NinePatternHeader(
+      title: 'Aksesoris Terpasang',
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      actions: [
+        Tooltip(
+          message: 'Tambah Aksesoris Baru',
+          child: Material(
+            color: AppColors.textInverse.withValues(alpha: 0.1),
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.squircleRadius,
+              side: BorderSide(color: AppColors.textInverse.withValues(alpha: 0.15)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onAdd,
+              child: const SizedBox.square(
+                dimension: 44,
+                child: Icon(TablerIcons.plus, size: 20, color: AppColors.textInverse),
+              ),
+            ),
+          ),
+        ),
+      ],
+      bottom: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.space1,
+        children: [
+          Text('Kendalikan perangkat real-time. Belum punya?', style: copy),
+          InkWell(
+            onTap: onBuy,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Beli di Nine Mall',
+                  style: copy.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Icon(TablerIcons.chevron_right, size: 13, color: AppColors.primary),
+              ],
+            ),
           ),
         ],
       ),

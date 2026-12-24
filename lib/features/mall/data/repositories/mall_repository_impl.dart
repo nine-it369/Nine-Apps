@@ -6,7 +6,7 @@ import '../../domain/repositories/i_mall_repository.dart';
 import '../datasources/mall_payment_sse_datasource.dart';
 import '../datasources/mall_remote_datasource.dart';
 
-class MallRepositoryImpl implements IMallRepository {
+class MallRepositoryImpl implements IMallRepository, IMallCartRepository {
   final IMallRemoteDataSource remoteDataSource;
   final IMallPaymentSseDataSource? paymentStream;
 
@@ -42,22 +42,45 @@ class MallRepositoryImpl implements IMallRepository {
       );
 
   @override
-  Future<Either<Failure, List<MallProductEntity>>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) =>
-      _guard(
-        () => remoteDataSource.getVariants(
-          categoryId: categoryId,
-          search: search,
-          warehouseId: warehouseId,
-          limit: limit,
-          page: page,
-        ),
+  Future<Either<Failure, MallCatalogPage>> getVariants(MallCatalogQuery query) => _guard(
+        () => remoteDataSource.getVariants(query),
         fallback: 'Gagal memuat katalog produk Nine Mall.',
+      );
+
+  @override
+  Future<Either<Failure, List<MallHighlightEntity>>> getHighlights() => _guard(
+        remoteDataSource.getHighlights,
+        fallback: 'Gagal memuat produk pilihan.',
+      );
+
+  @override
+  Future<Either<Failure, List<CartItemEntity>>> getCart() => _guard(
+        remoteDataSource.getCart,
+        fallback: 'Gagal memuat keranjang belanja.',
+      );
+
+  @override
+  Future<Either<Failure, void>> addToCart(CartItemEntity item) => _guard(
+        () => remoteDataSource.addToCart(item),
+        fallback: 'Gagal menambahkan produk ke keranjang.',
+      );
+
+  @override
+  Future<Either<Failure, void>> updateQuantity(int cartId, int quantity) => _guard(
+        () => remoteDataSource.updateCartQuantity(cartId, quantity),
+        fallback: 'Gagal mengubah jumlah produk.',
+      );
+
+  @override
+  Future<Either<Failure, void>> setChecked(int cartId, {required bool isChecked}) => _guard(
+        () => remoteDataSource.setCartChecked(cartId, isChecked: isChecked),
+        fallback: 'Gagal memilih produk di keranjang.',
+      );
+
+  @override
+  Future<Either<Failure, void>> remove(int cartId) => _guard(
+        () => remoteDataSource.removeCartItem(cartId),
+        fallback: 'Gagal menghapus produk dari keranjang.',
       );
 
   @override

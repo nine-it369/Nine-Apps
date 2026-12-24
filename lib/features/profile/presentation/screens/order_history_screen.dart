@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../mall/domain/entities/mall_entities.dart';
 import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
 import '../../domain/entities/customer_order_summary_entity.dart';
@@ -75,32 +76,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               label: 'Status',
               value: 'Dalam Pengiriman',
               valueTone: NineTone.info,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showWarrantySheet(
-    BuildContext context,
-    CustomerOrderSummaryEntity order,
-  ) {
-    unawaited(
-      NineBottomSheet.show<void>(
-        context: context,
-        title: 'E-Warranty Nine AutoSeries',
-        child: NineKeyValueTable(
-          rows: [
-            NineKeyValueRowData(label: 'Nomor Invoice', value: order.orderNumber),
-            NineKeyValueRowData(
-              label: 'Jumlah Produk',
-              value: '${order.itemsCount} Unit',
-            ),
-            const NineKeyValueRowData(
-              label: 'Status Garansi',
-              value: 'Aktif Nasional 12 Bulan',
-              valueTone: NineTone.green,
             ),
           ],
         ),
@@ -182,32 +157,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Widget _buildTopBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.space2,
-        AppSpacing.screenGutter,
-        AppSpacing.space1,
-      ),
-      child: Row(
-        children: [
-          NineBackButton(
-            onPressed: () => unawaited(Navigator.of(context).maybePop()),
-          ),
-          const SizedBox(width: AppSpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Riwayat Pesanan Mall', style: AppTextStyles.titleMedium),
-                Text(
-                  'Daftar Transaksi & Status Pengiriman',
-                  style: AppTextStyles.caption,
-                ),
-              ],
-            ),
-          ),
-        ],
+    return NineSubScreenHeader(
+      title: 'Riwayat Pesanan',
+      subtitle: 'Daftar Transaksi & Status Pengiriman',
+      onBack: () => unawaited(Navigator.of(context).maybePop()),
+      trailing: NineSquareIconButton(
+        icon: TablerIcons.file_invoice,
+        tooltip: 'e-Faktur & Invoice',
+        onPressed: () => unawaited(context.push(RouteNames.invoices)),
       ),
     );
   }
@@ -242,7 +199,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.obsidian
+                      ? AppColors.ink
                       : AppColors.surfaceSubtle,
                   borderRadius: AppRadius.pillRadius,
                 ),
@@ -308,7 +265,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${ord.itemsCount} Produk Suku Cadang & Aksesoris',
+                      ord.itemName ?? '${ord.itemsCount} Produk',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.labelMedium,
                     ),
                     if (ord.courier != null)
@@ -322,9 +281,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
               ),
               const SizedBox(width: AppSpacing.space2),
-              Text(
-                formatMallRupiah(ord.totalAmount),
-                style: AppTextStyles.tabularMedium,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatMallRupiah(ord.totalAmount),
+                    style: AppTextStyles.tabularMedium,
+                  ),
+                  Text('${ord.itemsCount} Item', style: AppTextStyles.caption),
+                ],
               ),
             ],
           ),
@@ -356,7 +321,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton(
+            NineButton.obsidian(
               text: 'Bayar Sekarang',
               size: NineSize.sm,
               onPressed: () => _openPaymentForOrder(context, ord),
@@ -376,7 +341,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton(
+            NineButton.obsidian(
               text: 'Lacak Resi',
               size: NineSize.sm,
               onPressed: () => _showTrackingSheet(context, ord),
@@ -402,7 +367,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               text: 'E-Warranty',
               size: NineSize.sm,
               variant: NineButtonVariant.secondary,
-              onPressed: () => _showWarrantySheet(context, ord),
+              onPressed: () => unawaited(context.push(RouteNames.eWarranty)),
             ),
           ],
         );
@@ -419,7 +384,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton(
+            NineButton.obsidian(
               text: 'Beli Ulang',
               size: NineSize.sm,
               onPressed: () => context.go(RouteNames.mall),

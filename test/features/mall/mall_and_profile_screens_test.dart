@@ -18,6 +18,8 @@ import 'package:nine_apps/features/profile/domain/entities/customer_address_enti
 import 'package:nine_apps/features/profile/domain/entities/customer_order_summary_entity.dart';
 import 'package:nine_apps/features/profile/domain/repositories/i_profile_repository.dart';
 import 'package:nine_apps/features/profile/domain/usecases/profile_usecases.dart';
+import 'package:nine_apps/features/profile/domain/repositories/i_customer_account_repository.dart';
+import 'package:nine_apps/features/profile/presentation/blocs/account_action_cubit.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_bloc.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart';
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
@@ -46,7 +48,6 @@ class _FakeProfileRepository implements IProfileRepository {
 
   @override
   Future<Either<Failure, void>> changePassword({
-    required String oldPassword,
     required String newPassword,
   }) async =>
       Either.right(null);
@@ -143,7 +144,9 @@ void main() {
       expect(find.text('BiLED Matrix Pro 3.0'), findsOneWidget);
       expect(find.text('Keranjang Belanja'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Kosongkan Keranjang'));
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ya, Hapus'));
       await tester.pumpAndSettle();
       expect(find.text('Keranjang Belanja Masih Kosong'), findsOneWidget);
     });
@@ -188,7 +191,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Checkout Pesanan'), findsOneWidget);
+      expect(find.text('Checkout Pengiriman'), findsOneWidget);
       expect(find.text('Nine Lux Foglamp Dual-Color'), findsOneWidget);
       // HTTP is stubbed (400) in widget tests: payment methods/preview fail.
       expect(find.text('Checkout Belum Bisa Diproses'), findsOneWidget);
@@ -217,7 +220,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Riwayat Pesanan Mall'), findsOneWidget);
+      expect(find.text('Riwayat Pesanan'), findsOneWidget);
       expect(find.textContaining('NINE-2026'), findsWidgets);
 
       await tester.pumpWidget(
@@ -225,12 +228,15 @@ void main() {
           value: profileBloc,
           child: MaterialApp(
             theme: AppTheme.lightTheme,
-            home: const SavedAddressesScreen(),
+            home: BlocProvider(
+              create: (_) => AccountActionCubit(sl<ICustomerAccountRepository>()),
+              child: const SavedAddressesScreen(),
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Rumah Utama'), findsOneWidget);
+      expect(find.text('Rumah Utama (Jakarta Barat)'), findsOneWidget);
 
       await tester.pumpWidget(
         MaterialApp(

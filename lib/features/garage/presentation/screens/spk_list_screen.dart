@@ -9,13 +9,11 @@ import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/currency_formatter.dart';
-import '../../domain/entities/booking_entity.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../blocs/spk_list_bloc.dart';
 import '../blocs/spk_list_event.dart';
 import '../blocs/spk_list_state.dart';
-import '../widgets/dialogs/booking_detail_modal.dart';
+import '../widgets/booking_summary_card.dart';
 import '../widgets/garage_filter_pill.dart';
 
 /// SCR-07: Daftar Riwayat Booking & Digital SPK (`screen-garage-spk`).
@@ -40,7 +38,7 @@ class SpkListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: BlocConsumer<SpkListBloc, SpkListState>(
           listenWhen: (previous, current) =>
@@ -54,39 +52,26 @@ class SpkListScreen extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenGutter,
-                    AppSpacing.space2,
-                    AppSpacing.screenGutter,
-                    AppSpacing.space2,
-                  ),
-                  child: NinePageHeader(
-                    title: 'Riwayat Booking & SPK',
-                    subtitle: 'Daftar reservasi bengkel resmi Nine',
-                    onBackPressed: () => _closeScreen(context),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        NineButton.secondary(
-                          iconOnly: true,
-                          size: NineSize.sm,
-                          icon: const Icon(TablerIcons.qrcode, size: 18),
-                          onPressed: () => _push(context, RouteNames.ticketLookup),
-                        ),
-                        const SizedBox(width: AppSpacing.space2),
-                        NineButton.obsidian(
-                          iconOnly: true,
-                          size: NineSize.sm,
-                          icon: const Icon(
-                            TablerIcons.plus,
-                            size: 18,
-                            color: AppColors.primary,
-                          ),
-                          onPressed: () => _push(context, RouteNames.booking),
-                        ),
-                      ],
-                    ),
+                NineSubScreenHeader(
+                  title: 'Riwayat Booking & SPK',
+                  subtitle: 'Daftar pemesanan pengerjaan bengkel resmi',
+                  onBack: () => _closeScreen(context),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      NineSquareIconButton(
+                        icon: TablerIcons.qrcode,
+                        tooltip: 'Lacak nomor tiket SPK',
+                        onPressed: () => _push(context, RouteNames.ticketLookup),
+                      ),
+                      const SizedBox(width: 8),
+                      NineSquareIconButton(
+                        icon: TablerIcons.plus,
+                        tooltip: 'Buat booking baru',
+                        filled: true,
+                        onPressed: () => _push(context, RouteNames.booking),
+                      ),
+                    ],
                   ),
                 ),
                 _SpkFilterBar(
@@ -235,7 +220,7 @@ class _SpkListBody extends StatelessWidget {
       itemCount: bookings.length + (state.hasMore ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.space3),
       itemBuilder: (context, index) => index < bookings.length
-          ? _SpkBookingCard(booking: bookings[index])
+          ? BookingSummaryCard(booking: bookings[index])
           : NineButton.secondary(
               text: 'Muat Riwayat Sebelumnya',
               block: true,
@@ -246,86 +231,3 @@ class _SpkListBody extends StatelessWidget {
   }
 }
 
-class _SpkBookingCard extends StatelessWidget {
-  final BookingEntity booking;
-
-  const _SpkBookingCard({required this.booking});
-
-  @override
-  Widget build(BuildContext context) {
-    final ticket = booking.bookingTicket ?? '';
-    final status = booking.bookingStatus;
-    final workshop = booking.workshopName ?? '';
-    final title = booking.itemNames.isNotEmpty
-        ? booking.itemNames.join(', ')
-        : '${booking.vehicleModel} • ${booking.vehiclePlat}';
-
-    return NineCard(
-      interactive: true,
-      onTap: () => unawaited(BookingDetailModal.show(context, booking)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '#$ticket',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.mono.copyWith(color: AppColors.textPrimary),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: NineStatusPill(
-                  label: GarageStatusHelper.label(status),
-                  tone: GarageStatusHelper.tone(status),
-                  surface: NineStatusSurface.soft,
-                  borderless: true,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.space2),
-          const Divider(height: 1, color: AppColors.borderSubtle),
-          const SizedBox(height: AppSpacing.space2),
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelLarge,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${booking.bookingDate} • ${booking.hour} WIB',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.space3),
-          const Divider(height: 1, color: AppColors.borderSubtle),
-          const SizedBox(height: AppSpacing.space2),
-          Row(
-            children: [
-              const Icon(TablerIcons.map_pin, size: 14, color: AppColors.successText),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  workshop,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Text(
-                CurrencyFormatter.format(booking.totalAmount),
-                style: AppTextStyles.tabularSmall.copyWith(color: AppColors.successText),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}

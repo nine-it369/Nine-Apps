@@ -25,6 +25,7 @@ import 'package:nine_apps/features/mall/presentation/blocs/mall_event.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_payment_bloc.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_product_detail_bloc.dart';
 import 'package:nine_apps/features/mall/presentation/blocs/mall_state.dart';
+import 'package:nine_apps/features/mall/presentation/mall_category_args.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_cart_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_category_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_checkout_screen.dart';
@@ -204,18 +205,16 @@ class _FakeMallRepository implements IMallRepository {
       Either.right(const [_whSurabaya, _whJakarta]);
 
   @override
-  Future<Either<Failure, List<MallProductEntity>>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) async {
+  Future<Either<Failure, MallCatalogPage>> getVariants(MallCatalogQuery query) async {
     if (failProducts) {
       return Either.left(const ServerFailure('Server Nine Mall sibuk.'));
     }
-    return Either.right(_sampleProducts);
+    return Either.right(MallCatalogPage(items: _sampleProducts, total: _sampleProducts.length));
   }
+
+  @override
+  Future<Either<Failure, List<MallHighlightEntity>>> getHighlights() async =>
+      Either.right(const []);
 
   @override
   Future<Either<Failure, MallProductEntity>> getVariantDetail(
@@ -345,7 +344,6 @@ class _FakeProfileRepo implements IProfileRepository {
 
   @override
   Future<Either<Failure, void>> changePassword({
-    required String oldPassword,
     required String newPassword,
   }) async =>
       Either.right(null);
@@ -430,16 +428,28 @@ class _StubRemoteDataSource implements IMallRemoteDataSource {
   }
 
   @override
-  Future<List<MallProductModel>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) async {
+  Future<MallCatalogPage> getVariants(MallCatalogQuery query) async {
     if (shouldThrow) throw const ServerException(message: 'Variants error');
-    return const [];
+    return const MallCatalogPage();
   }
+
+  @override
+  Future<List<MallHighlightModel>> getHighlights() async => const [];
+
+  @override
+  Future<List<MallCartItemModel>> getCart() async => const [];
+
+  @override
+  Future<void> addToCart(CartItemEntity item) async {}
+
+  @override
+  Future<void> updateCartQuantity(int cartId, int quantity) async {}
+
+  @override
+  Future<void> setCartChecked(int cartId, {required bool isChecked}) async {}
+
+  @override
+  Future<void> removeCartItem(int cartId) async {}
 
   @override
   Future<MallProductModel> getVariantDetail(int id, {int? warehouseId}) async {
@@ -577,10 +587,10 @@ class _ContractBackend {
 void main() {
   group('Fase 4 — Mall Domain, Models & Repository', () {
     test('DTO models parse backend JSON and statuses map exhaustively', () {
-      final carousel = MallCarouselModel.fromJson(const {
+      final carousel = MallCarouselModel.listFromJson(const {
         'batch_name': 'home',
         'urls': ['https://directus.nine.co.id/assets/banner-1'],
-      });
+      }).single;
       expect(carousel.imageUrl, 'https://directus.nine.co.id/assets/banner-1');
 
       final product = MallProductModel.fromJson(const {
@@ -686,7 +696,7 @@ void main() {
       expect((await repo.getCarousels()).isLeft, isTrue);
       expect((await repo.getCategories()).isLeft, isTrue);
       expect((await repo.getWarehouses()).isLeft, isTrue);
-      expect((await repo.getVariants()).isLeft, isTrue);
+      expect((await repo.getVariants(const MallCatalogQuery())).isLeft, isTrue);
       expect((await repo.getPaymentMethods()).isLeft, isTrue);
       expect(
         (await repo.previewOrder(const MallCheckoutRequest(items: [], addressId: 1))).isLeft,
@@ -822,7 +832,7 @@ void main() {
   });
 
   group('Fase 4 — MallBloc, MallCheckoutBloc, MallProductDetailBloc & MallPaymentBloc', () {
-    test('MallBloc starts with empty cart, sorts O(n log n), manages cart & tracking', () async {
+    test('MallBloc starts with empty cart, loads the catalog, manages cart & tracking', () async {
       final repo = _FakeMallRepository();
       final bloc = _makeMallBloc(repo);
       addTearDown(bloc.close);
@@ -833,18 +843,7 @@ void main() {
       expect(bloc.state.status, MallStatus.loaded);
       expect(bloc.state.cartItems, isEmpty);
       expect(bloc.state.selectedWarehouse?.id, 1);
-      expect(
-        bloc.state.sortedProductsForCategory(sort: MallSortOption.lowestPrice).first.id,
-        103,
-      );
-      expect(
-        bloc.state.sortedProductsForCategory(sort: MallSortOption.highestPrice).first.id,
-        101,
-      );
-      expect(
-        bloc.state.sortedProductsForCategory(sort: MallSortOption.inStock).map((p) => p.id),
-        [101, 102],
-      );
+      expect(bloc.state.products.map((p) => p.id), [101, 102, 103]);
 
       bloc.add(AddToCartEvent(product: _sampleProducts.first));
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -1029,11 +1028,22 @@ void main() {
           await tester.pumpWidget(wrap(const MallLandingScreen()));
           await tester.pump(const Duration(milliseconds: 100));
           expect(find.text('Nine Mall Official Store'), findsOneWidget);
-          expect(find.text('FLASH SALE NINE MALL'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('FLASH SALE NINE MALL'),
+            300,
+            scrollable: find
+                .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+          await tester.pump(const Duration(milliseconds: 300));
           expect(tester.takeException(), isNull);
 
           await tester.pumpWidget(
-            wrap(const MallCategoryScreen(categoryId: 13, categoryTitle: 'BiLED Pro')),
+            wrap(const MallCategoryScreen(categoryId: 13, args: MallCategoryArgs(title: 'BiLED Pro'))),
           );
           await tester.pump(const Duration(milliseconds: 100));
           expect(find.text('Stok Tersedia'), findsOneWidget);
@@ -1056,7 +1066,7 @@ void main() {
           await tester.pumpWidget(wrap(const MallCheckoutScreen()));
           await tester.pump(const Duration(milliseconds: 100));
           await tester.pump(const Duration(milliseconds: 100));
-          expect(find.text('Checkout Pesanan'), findsOneWidget);
+          expect(find.text('Checkout Pengiriman'), findsOneWidget);
           expect(find.text('J&T Express EZ'), findsOneWidget);
           expect(find.text('Ambil / Pasang di Cabang Bengkel'), findsNothing);
           expect(find.text('Packing Kayu Pengaman'), findsNothing);
@@ -1071,7 +1081,7 @@ void main() {
 
           await tester.pumpWidget(wrap(const OrderHistoryScreen()));
           await tester.pump(const Duration(milliseconds: 100));
-          expect(find.text('Riwayat Pesanan Mall'), findsOneWidget);
+          expect(find.text('Riwayat Pesanan'), findsOneWidget);
           expect(find.text('Dalam Pengiriman'), findsOneWidget);
           expect(find.text('Menunggu Bayar'), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -1171,6 +1181,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pump(const Duration(milliseconds: 150));
 
+      await tester.ensureVisible(find.text('Bayar Sekarang'));
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Bayar Sekarang'));
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pump(const Duration(milliseconds: 150));

@@ -322,14 +322,14 @@ void main() {
       expect(find.text('Nine Dashcam 4K'), findsOneWidget);
       expect(find.text('Suku Cadang & Jarak Tempuh GPS'), findsOneWidget);
       expect(find.text('Tautkan Aksesoris Baru'), findsOneWidget);
-      expect(find.text('SMART LIGHTING IOT'), findsOneWidget);
-      expect(find.text('⚡ Khusus Nine (Matrix)'), findsOneWidget);
-      expect(find.text('🌐 Lampu Universal'), findsOneWidget);
+      expect(find.text('Smart Custom LED Matrix'), findsOneWidget);
+      expect(find.text('ID: NINE-LED-12093'), findsOneWidget);
+      expect(find.text('Atur Warna'), findsOneWidget);
 
       // Tap category chip filter "Smart LED (2)"
       await tester.tap(find.text('Smart LED (2)'));
       await tester.pumpAndSettle();
-      expect(find.text('SMART LIGHTING IOT'), findsOneWidget);
+      expect(find.text('Smart Custom LED Matrix'), findsOneWidget);
     });
   });
 }

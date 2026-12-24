@@ -43,18 +43,15 @@ class ChangePasswordUseCase implements UseCase<void, ChangePasswordParams> {
   @override
   Future<Either<Failure, void>> call(ChangePasswordParams params) {
     return repository.changePassword(
-      oldPassword: params.oldPassword,
       newPassword: params.newPassword,
     );
   }
 }
 
 class ChangePasswordParams {
-  final String oldPassword;
   final String newPassword;
 
   const ChangePasswordParams({
-    required this.oldPassword,
     required this.newPassword,
   });
 }

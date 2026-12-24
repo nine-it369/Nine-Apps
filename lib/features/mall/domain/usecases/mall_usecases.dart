@@ -7,7 +7,13 @@ class MallHomeData {
   final List<MallCarouselEntity> carousels;
   final List<MallCategoryEntity> categories;
   final List<MallWarehouseEntity> warehouses;
-  final List<MallProductEntity> products;
+  final MallWarehouseEntity? activeWarehouse;
+
+  /// First page of the full catalog.
+  final MallCatalogPage catalog;
+  final List<MallProductEntity> newArrivals;
+  final List<MallProductEntity> popularProducts;
+  final List<MallHighlightEntity> highlights;
   final List<MallProductEntity> flashSaleProducts;
   final List<MallVideoEntity> videos;
   final List<MallVoucherEntity> vouchers;
@@ -16,7 +22,11 @@ class MallHomeData {
     required this.carousels,
     required this.categories,
     this.warehouses = const [],
-    required this.products,
+    this.activeWarehouse,
+    required this.catalog,
+    this.newArrivals = const [],
+    this.popularProducts = const [],
+    this.highlights = const [],
     this.flashSaleProducts = const [],
     this.videos = const [],
     this.vouchers = const [],
@@ -29,7 +39,8 @@ class GetMallHomeDataParams {
   const GetMallHomeDataParams({this.warehouseId});
 }
 
-/// Fetches Mall landing data in parallel (Agents.md: no sequential waterfall).
+/// Loads the Mall home. Only the products wait for the warehouse list, because
+/// their stock depends on the active warehouse; everything else runs in parallel.
 class GetMallHomeDataUseCase implements UseCase<MallHomeData, NoParams> {
   final IMallRepository repository;
 
@@ -39,54 +50,91 @@ class GetMallHomeDataUseCase implements UseCase<MallHomeData, NoParams> {
   Future<Either<Failure, MallHomeData>> call(NoParams params) =>
       execute(const GetMallHomeDataParams());
 
-  Future<Either<Failure, MallHomeData>> execute(
-    GetMallHomeDataParams params,
-  ) async {
-    final (
-      carouselsResult,
-      categoriesResult,
-      warehousesResult,
-      productsResult,
-      flashResult,
-      videosResult,
-      vouchersResult,
-    ) = await (
+  Future<Either<Failure, MallHomeData>> execute(GetMallHomeDataParams params) async {
+    final content = (
       repository.getCarousels(),
       repository.getCategories(),
-      repository.getWarehouses(),
-      repository.getVariants(limit: 24, warehouseId: params.warehouseId),
-      repository.getFlashSaleVariants(warehouseId: params.warehouseId),
+      repository.getHighlights(),
       repository.getVideos(),
       repository.getVouchers(),
     ).wait;
+    final warehouses = _orEmpty(await repository.getWarehouses());
+    final active = warehouses.where((w) => w.id == params.warehouseId).firstOrNull ??
+        warehouses.firstOrNull;
+    final warehouseId = active?.id ?? params.warehouseId;
 
-    return productsResult.fold(
+    final (catalogResult, newResult, popularResult, flashResult) = await (
+      repository.getVariants(MallCatalogQuery(warehouseId: warehouseId)),
+      repository.getVariants(
+        MallCatalogQuery(
+          warehouseId: warehouseId,
+          newestFirst: true,
+          inStockOnly: true,
+          excludeFlashSale: true,
+          limit: 8,
+        ),
+      ),
+      repository.getVariants(
+        MallCatalogQuery(
+          warehouseId: warehouseId,
+          popularFirst: true,
+          inStockOnly: true,
+          excludeFlashSale: true,
+          limit: 4,
+        ),
+      ),
+      repository.getFlashSaleVariants(warehouseId: warehouseId),
+    ).wait;
+    final (carousels, categories, highlights, videos, vouchers) = await content;
+
+    return catalogResult.fold(
       Either.left,
-      (products) {
-        final flashFromApi =
-            flashResult.fold((_) => <MallProductEntity>[], (r) => r);
-        final resolvedFlash = flashFromApi.isNotEmpty
-            ? flashFromApi
-            : products.where((p) => p.isFlashSale).toList();
-
-        return Either.right(
-          MallHomeData(
-            carousels:
-                carouselsResult.fold((_) => <MallCarouselEntity>[], (r) => r),
-            categories:
-                categoriesResult.fold((_) => <MallCategoryEntity>[], (r) => r),
-            warehouses:
-                warehousesResult.fold((_) => <MallWarehouseEntity>[], (r) => r),
-            products: products,
-            flashSaleProducts: resolvedFlash,
-            videos: videosResult.fold((_) => <MallVideoEntity>[], (r) => r),
-            vouchers:
-                vouchersResult.fold((_) => <MallVoucherEntity>[], (r) => r),
-          ),
-        );
-      },
+      (catalog) => Either.right(
+        MallHomeData(
+          carousels: _orEmpty(carousels),
+          categories: _orEmpty(categories),
+          warehouses: warehouses,
+          activeWarehouse: active,
+          catalog: catalog,
+          newArrivals: newResult.fold((_) => const [], (page) => page.items),
+          popularProducts: popularResult.fold((_) => const [], (page) => page.items),
+          highlights: _orEmpty(highlights),
+          flashSaleProducts: _orEmpty(flashResult),
+          videos: _orEmpty(videos),
+          vouchers: _orEmpty(vouchers),
+        ),
+      ),
     );
   }
+
+  static List<T> _orEmpty<T>(Either<Failure, List<T>> result) =>
+      result.fold((_) => <T>[], (list) => list);
+}
+
+/// One page of the catalog, filtered and sorted by the backend.
+class GetMallCatalogUseCase implements UseCase<MallCatalogPage, MallCatalogQuery> {
+  final IMallRepository repository;
+
+  GetMallCatalogUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, MallCatalogPage>> call(MallCatalogQuery params) =>
+      repository.getVariants(params);
+}
+
+/// Cart actions of the signed-in customer.
+class MallCartUseCases {
+  final IMallCartRepository repository;
+
+  MallCartUseCases(this.repository);
+
+  Future<Either<Failure, List<CartItemEntity>>> load() => repository.getCart();
+  Future<Either<Failure, void>> add(CartItemEntity item) => repository.addToCart(item);
+  Future<Either<Failure, void>> updateQuantity(int cartId, int quantity) =>
+      repository.updateQuantity(cartId, quantity);
+  Future<Either<Failure, void>> setChecked(int cartId, {required bool isChecked}) =>
+      repository.setChecked(cartId, isChecked: isChecked);
+  Future<Either<Failure, void>> remove(int cartId) => repository.remove(cartId);
 }
 
 class GetMallProductDetailParams {

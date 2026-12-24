@@ -26,53 +26,35 @@ class SelectMallWarehouseEvent extends MallEvent {
   List<Object?> get props => [warehouse];
 }
 
-class FilterMallCategoryEvent extends MallEvent {
-  final int? categoryId;
+/// Sign-in merges the guest cart into the account; sign-out empties it.
+class MallSessionChangedEvent extends MallEvent {
+  final bool isSignedIn;
 
-  const FilterMallCategoryEvent(this.categoryId);
+  const MallSessionChangedEvent({required this.isSignedIn});
 
   @override
-  List<Object?> get props => [categoryId];
+  List<Object?> get props => [isSignedIn];
 }
 
-class SearchMallProductEvent extends MallEvent {
-  final String query;
-
-  const SearchMallProductEvent(this.query);
-
-  @override
-  List<Object?> get props => [query];
-}
-
-class ChangeMallSortEvent extends MallEvent {
-  final MallSortOption sortOption;
-
-  const ChangeMallSortEvent(this.sortOption);
-
-  @override
-  List<Object?> get props => [sortOption];
+class RefreshMallCartEvent extends MallEvent {
+  const RefreshMallCartEvent();
 }
 
 class AddToCartEvent extends MallEvent {
   final MallProductEntity product;
+
+  /// Chosen child variant; its id is what gets ordered.
+  final MallProductVariantOptionEntity? variant;
   final int quantity;
-  final bool withInstallation;
-  final String? selectedVariantName;
 
   const AddToCartEvent({
     required this.product,
+    this.variant,
     this.quantity = 1,
-    this.withInstallation = false,
-    this.selectedVariantName,
   });
 
   @override
-  List<Object?> get props => [
-        product,
-        quantity,
-        withInstallation,
-        selectedVariantName,
-      ];
+  List<Object?> get props => [product, variant, quantity];
 }
 
 class UpdateCartQuantityEvent extends MallEvent {
@@ -117,6 +99,20 @@ class RemoveCartItemEvent extends MallEvent {
 
 class RemoveSelectedCartItemsEvent extends MallEvent {
   const RemoveSelectedCartItemsEvent();
+}
+
+class ToggleMallCartKoinEvent extends MallEvent {
+  final bool enabled;
+
+  const ToggleMallCartKoinEvent(this.enabled);
+
+  @override
+  List<Object?> get props => [enabled];
+}
+
+/// After an order: the backend already emptied the checked lines of the account.
+class MallOrderPlacedEvent extends MallEvent {
+  const MallOrderPlacedEvent();
 }
 
 class ClearCartEvent extends MallEvent {

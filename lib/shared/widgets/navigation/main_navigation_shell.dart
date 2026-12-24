@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../features/mall/presentation/blocs/mall_bloc.dart';
 
 /// Master 4-Tab Navigation Shell
 /// Houses the Floating Bottom Dock corresponding to D:\Q4 Planning\design\index.html (lines 362-396)
@@ -15,13 +17,13 @@ class MainNavigationShell extends StatelessWidget {
     required this.navigationShell,
   });
 
-  static const List<NineDockItem> _dockItems = [
-    NineDockItem(
+  static List<NineDockItem> _dockItems(int cartCount) => [
+    const NineDockItem(
       id: 'home',
       label: 'Home',
       icon: TablerIcons.home_2,
     ),
-    NineDockItem(
+    const NineDockItem(
       id: 'accessories',
       label: 'Aksesoris',
       icon: TablerIcons.devices,
@@ -30,9 +32,9 @@ class MainNavigationShell extends StatelessWidget {
       id: 'mall',
       label: 'Mall',
       icon: TablerIcons.shopping_bag,
-      badgeCount: 2,
+      badgeCount: cartCount,
     ),
-    NineDockItem(
+    const NineDockItem(
       id: 'profile',
       label: 'Profile',
       icon: TablerIcons.user,
@@ -54,6 +56,7 @@ class MainNavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cartCount = context.select<MallBloc, int>((b) => b.state.cartTotalQuantity);
     final activeId = _branchIds[navigationShell.currentIndex.clamp(0, _branchIds.length - 1)];
 
     return Scaffold(
@@ -78,7 +81,7 @@ class MainNavigationShell extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 6.0),
                 child: Center(
                   child: NineFloatingDock(
-                    items: _dockItems,
+                    items: _dockItems(cartCount),
                     activeId: activeId,
                     onSelect: _onTabSelected,
                   ),

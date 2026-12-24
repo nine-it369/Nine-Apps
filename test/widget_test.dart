@@ -32,23 +32,20 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Home screen V1 Cockpit greeting & 4-tab dock
-    expect(find.text('Hai, Aditya Pratama'), findsOneWidget);
+    expect(find.text('Hai, Aditya'), findsOneWidget);
     expect(find.text('2.450 Poin'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Aksesoris'), findsOneWidget);
     expect(find.text('Mall'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
 
-    // Tap quick action Booking Bengkel to open Nine Garage
-    final bookingFinder = find.text('Booking Bengkel');
-    expect(bookingFinder, findsWidgets);
-    await tester.tap(bookingFinder.first);
+    // The installation activity opens Nine Garage
+    await tester.tap(find.text('Instalasi BiLED Matrix'));
     await tester.pumpAndSettle();
 
     // Verify Garage screen
-    expect(find.text('Nine Garage®'), findsOneWidget);
-    expect(find.text('Instalasi Presisi & Servis Kendaraan'), findsOneWidget);
-    expect(find.text('Buat Reservasi Servis (Booking)'), findsOneWidget);
+    expect(find.text('Layanan Reservasi & Instalasi Resmi Nine'), findsOneWidget);
+    expect(find.text('CABANG RESMI'), findsWidgets);
     expect(find.text('Arcadia Daan Mogot'), findsOneWidget);
   });
 }

@@ -9,6 +9,8 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/bento/bento_card.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_payment_bloc.dart';
 import '../widgets/mall_shared_widgets.dart';
@@ -44,7 +46,11 @@ class MallPaymentSseScreen extends StatelessWidget {
           body: SafeArea(
             child: Column(
               children: [
-                _buildTopBar(context),
+                NineSubScreenHeader(
+                  title: 'Pembayaran Pesanan',
+                  subtitle: 'Selesaikan pembayaran sebelum batas waktu',
+                  onBack: () => unawaited(Navigator.of(context).maybePop()),
+                ),
                 Expanded(
                   child: state.loadStatus == MallPaymentLoadStatus.loading
                       ? const NineScreenLoading(message: 'Memuat instruksi pembayaran...')
@@ -101,44 +107,13 @@ class MallPaymentSseScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTopBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.space2,
-        AppSpacing.screenGutter,
-        AppSpacing.space1,
-      ),
-      child: Row(
-        children: [
-          NineBackButton(
-            onPressed: () => unawaited(Navigator.of(context).maybePop()),
-          ),
-          const SizedBox(width: AppSpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Pembayaran Pesanan', style: AppTextStyles.titleMedium),
-                Text(
-                  'Selesaikan pembayaran sebelum batas waktu berakhir',
-                  style: AppTextStyles.caption,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildOrderSummaryCard(
     BuildContext context, {
     required MallPaymentSessionEntity session,
     required ({String label, NineTone tone}) statusMeta,
     required bool isLiveUpdating,
   }) {
-    return NineCard(
+    return BentoCard(
       child: Column(
         children: [
           Row(
@@ -218,21 +193,19 @@ class MallPaymentSseScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.space4),
-        NineButton(
-          text: 'Cek Status Pembayaran',
-          block: true,
-          loading: state.isCheckingStatus,
-          leadingIcon: const Icon(TablerIcons.refresh, size: 16),
+        NinePillButton(
+          label: 'Cek Status Pembayaran',
+          isLoading: state.isCheckingStatus,
+          leading: TablerIcons.refresh,
           onPressed: () =>
               context.read<MallPaymentBloc>().add(const CheckMallPaymentStatusEvent()),
         ),
         if (code != null) ...[
           const SizedBox(height: AppSpacing.space2),
-          NineButton(
-            text: 'Salin $copyLabel',
-            block: true,
-            variant: NineButtonVariant.secondary,
-            leadingIcon: const Icon(TablerIcons.copy, size: 16),
+          NinePillButton(
+            label: 'Salin $copyLabel',
+            secondary: true,
+            leading: TablerIcons.copy,
             onPressed: () => _copyCode(context, code, copyLabel),
           ),
         ],
@@ -259,7 +232,7 @@ class MallPaymentSseScreen extends StatelessWidget {
       );
     }
 
-    return NineCard(
+    return BentoCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -282,8 +255,8 @@ class MallPaymentSseScreen extends StatelessWidget {
     BuildContext context,
     MallPaymentSessionEntity session,
   ) {
-    return NineCard(
-      padding: NineCardPadding.lg,
+    return BentoCard(
+      padding: const EdgeInsets.all(20),
       child: Column(
         children: [
           const NineIconBox(
@@ -303,9 +276,8 @@ class MallPaymentSseScreen extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.space5),
-          NineButton(
-            text: 'Lihat Riwayat Pesanan',
-            block: true,
+          NinePillButton(
+            label: 'Lihat Riwayat Pesanan',
             onPressed: () => unawaited(context.push(RouteNames.orderHistory)),
           ),
         ],

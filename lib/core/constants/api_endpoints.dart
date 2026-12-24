@@ -21,24 +21,27 @@ class ApiEndpoints {
   static String customerBookingDetail(String ticket) =>
       '/customers/me/bookings/${Uri.encodeComponent(ticket)}';
   static const String garageCategories = '/categories';
-  static const String workOrders = '/workorders';
+  static const String workOrders = '/work-orders';
 
   // Mall Core Endpoints (Port 8081 /api/v1)
   // Contract: D:/Frontend-Mall/app/services/*
   static const String mallCarousels = '/carousels';
-  static const String mallCategories = '/categories';
+  static const String mallCategories = '/categories/parents';
+  static const String mallHighlights = '/highlights';
   static const String mallWarehouses = '/address/warehouses';
   static const String mallFlashItems = '/flash/items';
   static const String mallVideos = '/videos';
   static const String mallVouchers = '/vouchers';
-  static const String mallCart = '/cart';
-  static const String mallCheckout = '/checkout';
+  static const String mallCarts = '/carts';
+  static const String mallActiveCart = '/carts/active';
   static const String mallOrders = '/orders';
   static const String mallCreatePayment = '/payments/create';
   static const String mallOrderPreview = '/orders/preview';
   static const String mallPaymentMethods = '/payment-methods';
   static const String mallShipmentTracking = '/shipments/tracking';
 
+  static String mallCartItem(int id) => '/carts/$id';
+  static String mallCartToggle(int id) => '/carts/$id/toggle';
   static String mallVariantDetail(int id) => '/variants/$id';
   static String mallVariantStocks(String slug) =>
       '/stocks/variant/${Uri.encodeComponent(slug)}';
@@ -57,7 +60,11 @@ class ApiEndpoints {
   static const String verifyRegistration = '/auth/register/verify';
   static const String passwordResetRequest = '/auth/password/reset-request';
   static const String passwordResetConfirm = '/auth/password/reset-confirm';
+  static const String passwordChange = '/auth/password/change';
   static const String customerProfile = '/customers/me';
+  static const String mallAddresses = '/addresses';
+  static const String mallKoinHistory = '/profile/koin/history';
+  static const String claimVoucher = '/vouchers/claim';
   static const String customerAddresses = '/customers/me/addresses';
   static const String customerVouchers = '/customers/me/vouchers';
   static const String customerVehicles = '/customers/me/vehicles';

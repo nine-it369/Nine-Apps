@@ -11,6 +11,11 @@ class LoadProfileEvent extends ProfileEvent {
   const LoadProfileEvent();
 }
 
+/// Forgets the signed-in customer after logout.
+class ResetProfileEvent extends ProfileEvent {
+  const ResetProfileEvent();
+}
+
 class SubmitUpdateProfileEvent extends ProfileEvent {
   final String name;
   final String? email;
@@ -22,14 +27,12 @@ class SubmitUpdateProfileEvent extends ProfileEvent {
 }
 
 class SubmitChangePasswordEvent extends ProfileEvent {
-  final String oldPassword;
   final String newPassword;
 
   const SubmitChangePasswordEvent({
-    required this.oldPassword,
     required this.newPassword,
   });
 
   @override
-  List<Object?> get props => [oldPassword, newPassword];
+  List<Object?> get props => [newPassword];
 }

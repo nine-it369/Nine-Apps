@@ -1,4 +1,19 @@
+import 'dart:convert';
 import '../../domain/entities/mall_entities.dart';
+
+/// Files are referenced by Directus id, full URL or bundled asset path.
+String mallAssetUrl(Object? raw) {
+  final value = raw?.toString().trim() ?? '';
+  if (value.isEmpty || value.startsWith('http') || value.startsWith('assets/')) return value;
+  return 'https://directus.nine.co.id/assets/$value?format=webp&quality=80';
+}
+
+/// Videos are served untouched (no image transformation).
+String mallVideoUrl(Object? raw) {
+  final value = raw?.toString().trim() ?? '';
+  if (value.isEmpty || value.startsWith('http') || value.startsWith('assets/')) return value;
+  return 'https://directus.nine.co.id/assets/$value';
+}
 
 class MallCarouselModel extends MallCarouselEntity {
   const MallCarouselModel({
@@ -6,21 +21,15 @@ class MallCarouselModel extends MallCarouselEntity {
     required super.imageUrl,
   });
 
-  factory MallCarouselModel.fromJson(Map<String, dynamic> json) {
-    final urls = json['urls'];
-    var resolvedUrl = '';
-    if (urls is String) {
-      resolvedUrl = urls;
-    } else if (urls is List && urls.isNotEmpty) {
-      resolvedUrl = urls.first.toString();
-    } else if (json['image_url'] is String) {
-      resolvedUrl = json['image_url'] as String;
-    }
-
-    return MallCarouselModel(
-      batchName: json['batch_name'] as String? ?? 'banner',
-      imageUrl: resolvedUrl,
-    );
+  /// One batch holds several banners: `{"BatchName", "AssetIDs": [uuid]}`.
+  static List<MallCarouselModel> listFromJson(Map<String, dynamic> json) {
+    final batch = (json['BatchName'] ?? json['batch_name'] ?? 'banner').toString();
+    final raw = json['AssetIDs'] ?? json['asset_ids'] ?? json['urls'] ?? json['image_url'];
+    final assets = raw is List ? raw : [raw];
+    return [
+      for (final url in assets.map(mallAssetUrl))
+        if (url.isNotEmpty) MallCarouselModel(batchName: batch, imageUrl: url),
+    ];
   }
 }
 
@@ -30,14 +39,21 @@ class MallCategoryModel extends MallCategoryEntity {
     super.parentId,
     required super.name,
     required super.slug,
+    super.imageUrl,
+    super.children,
   });
 
   factory MallCategoryModel.fromJson(Map<String, dynamic> json) {
+    final children = json['children'];
     return MallCategoryModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       parentId: (json['parent_id'] as num?)?.toInt(),
       name: json['name'] as String? ?? '',
       slug: json['slug'] as String? ?? '',
+      imageUrl: mallAssetUrl(json['thumbnail_id']),
+      children: children is List
+          ? children.whereType<Map<String, dynamic>>().map(MallCategoryModel.fromJson).toList()
+          : const [],
     );
   }
 }
@@ -72,22 +88,41 @@ class MallProductVariantOptionModel extends MallProductVariantOptionEntity {
     required super.price,
     required super.discPrice,
     super.stock,
+    super.imageUrl,
+    super.attributeLabel,
   });
 
   factory MallProductVariantOptionModel.fromJson(Map<String, dynamic> json) {
-    final price = (json['price'] as num?)?.toInt() ?? 0;
-    final discPrice = (json['disc_price'] as num?)?.toInt() ?? price;
+    final prices = _parsePrices(json);
+    final attributes = json['attributes'];
     return MallProductVariantOptionModel(
-      id: (json['id'] as num?)?.toInt() ?? 0,
+      id: _toInt(json['variant_id'] ?? json['id']),
       name: json['name'] as String? ?? '',
       sku: json['sku'] as String? ?? '',
-      price: price,
-      discPrice: discPrice > 0 ? discPrice : price,
-      stock: (json['stock'] as num?)?.toInt() ??
-          (json['available_stock'] as num?)?.toInt() ??
-          0,
+      price: prices.original,
+      discPrice: prices.sell,
+      stock: _toInt(json['stock'] ?? json['available_stock']),
+      imageUrl: mallAssetUrl(_nonEmpty(json['image_url']) ?? json['thumbnail_id']),
+      attributeLabel: attributes is Map
+          ? attributes.values
+              .map((v) => v?.toString().trim() ?? '')
+              .where((v) => v.isNotEmpty)
+              .join(' • ')
+          : '',
     );
   }
+}
+
+/// `original_price` is the list price; the lowest of flash sale and discount
+/// price (when set) is what the customer pays.
+({int original, int sell}) _parsePrices(Map<String, dynamic> json) {
+  final original = _toInt(json['original_price'] ?? json['price']);
+  final candidates = [
+    _toInt(json['flash_sale_price']),
+    _toInt(json['disc_price'] ?? json['promo_price']),
+  ].where((v) => v > 0);
+  final sell = candidates.isEmpty ? original : candidates.reduce((a, b) => a < b ? a : b);
+  return (original: original > 0 ? original : sell, sell: sell);
 }
 
 class MallProductReviewModel extends MallProductReviewEntity {
@@ -130,11 +165,9 @@ class MallVideoModel extends MallVideoEntity {
     return MallVideoModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: json['title'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      posterUrl: json['poster_url'] as String? ??
-          json['thumbnail_url'] as String? ??
-          '',
-      videoUrl: json['video_url'] as String? ?? json['url'] as String? ?? '',
+      description: json['subtitle'] as String? ?? json['description'] as String? ?? '',
+      posterUrl: mallAssetUrl(json['poster_url'] ?? json['thumbnail_url']),
+      videoUrl: mallVideoUrl(json['video_url'] ?? json['url']),
     );
   }
 }
@@ -148,32 +181,46 @@ class MallVoucherModel extends MallVoucherEntity {
     required super.discountLabel,
     required super.discountUnit,
     super.minPurchase,
+    super.maxDiscount,
+    super.isShipping,
+    super.validUntil,
   });
 
   factory MallVoucherModel.fromJson(Map<String, dynamic> json) {
     final code = json['code'] as String? ?? '';
-    final type = (json['discount_type'] as String? ?? 'fixed').toLowerCase();
-    final value = (json['discount_value'] as num?)?.toInt() ?? 0;
-    final isShipping = type.contains('ship') ||
-        (json['voucher_type'] as String? ?? '').toLowerCase().contains('ship');
+    final type = (json['discountType'] ?? json['discount_type'] ?? 'fixed').toString().toLowerCase();
+    final target = (json['targetType'] ?? json['target_type'] ?? 'all').toString().toLowerCase();
+    final value = _toInt(json['discountValue'] ?? json['discount_value']);
+    final isShipping = type.contains('ship') || target.contains('ship');
 
-    final discountLabel = isShipping
-        ? 'FREE'
-        : type == 'percentage'
-            ? '$value%'
-            : value >= 1000
-                ? '${(value / 1000).round()}Rb'
-                : 'Rp$value';
-    final discountUnit = isShipping ? 'ONGKIR' : 'OFF';
+    final discountLabel = type.startsWith('percent')
+        ? '$value%'
+        : value >= 1000
+            ? '${(value / 1000).round()}Rb'
+            : value > 0
+                ? 'Rp$value'
+                : 'FREE';
 
     return MallVoucherModel(
       code: code,
       title: json['name'] as String? ?? json['title'] as String? ?? code,
       subtitle: json['description'] as String? ?? '',
-      badgeLabel: isShipping ? 'ONGKIR' : 'MALL',
+      badgeLabel: isShipping
+          ? 'ONGKIR'
+          : switch (target) {
+              'package' => 'SEMUA PAKET',
+              'product' || 'variant' => 'SEMUA PRODUK',
+              'custom' => 'PRODUK PILIHAN',
+              _ => 'SEMUA BELANJA',
+            },
       discountLabel: discountLabel,
-      discountUnit: discountUnit,
-      minPurchase: (json['min_purchase'] as num?)?.toInt() ?? 0,
+      discountUnit: isShipping ? 'ONGKIR' : 'OFF',
+      minPurchase: _toInt(json['minPurchase'] ?? json['min_purchase']),
+      maxDiscount: _toInt(json['maxDiscount'] ?? json['max_discount']),
+      isShipping: isShipping,
+      validUntil: DateTime.tryParse(
+        (json['endDate'] ?? json['end_date'] ?? '').toString(),
+      )?.toLocal(),
     );
   }
 }
@@ -202,31 +249,36 @@ class MallProductModel extends MallProductEntity {
     super.warehouseStocks = const {},
     super.rating = 0,
     super.reviewCount = 0,
+    super.categoryName = '',
+    super.flashSaleEndsAt,
   });
 
   factory MallProductModel.fromJson(Map<String, dynamic> json) {
-    final price = (json['price'] as num?)?.toInt() ?? 0;
-    final rawDisc = (json['disc_price'] as num?)?.toInt() ??
-        (json['promo_price'] as num?)?.toInt() ??
-        price;
-    final discPrice = rawDisc > 0 ? rawDisc : price;
+    final prices = _parsePrices(json);
+    final promotion = json['promotion'];
+    final flashEnd = json['valid_until'] ??
+        (promotion is Map ? promotion['valid_until'] : null);
 
     return MallProductModel(
-      id: (json['id'] as num?)?.toInt() ?? 0,
+      // `id` is the price row; only `variant_id` works on detail, cart and orders.
+      id: _toInt(json['variant_id'] ?? json['item_id'] ?? json['id']),
       categoryId: (json['category_id'] as num?)?.toInt() ?? 0,
-      productName: json['product_name'] as String? ?? 'Nine Autoseries',
+      productName: json['product_name'] as String? ??
+          json['category_name'] as String? ??
+          'Nine Autoseries',
       name: json['name'] as String? ?? '',
       subtitle: json['subtitle'] as String? ?? '',
       sku: json['sku'] as String? ?? '',
-      price: price,
-      discPrice: discPrice,
+      price: prices.original,
+      discPrice: prices.sell,
       installationPrice: (json['installation_price'] as num?)?.toInt() ?? 0,
       installationPricePromo:
           (json['installation_price_promo'] as num?)?.toInt() ?? 0,
-      thumbnailId: json['thumbnail_id'] as String?,
-      imageUrl: json['image_url'] as String?,
-      isFlashSale: json['is_flash_sale'] as bool? ??
-          (discPrice > 0 && discPrice < price),
+      thumbnailId: _nonEmpty(json['thumbnail_id']),
+      imageUrl: _nonEmpty(mallAssetUrl(json['image_url'] ?? json['thumbnail_url'])),
+      isFlashSale: json['is_flash_sale'] as bool? ?? _toInt(json['flash_sale_price']) > 0,
+      categoryName: json['category_name'] as String? ?? '',
+      flashSaleEndsAt: DateTime.tryParse(flashEnd?.toString() ?? '')?.toLocal(),
       slug: json['slug'] as String? ?? '',
       description: json['description'] as String? ??
           json['desc'] as String? ??
@@ -248,7 +300,7 @@ class MallProductModel extends MallProductEntity {
     if (raw is! List) return const [];
     return raw
         .map((e) {
-          if (e is String) return e;
+          if (e is String) return mallAssetUrl(e);
           if (e is Map<String, dynamic>) {
             return e['url'] as String? ?? e['image_url'] as String? ?? '';
           }
@@ -258,9 +310,26 @@ class MallProductModel extends MallProductEntity {
         .toList();
   }
 
-  static Map<String, String> _parseSpecs(Object? raw) {
-    if (raw is! Map) return const {};
+  /// Sent as a JSON string: `[{"label": "Power", "value": "50 Watt"}]`.
+  static Map<String, String> _parseSpecs(Object? source) {
+    var raw = source;
+    if (raw is String) {
+      try {
+        raw = jsonDecode(raw);
+      } on FormatException {
+        return const {};
+      }
+    }
     final map = <String, String>{};
+    if (raw is List) {
+      for (final row in raw.whereType<Map<String, dynamic>>()) {
+        final label = row['label']?.toString().trim() ?? '';
+        final value = row['value']?.toString().trim() ?? '';
+        if (label.isNotEmpty && value.isNotEmpty) map[label] = value;
+      }
+      return map;
+    }
+    if (raw is! Map) return const {};
     for (final entry in raw.entries) {
       final key = entry.key.toString().trim();
       final value = entry.value?.toString().trim() ?? '';
@@ -292,6 +361,102 @@ class MallProductModel extends MallProductEntity {
       }
     }
     return stocks;
+  }
+}
+
+class MallHighlightModel extends MallHighlightEntity {
+  const MallHighlightModel({
+    required super.badgeLabel,
+    required super.title,
+    required super.product,
+  });
+
+  static MallHighlightModel? fromJson(Map<String, dynamic> json) {
+    final variant = json['variant'];
+    if (variant is! Map<String, dynamic>) return null;
+    final product = MallProductModel.fromJson(variant);
+    return MallHighlightModel(
+      badgeLabel: _nonEmpty(json['badge_label']) ?? 'PILIHAN KAMI',
+      title: _nonEmpty(json['custom_title']) ?? product.name,
+      product: product,
+    );
+  }
+}
+
+/// `CartResponse` (`usecase/cart/dto.go`): one line per ordered variant, or a
+/// package with its selections in `items`.
+class MallCartItemModel extends CartItemEntity {
+  const MallCartItemModel({
+    required super.id,
+    required super.product,
+    super.variant,
+    super.quantity,
+    super.isSelected,
+    super.packageId,
+    super.packageItems,
+  });
+
+  factory MallCartItemModel.fromJson(Map<String, dynamic> json) {
+    final prices = _parsePrices(json);
+    final current = _toInt(json['price']);
+    final sell = current > 0 ? current : prices.sell;
+    final variantId = _toInt(json['variant_id']);
+    final parentId = _toInt(json['parent_id']);
+    final packageId = _toInt(json['package_id']);
+    final stock = _toInt(json['available_stock'] ?? json['stock']);
+    final unavailable = json['is_out_of_stock'] == true ||
+        json['is_active'] == false ||
+        json['is_active_price'] == false;
+    final image = mallAssetUrl(json['image_url']);
+    final name = _nonEmpty(json['item_name']) ?? _nonEmpty(json['variant_name']) ?? 'Produk Nine';
+    final hasParent = parentId > 0 && parentId != variantId;
+    final attributes = json['attributes'];
+    final items = json['items'];
+
+    return MallCartItemModel(
+      id: _toInt(json['id']),
+      product: MallProductEntity(
+        id: packageId > 0 ? packageId : (hasParent ? parentId : variantId),
+        categoryId: 0,
+        productName: name,
+        name: name,
+        subtitle: '',
+        sku: json['sku']?.toString() ?? '',
+        price: prices.original,
+        discPrice: sell,
+        imageUrl: _nonEmpty(image),
+        slug: json['item_slug']?.toString() ?? '',
+        stock: unavailable ? 0 : stock,
+      ),
+      variant: packageId == 0 && hasParent
+          ? MallProductVariantOptionEntity(
+              id: variantId,
+              name: _nonEmpty(json['variant_name']) ?? name,
+              sku: json['sku']?.toString() ?? '',
+              price: prices.original,
+              discPrice: sell,
+              stock: unavailable ? 0 : stock,
+              imageUrl: image,
+              attributeLabel: attributes is Map ? attributes.values.join(' • ') : '',
+            )
+          : null,
+      quantity: _toInt(json['qty']) > 0 ? _toInt(json['qty']) : 1,
+      isSelected: json['is_checked'] != false,
+      packageId: packageId > 0 ? packageId : null,
+      packageItems: packageId > 0 && items is List
+          ? [
+              for (final i in items.whereType<Map<String, dynamic>>())
+                MallCartPackageItem(
+                  variantId: _toInt(i['variant_id']),
+                  childVariantId: _toInt(i['selected_child_id']) > 0
+                      ? _toInt(i['selected_child_id'])
+                      : null,
+                  name: i['name']?.toString() ?? '',
+                  quantity: _toInt(i['qty']) > 0 ? _toInt(i['qty']) : 1,
+                ),
+            ]
+          : const [],
+    );
   }
 }
 

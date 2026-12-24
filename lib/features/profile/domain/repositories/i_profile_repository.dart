@@ -12,7 +12,6 @@ abstract class IProfileRepository {
     String? email,
   });
   Future<Either<Failure, void>> changePassword({
-    required String oldPassword,
     required String newPassword,
   });
   Future<Either<Failure, List<VoucherEntity>>> getCustomerVouchers();

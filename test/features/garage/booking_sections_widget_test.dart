@@ -78,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Kendaraan'), findsWidgets);
-      await tester.tap(find.text('Motor').first);
+      await tester.tap(find.text('Sepeda Motor'));
       await tester.pump();
       expect(lastType, 'motorcycle');
     });
@@ -127,20 +127,19 @@ void main() {
           theme: AppTheme.lightTheme,
           home: Scaffold(
             body: ServiceSectionWidget(
-              availableServices: const [service],
-              availablePackages: const [pkg],
-              availableVariants: const [variant],
-              selectedServices: const [service],
-              selectedPackages: const [pkg],
-              selectedVariants: const [
-                BookingVariantItemEntity(variantId: 101),
-              ],
-              isEv: false,
+              state: const BookingState(
+                availableServices: [service],
+                availablePackages: [pkg],
+                availableVariants: [variant],
+                selectedServices: [service],
+                selectedPackages: [pkg],
+                selectedVariants: [BookingVariantItemEntity(variantId: 101)],
+              ),
               onToggleService: (_) => toggledService = true,
               onTogglePackage: (_) {},
               onToggleVariant: (_, _) {},
+              onSelectVariantChild: (_, _) {},
               onSelectPackageChild: (_, _, _) {},
-              onToggleApplyDiscount: (_) {},
             ),
           ),
         ),
@@ -148,15 +147,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Paket Retrofit Lengkap'), findsOneWidget);
+      expect(find.text('3 Terpilih'), findsOneWidget);
 
-      await tester.tap(find.text('Layanan (1)'));
+      await tester.tap(find.text('Jasa Servis'));
       await tester.pumpAndSettle();
       expect(find.text('Pasang BiLED Pro'), findsOneWidget);
       await tester.tap(find.text('Pasang BiLED Pro'));
       await tester.pump();
       expect(toggledService, isTrue);
 
-      await tester.tap(find.text('Produk (1)'));
+      await tester.tap(find.text('Sparepart Saja'));
       await tester.pumpAndSettle();
       expect(find.text('BiLED Matrix 3.0"'), findsOneWidget);
     });
@@ -199,7 +199,7 @@ void main() {
               selectedDate: DateTime(2026, 12, 20),
               timeSlots: slots,
               selectedHour: '09:00',
-              estimatedMinutes: 90,
+              estimatedMinutes: 30,
               onSelectWorkshop: (_) {},
               onSelectDate: (_) {},
               onSelectTimeSlot: (slot) => pickedSlot = slot,
@@ -210,8 +210,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nine Garage Arcadia'), findsOneWidget);
-      expect(find.text('09:00'), findsOneWidget);
-      await tester.tap(find.text('09:00'));
+      expect(find.text('Penuh'), findsOneWidget);
+      await tester.tap(find.text('10:00 WIB'));
+      expect(pickedSlot, isNull, reason: 'a full slot cannot be picked');
+      await tester.tap(find.text('09:00 WIB'));
       await tester.pump();
       expect(pickedSlot, '09:00');
     });
@@ -276,18 +278,19 @@ void main() {
               onApplyVoucher: (_) {},
               onApplyVoucherCode: (_) {},
               onRemoveVoucher: () => removedVoucher = true,
-              onToggleApplyDiscount: (_) {},
-              onEditStep: (_) {},
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Aditya Pratama'), findsOneWidget);
+      expect(find.text('Aditya Pratama (628123456789)'), findsOneWidget);
+      expect(find.text('Minggu, 20 Des 2026 • 09:00 WIB'), findsOneWidget);
+      expect(find.text('Rp 350.000'), findsOneWidget);
       expect(find.text('Nine Garage Arcadia'), findsOneWidget);
       expect(find.text('Pasang BiLED Pro'), findsOneWidget);
-      expect(removedVoucher, isFalse);
+      await tester.tap(find.text('Hapus'));
+      expect(removedVoucher, isTrue);
     });
   });
 }

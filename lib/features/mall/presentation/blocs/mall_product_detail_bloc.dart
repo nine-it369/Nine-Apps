@@ -86,6 +86,13 @@ class MallProductDetailState extends Equatable {
   int get activeOriginalPrice =>
       selectedVariant?.price ?? product?.price ?? 0;
 
+  /// Photos of the chosen variant come first.
+  List<String> get gallery {
+    final photos = product?.resolvedGalleryUrls ?? const <String>[];
+    final own = selectedVariant?.imageUrl ?? '';
+    return own.isEmpty ? photos : [own, ...photos.where((p) => p != own)];
+  }
+
   int activeStock(int? warehouseId) {
     final variant = selectedVariant;
     if (variant != null) return variant.stock;
@@ -128,6 +135,7 @@ class MallProductDetailBloc
     extends Bloc<MallProductDetailEvent, MallProductDetailState> {
   final GetMallProductDetailUseCase getDetailUseCase;
   final GetMallProductReviewsUseCase getReviewsUseCase;
+  bool _hasPicked = false;
 
   MallProductDetailBloc({
     required this.getDetailUseCase,
@@ -143,11 +151,13 @@ class MallProductDetailBloc
     LoadMallProductDetailEvent event,
     Emitter<MallProductDetailState> emit,
   ) async {
+    final shown = event.initialProduct ?? state.product;
     emit(state.copyWith(
-      status: event.initialProduct != null
+      status: shown != null
           ? MallProductDetailStatus.loaded
           : MallProductDetailStatus.loading,
-      product: event.initialProduct,
+      product: shown,
+      selectedVariantIndex: _variantIndex(shown),
     ));
 
     final detailResult = await getDetailUseCase(
@@ -159,8 +169,8 @@ class MallProductDetailBloc
 
     await detailResult.fold(
       (failure) async {
-        if (event.initialProduct != null) {
-          final reviews = await _loadReviews(event.initialProduct!.slug);
+        if (shown != null) {
+          final reviews = await _loadReviews(shown.slug);
           emit(state.copyWith(
             status: MallProductDetailStatus.loaded,
             reviews: reviews,
@@ -178,9 +188,20 @@ class MallProductDetailBloc
           status: MallProductDetailStatus.loaded,
           product: product,
           reviews: reviews,
+          selectedVariantIndex: _variantIndex(product),
         ));
       },
     );
+  }
+
+  /// Keeps the customer's choice; otherwise starts at the first variant in stock.
+  int _variantIndex(MallProductEntity? next) {
+    final variants = next?.variants ?? const [];
+    final picked = _hasPicked ? state.selectedVariant?.id : null;
+    final keep = variants.indexWhere((v) => v.id == picked);
+    if (keep >= 0) return keep;
+    final inStock = variants.indexWhere((v) => v.stock > 0);
+    return inStock >= 0 ? inStock : 0;
   }
 
   Future<List<MallProductReviewEntity>> _loadReviews(String slug) async {
@@ -193,6 +214,7 @@ class MallProductDetailBloc
     SelectProductVariantEvent event,
     Emitter<MallProductDetailState> emit,
   ) {
+    _hasPicked = true;
     emit(state.copyWith(selectedVariantIndex: event.variantIndex));
   }
 

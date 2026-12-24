@@ -34,19 +34,19 @@ class NineTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return NineInput(
+      label: label,
+      placeholder: hint,
+      initialValue: initialValue,
+      controller: controller,
+      onChanged: onChanged,
+      keyboardType: keyboardType,
+      leadingIcon: prefixIcon,
+      trailingIcon: suffixIcon,
+      readOnly: readOnly,
+      maxLines: maxLines,
+      validator: validator,
       onTap: onTap,
-      child: NineInput(
-        label: label,
-        placeholder: hint,
-        initialValue: initialValue,
-        controller: controller,
-        onChanged: onChanged,
-        keyboardType: keyboardType,
-        leadingIcon: prefixIcon,
-        trailingIcon: suffixIcon,
-        readOnly: readOnly,
-      ),
     );
   }
 }

@@ -52,6 +52,8 @@ dependencies:
       url: https://github.com/nine-it369/Nine-Apps-ui.git
       ref: b405b4fd9885c37592192abd2ba7edc9e1f74390
   flutter_secure_storage: ^11.2.0
+  url_launcher: ^6.3.3
+  video_player: ^2.10.0
 
 dev_dependencies:
   flutter_test:
@@ -79,6 +81,32 @@ flutter:
     - assets/images/
     - assets/mall/
     - assets/videos/
+
+  # nine_ui_app widgets ask for "PlusJakartaSans" without a package prefix, so the
+  # app has to declare the family as well.
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

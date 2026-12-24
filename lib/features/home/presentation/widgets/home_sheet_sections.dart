@@ -9,68 +9,56 @@ import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/bento/bento_card.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../mall/domain/entities/mall_entities.dart';
 import '../../../mall/presentation/blocs/mall_bloc.dart';
-import '../../../mall/presentation/blocs/mall_state.dart';
+import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
 import '../../../profile/presentation/blocs/profile_bloc.dart';
-import '../../../profile/presentation/blocs/profile_state.dart';
 import '../../domain/entities/home_cockpit_entity.dart';
 import '../utils/home_formatters.dart';
 import 'home_leaderboard_teaser_card.dart';
 
-/// Curved bottom sheet content for V1 Home Cockpit (`#FAFAFB` canvas).
+/// Curved sheet under the Home hero: greeting, search, activities,
+/// leaderboard, promo, and best products.
 class HomeSheetSections extends StatelessWidget {
+  static const _sectionGap = SizedBox(height: AppSpacing.space6);
+  static const _titleGap = SizedBox(height: 4);
+
   final HomeCockpitSummaryEntity summary;
 
   const HomeSheetSections({super.key, required this.summary});
 
   @override
   Widget build(BuildContext context) {
-    final activeVehicle = summary.activeVehicle;
+    void openLeaderboard() => _pushRoute(context, RouteNames.driveClubLeaderboard);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _GreetingHeaderRow(
-          odometerKm: activeVehicle?.odometerKm ?? 0,
-          pointsBalance: summary.pointsBalance,
-          cartItemCount: summary.cartItemCount,
-        ),
+        _GreetingRow(pointsBalance: summary.pointsBalance),
         const SizedBox(height: AppSpacing.space3),
-        NineSearchTrigger(
-          placeholder: 'Cari produk, bengkel, GPS, LED...',
-          roundedPill: false,
-          onTap: () => _pushRoute(context, RouteNames.homeSearch),
+        const _SearchBar(),
+        _sectionGap,
+        MallSectionTitle(
+          'AKTIFITAS',
+          action: 'Lihat Semua',
+          onAction: () => _pushRoute(context, RouteNames.orderHistory),
         ),
-        const SizedBox(height: AppSpacing.space5),
-        _QuickServicesSection(context: context),
-        const SizedBox(height: AppSpacing.space6),
-        _ActivitiesSection(activities: summary.activities),
-        const SizedBox(height: AppSpacing.space6),
-        NineSectionHeader(
-          title: 'Leaderboard',
-          actionLabel: 'Buka Klasemen',
-          onActionTap: () => _pushRoute(context, RouteNames.driveClubLeaderboard),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        HomeLeaderboardTeaserCard(
-          teaser: summary.leaderboardTeaser,
-          onTap: () => _pushRoute(context, RouteNames.driveClubLeaderboard),
-        ),
-        const SizedBox(height: AppSpacing.space6),
-        NinePromoBannerCard(
-          eyebrow: 'Promo Bulan Ini',
-          title: 'Diskon S/D 40% BiLED & Foglamp',
-          subtitle: 'Termasuk Jasa Instalasi & Garansi 24 Bulan',
-          trailing: const Icon(
-            TablerIcons.chevron_right,
-            color: AppColors.textInverse,
-            size: 20,
-          ),
-          onTap: () => _goRoute(context, RouteNames.mall),
-        ),
-        const SizedBox(height: AppSpacing.space6),
+        _titleGap,
+        for (final (index, activity) in summary.activities.indexed) ...[
+          if (index > 0) const SizedBox(height: AppSpacing.space3),
+          _ActivityCard(activity: activity),
+        ],
+        _sectionGap,
+        MallSectionTitle('LEADERBOARD', action: 'Buka Klasemen', onAction: openLeaderboard),
+        _titleGap,
+        HomeLeaderboardTeaserCard(teaser: summary.leaderboardTeaser, onTap: openLeaderboard),
+        _sectionGap,
+        const _PromoBanner(),
         const _BestProductsSection(),
         const SizedBox(height: AppSpacing.dockBottomBuffer),
       ],
@@ -78,90 +66,49 @@ class HomeSheetSections extends StatelessWidget {
   }
 }
 
-class _GreetingHeaderRow extends StatelessWidget {
-  final int odometerKm;
+class _GreetingRow extends StatelessWidget {
   final int pointsBalance;
-  final int cartItemCount;
 
-  const _GreetingHeaderRow({
-    required this.odometerKm,
-    required this.pointsBalance,
-    required this.cartItemCount,
-  });
+  const _GreetingRow({required this.pointsBalance});
 
   @override
   Widget build(BuildContext context) {
+    final fullName = context.select((ProfileBloc bloc) => bloc.state.user.name).trim();
+    final name = fullName.isEmpty ? 'Sobat Nine' : fullName.split(' ').first;
+    final cartCount = context.select((MallBloc bloc) => bloc.state.cartTotalQuantity);
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BlocBuilder<ProfileBloc, ProfileState>(
-                builder: (context, profileState) {
-                  final name = profileState.user.name.isNotEmpty
-                      ? profileState.user.name
-                      : 'Sobat Nine';
-                  return Text(
-                    'Hai, $name',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.h3,
-                  );
-                },
+              Text(
+                'Hai, $name',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.h3.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: AppSpacing.space3,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  NineSpringTap(
-                    onTap: () => _pushRoute(context, RouteNames.loyalty),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          TablerIcons.coin,
-                          size: 14,
-                          color: AppColors.gold,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          HomeFormatters.formatPoints(pointsBalance),
-                          style: AppTextStyles.labelMedium.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
+              const SizedBox(height: 2),
+              NineSpringTap(
+                onTap: () => _pushRoute(context, RouteNames.loyalty),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(TablerIcons.coin, size: 14, color: AppColors.gold),
+                    const SizedBox(width: 6),
+                    Text(
+                      HomeFormatters.formatPoints(pointsBalance),
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        TablerIcons.gauge,
-                        size: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        HomeFormatters.formatKm(odometerKm),
-                        style: AppTextStyles.tabularSmall.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(width: AppSpacing.space2),
-        _CartActionButton(
-          itemCount: cartItemCount,
+        MallHeaderCartButton(
+          count: cartCount,
           onTap: () => _pushRoute(context, RouteNames.mallCart),
         ),
       ],
@@ -169,53 +116,110 @@ class _GreetingHeaderRow extends StatelessWidget {
   }
 }
 
-class _CartActionButton extends StatelessWidget {
-  final int itemCount;
-  final VoidCallback onTap;
-
-  const _CartActionButton({required this.itemCount, required this.onTap});
+class _SearchBar extends StatelessWidget {
+  const _SearchBar();
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Keranjang Belanja',
       child: NineSpringTap(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
+        onTap: () => _pushRoute(context, RouteNames.homeSearch),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: AppRadius.squircleRadius,
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              const Icon(TablerIcons.search, size: 16, color: AppColors.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Cari produk, bengkel...',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyCompact.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityCard extends StatelessWidget {
+  final HomeActivityItemEntity activity;
+
+  const _ActivityCard({required this.activity});
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, route) = switch (activity.type) {
+      HomeActivityType.mallOrder => (TablerIcons.truck_delivery, RouteNames.orderHistory),
+      HomeActivityType.garageBooking => (TablerIcons.calendar_check, RouteNames.garage),
+      HomeActivityType.eWarranty => (TablerIcons.shield_check, RouteNames.eWarranty),
+    };
+    return NineSpringTap(
+      onTap: () => _pushRoute(context, route),
+      child: BentoCard(
+        padding: const EdgeInsets.all(12),
+        child: Row(
           children: [
             Container(
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.obsidian,
-                borderRadius: AppRadius.squircleRadius,
+                color: AppColors.surfaceSubtle,
+                borderRadius: AppRadius.mdRadius,
               ),
-              child: const Icon(
-                TablerIcons.shopping_cart,
-                size: 20,
-                color: AppColors.textInverse,
-              ),
+              child: Icon(icon, size: 24, color: AppColors.ink),
             ),
-            if (itemCount > 0)
-              Positioned(
-                top: -4,
-                right: -4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: AppRadius.pillRadius,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          activity.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.labelMedium
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      NineTinyPill(
+                        activity.statusLabel.toUpperCase(),
+                        background: AppColors.infoBg,
+                        foreground: AppColors.infoText,
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    '$itemCount',
-                    style: AppTextStyles.tabularXs.copyWith(
-                      color: AppColors.obsidian,
+                  const SizedBox(height: 4),
+                  Text(
+                    activity.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -223,190 +227,71 @@ class _CartActionButton extends StatelessWidget {
   }
 }
 
-class _QuickServicesSection extends StatelessWidget {
-  final BuildContext context;
-
-  const _QuickServicesSection({required this.context});
-
-  @override
-  Widget build(BuildContext _) {
-    return NineQuickServiceGrid(
-      items: [
-        NineQuickServiceItem(
-          id: 'mall',
-          label: 'Belanja Suku Cadang',
-          icon: TablerIcons.shopping_bag,
-          badge: 'Ori',
-          onTap: () => _goRoute(context, RouteNames.mall),
-        ),
-        NineQuickServiceItem(
-          id: 'garage',
-          label: 'Booking Bengkel',
-          icon: TablerIcons.tool,
-          tone: NineTone.info,
-          badge: 'SPK',
-          onTap: () => _pushRoute(context, RouteNames.garage),
-        ),
-        NineQuickServiceItem(
-          id: 'iot',
-          label: 'Aksesoris IoT',
-          icon: TablerIcons.devices,
-          tone: NineTone.success,
-          onTap: () => _goRoute(context, RouteNames.accessories),
-        ),
-        NineQuickServiceItem(
-          id: 'roadside',
-          label: 'Bantuan Darurat',
-          icon: TablerIcons.ambulance,
-          tone: NineTone.danger,
-          badge: '24/7',
-          onTap: () {
-            unawaited(HapticFeedback.lightImpact());
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Hotline Darurat Roadside: 021-5099-9999'),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _ActivitiesSection extends StatelessWidget {
-  final List<HomeActivityItemEntity> activities;
-
-  const _ActivitiesSection({required this.activities});
+class _PromoBanner extends StatelessWidget {
+  const _PromoBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        NineSectionHeader(
-          title: 'Aktifitas',
-          actionLabel: 'Lihat Semua',
-          onActionTap: () => _pushRoute(context, RouteNames.orderHistory),
+    return Semantics(
+      button: true,
+      label: 'Promo Nine AutoSeries',
+      child: NineSpringTap(
+        onTap: () => _goRoute(context, RouteNames.mall),
+        child: Container(
+          height: 144,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.cardRadius,
+            boxShadow: AppShadows.bentoCard,
+          ),
+          child: Image.asset(
+            'assets/images/nine_promo_banner.jpg',
+            fit: BoxFit.cover,
+            cacheWidth: 1100,
+            excludeFromSemantics: true,
+          ),
         ),
-        const SizedBox(height: AppSpacing.space3),
-        ...activities.map((item) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-            child: NineActivityTile(
-              icon: _activityIcon(item.type),
-              title: item.title,
-              subtitle: item.subtitle,
-              statusTag: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: NineStatusPill(
-                  label: item.statusLabel,
-                  tone: _activityTone(item.type),
-                  surface: NineStatusSurface.soft,
-                  borderless: true,
-                ),
-              ),
-              onTap: () => _handleActivityTap(context, item.type),
-            ),
-          );
-        }),
-      ],
+      ),
     );
-  }
-
-  IconData _activityIcon(HomeActivityType type) => switch (type) {
-        HomeActivityType.mallOrder => TablerIcons.truck_delivery,
-        HomeActivityType.garageBooking => TablerIcons.calendar_check,
-        HomeActivityType.eWarranty => TablerIcons.shield_check,
-      };
-
-  NineTone _activityTone(HomeActivityType type) => switch (type) {
-        HomeActivityType.mallOrder => NineTone.info,
-        HomeActivityType.garageBooking => NineTone.green,
-        HomeActivityType.eWarranty => NineTone.success,
-      };
-
-  void _handleActivityTap(BuildContext context, HomeActivityType type) {
-    switch (type) {
-      case HomeActivityType.mallOrder:
-        _pushRoute(context, RouteNames.orderHistory);
-      case HomeActivityType.garageBooking:
-        _pushRoute(context, RouteNames.ticketLookup);
-      case HomeActivityType.eWarranty:
-        _goRoute(context, RouteNames.profile);
-    }
   }
 }
 
+/// Real Mall catalog items only; hidden while the catalog is empty or failed.
 class _BestProductsSection extends StatelessWidget {
   const _BestProductsSection();
 
-  /// Shows only real Mall catalog items; hides itself when the catalog is
-  /// empty or failed, so no fabricated prices/ratings reach the customer.
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<MallBloc, MallState>(
-      buildWhen: (previous, current) => previous.products != current.products,
-      builder: (context, mallState) {
-        final products = mallState.products.take(2).toList();
-        if (products.isEmpty) return const SizedBox.shrink();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            NineSectionHeader(
-              title: 'Produk Terbaik',
-              actionLabel: 'Lihat Semua',
-              onActionTap: () => _goRoute(context, RouteNames.mall),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < 2; i++) ...[
-                  if (i > 0) const SizedBox(width: AppSpacing.space3),
-                  Expanded(
-                    child: i < products.length
-                        ? _BestProductCard(product: products[i])
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        );
-      },
+  void _open(BuildContext context, MallProductEntity product) {
+    unawaited(HapticFeedback.lightImpact());
+    unawaited(
+      GoRouter.maybeOf(context)
+          ?.push(RouteNames.mallProductDetailPath(product.id), extra: product),
     );
   }
-}
-
-class _BestProductCard extends StatelessWidget {
-  final MallProductEntity product;
-
-  const _BestProductCard({required this.product});
 
   @override
   Widget build(BuildContext context) {
-    final hasDiscount = product.discPrice > 0 && product.discPrice < product.price;
-    final imageUrl = product.imageUrl;
-    const placeholder = Center(
-      child: Icon(TablerIcons.bolt, size: 32, color: AppColors.textMuted),
+    final source = context.select(
+      (MallBloc bloc) => bloc.state.popularProducts.isNotEmpty
+          ? bloc.state.popularProducts
+          : bloc.state.products,
     );
-    return NineProductCard(
-      title: product.name,
-      price: hasDiscount ? product.discPrice : product.price,
-      originalPrice: hasDiscount ? product.price : null,
-      discountBadgeText: hasDiscount
-          ? '-${((product.price - product.discPrice) / product.price * 100).round()}%'
-          : null,
-      media: imageUrl == null || imageUrl.isEmpty
-          ? placeholder
-          : Image.network(
-              imageUrl,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => placeholder,
-            ),
-      onTap: () => _goRoute(context, RouteNames.mall),
+    if (source.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.space6),
+      child: Column(
+        children: [
+          MallSectionTitle(
+            'PRODUK TERBAIK',
+            action: 'Lihat Semua',
+            onAction: () => _goRoute(context, RouteNames.mall),
+          ),
+          const SizedBox(height: 4),
+          MallProductGrid(
+            products: source.take(2).toList(),
+            onOpen: (product) => _open(context, product),
+          ),
+        ],
+      ),
     );
   }
 }

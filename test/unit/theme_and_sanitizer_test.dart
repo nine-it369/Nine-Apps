@@ -89,14 +89,26 @@ class _FailingMallRemoteDataSource implements IMallRemoteDataSource {
   Future<List<MallWarehouseModel>> getWarehouses() => throw Exception('DioException');
 
   @override
-  Future<List<MallProductModel>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) =>
+  Future<MallCatalogPage> getVariants(MallCatalogQuery query) =>
       throw const ServerException(message: 'pq: relation "variants" does not exist', statusCode: 500);
+
+  @override
+  Future<List<MallHighlightModel>> getHighlights() => throw Exception('DioException');
+
+  @override
+  Future<List<MallCartItemModel>> getCart() => throw Exception('DioException');
+
+  @override
+  Future<void> addToCart(CartItemEntity item) => throw Exception('DioException');
+
+  @override
+  Future<void> updateCartQuantity(int cartId, int quantity) => throw Exception('DioException');
+
+  @override
+  Future<void> setCartChecked(int cartId, {required bool isChecked}) => throw Exception('DioException');
+
+  @override
+  Future<void> removeCartItem(int cartId) => throw Exception('DioException');
 
   @override
   Future<MallProductModel> getVariantDetail(int id, {int? warehouseId}) =>
@@ -192,7 +204,7 @@ void main() {
 
     test('MallRepositoryImpl sanitizes SQL/PQ exceptions on getVariants', () async {
       final repo = MallRepositoryImpl(_FailingMallRemoteDataSource());
-      final res = await repo.getVariants();
+      final res = await repo.getVariants(const MallCatalogQuery());
 
       expect(res.isLeft, isTrue);
       final msg = res.fold((f) => f.message, (_) => '');

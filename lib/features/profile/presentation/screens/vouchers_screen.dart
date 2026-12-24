@@ -1,255 +1,377 @@
+import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/bento/bento_card.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../garage/domain/entities/voucher_entity.dart';
+import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
+import '../blocs/account_action_cubit.dart';
+import '../blocs/profile_bloc.dart';
+import '../blocs/profile_event.dart';
+import '../blocs/profile_state.dart';
+import '../widgets/account_sub_screen.dart';
 
-/// SCR-26A: Dompet Voucher Kupon Screen (screen-profile-vouchers)
-/// Replicates D:\Q4 Planning\design\src\modules\settings\settings.template.html (lines 584-760)
-class VouchersScreen extends StatefulWidget {
+/// SCR-26C: Voucher & Kupon Saya.
+class VouchersScreen extends StatelessWidget {
   const VouchersScreen({super.key});
 
   @override
-  State<VouchersScreen> createState() => _VouchersScreenState();
+  Widget build(BuildContext context) {
+    return BlocListener<AccountActionCubit, AccountActionState>(
+      listener: (context, state) {
+        final message = state.message;
+        if (message != null) showAccountMessage(context, message);
+        if (state.status == AccountActionStatus.success) {
+          context.read<ProfileBloc>().add(const LoadProfileEvent());
+        }
+      },
+      child: BlocBuilder<ProfileBloc, ProfileState>(
+        builder: (context, state) {
+          final vouchers = state.vouchers.where((voucher) => voucher.isActive).toList();
+          return AccountSubScreen(
+            title: 'Voucher & Kupon Saya',
+            subtitle: '${vouchers.length} Kupon aktif siap digunakan',
+            children: [
+              const _RedeemCard(),
+              const SizedBox(height: 18),
+              AccountSectionTitle(
+                'Kupon Aktif',
+                trailing: NineTinyPill('${vouchers.length} Kupon'),
+              ),
+              if (vouchers.isEmpty)
+                const MallMessageCard(
+                  icon: TablerIcons.ticket_off,
+                  title: 'Belum Ada Kupon Aktif',
+                  message: 'Tukarkan kode promo di atas, atau tunggu promo berikutnya.',
+                ),
+              for (final voucher in vouchers) ...[
+                _VoucherTicket(voucher: voucher),
+                const SizedBox(height: 10),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _VouchersScreenState extends State<VouchersScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _RedeemCard extends StatefulWidget {
+  const _RedeemCard();
 
   @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-  }
+  State<_RedeemCard> createState() => _RedeemCardState();
+}
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+class _RedeemCardState extends State<_RedeemCard> {
+  String _code = '';
+
+  void _redeem() {
+    // Codes are matched exactly by the backend, so keep the typed case.
+    final code = _code.trim();
+    if (code.isEmpty) {
+      showAccountMessage(context, 'Masukkan kode promo terlebih dahulu.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    unawaited(context.read<AccountActionCubit>().claimVoucher(code));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF6),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: NineSpringTap(
-          onTap: () => Navigator.pop(context),
-          child: const Center(
-            child: Icon(TablerIcons.chevron_left, color: Color(0xFF18191D)),
+    final isBusy = context.select((AccountActionCubit cubit) => cubit.state.isBusy);
+    return BentoCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: AppRadius.mdRadius,
+                ),
+                child: const Icon(TablerIcons.ticket, size: 16, color: AppColors.ink),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Punya Kode Promo / Kupon?',
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      'Klaim voucher servis di bengkel Nine',
+                      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: NineFormField(
+                  value: _code,
+                  hint: 'Masukkan kode promo',
+                  style: AppTextStyles.mono.copyWith(color: AppColors.ink),
+                  textInputAction: TextInputAction.done,
+                  onChanged: (value) => _code = value,
+                  onSubmitted: (_) => _redeem(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 108,
+                child: NinePillButton(
+                  label: 'Tukarkan',
+                  height: 44,
+                  isLoading: isBusy,
+                  onPressed: _redeem,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VoucherTicket extends StatelessWidget {
+  static const _stubWidth = 78.0;
+
+  final VoucherEntity voucher;
+
+  const _VoucherTicket({required this.voucher});
+
+  /// Motorcycle and car discounts can differ; the ticket shows the highest.
+  num get _amount => max(voucher.discountMotorcycle, voucher.discountCar);
+
+  String get _amountLabel {
+    if (voucher.discountType == 'percentage') return '${_amount.round()}%';
+    if (_amount >= 1000 && _amount % 1000 == 0) return 'Rp ${_amount ~/ 1000}rb';
+    return formatMallRupiah(_amount);
+  }
+
+  bool get _differs => voucher.discountMotorcycle != voucher.discountCar;
+
+  String get _targetLabel => switch (voucher.targetType) {
+        'package' => 'Paket',
+        'service' => 'Servis',
+        'variant' => 'Produk',
+        _ => 'Bengkel',
+      };
+
+  void _showTerms(BuildContext context) {
+    String discount(num value) => voucher.discountType == 'percentage'
+        ? '${value.round()}%'
+        : formatMallRupiah(value);
+    final until = voucher.validUntil;
+    unawaited(
+      NineBottomSheet.show<void>(
+        context: context,
+        title: voucher.name,
+        description: 'Syarat & Ketentuan',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Kupon Saya',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF18191D)),
+            NineKeyValueTable(
+              rows: [
+                NineKeyValueRowData(label: 'Kode', value: voucher.code),
+                NineKeyValueRowData(
+                  label: 'Diskon Motor',
+                  value: discount(voucher.discountMotorcycle),
+                ),
+                NineKeyValueRowData(
+                  label: 'Diskon Mobil',
+                  value: discount(voucher.discountCar),
+                ),
+                if (voucher.minPurchase > 0)
+                  NineKeyValueRowData(
+                    label: 'Minimal Transaksi',
+                    value: formatMallRupiah(voucher.minPurchase),
+                  ),
+                if (until != null)
+                  NineKeyValueRowData(
+                    label: 'Berlaku s/d',
+                    value: formatAccountDate(until),
+                  ),
+              ],
             ),
-            Text(
-              '3 Voucher Promo Aktif Tersedia',
-              style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+            if (voucher.description.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                voucher.description.trim(),
+                style: AppTextStyles.bodyCompact.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+            const SizedBox(height: 16),
+            NinePillButton(
+              label: 'Salin Kode',
+              leading: TablerIcons.copy,
+              onPressed: () {
+                unawaited(Clipboard.setData(ClipboardData(text: voucher.code)));
+                Navigator.of(context).pop();
+                showAccountMessage(context, 'Kode ${voucher.code} disalin.');
+              },
             ),
           ],
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF18191D),
-          unselectedLabelColor: Colors.grey.shade500,
-          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(text: 'Tersedia (3)'),
-            Tab(text: 'Terpakai (1)'),
-            Tab(text: 'Kedaluwarsa (0)'),
-          ],
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final until = voucher.validUntil;
+    final summary = voucher.minPurchase > 0
+        ? 'Minimal transaksi ${formatMallRupiah(voucher.minPurchase)}'
+        : 'Tanpa minimal transaksi';
+    return BentoCard(
+      padding: EdgeInsets.zero,
+      child: Stack(
         children: [
-          _buildAvailableVouchersTab(),
-          _buildUsedVouchersTab(),
-          const Center(child: Text('Tidak ada kupon kedaluwarsa', style: TextStyle(color: Colors.grey))),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAvailableVouchersTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _buildVoucherItem(
-          code: 'PAKET100K',
-          title: 'Diskon Rp 100.000 Servis',
-          subtitle: 'Min. transaksi Rp 1.500.000 di Nine Garage',
-          expiry: 'Berlaku s/d 31 Des 2026',
-          discount: '100Rb',
-          discountUnit: 'OFF',
-          isAvailable: true,
-        ),
-        const SizedBox(height: 12),
-        _buildVoucherItem(
-          code: 'ONGKIRFREE',
-          title: 'Gratis Ongkir Seluruh Jawa',
-          subtitle: 'Khusus pembelian suku cadang di Nine Mall',
-          expiry: 'Berlaku s/d 15 Des 2026',
-          discount: 'GRATIS',
-          discountUnit: 'ONGKIR',
-          isAvailable: true,
-        ),
-        const SizedBox(height: 12),
-        _buildVoucherItem(
-          code: 'CASHBACK10',
-          title: 'Cashback N-Coins 10%',
-          subtitle: 'Maksimal 500 N-Coins per instalasi',
-          expiry: 'Berlaku s/d 20 Des 2026',
-          discount: '10%',
-          discountUnit: 'COINS',
-          isAvailable: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildUsedVouchersTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _buildVoucherItem(
-          code: 'WELCOME50K',
-          title: 'Diskon Pengguna Baru Rp 50.000',
-          subtitle: 'Telah digunakan pada transaksi #BK-SUR-202611',
-          expiry: 'Digunakan 04 Nov 2026',
-          discount: '50Rb',
-          discountUnit: 'OFF',
-          isAvailable: false,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVoucherItem({
-    required String code,
-    required String title,
-    required String subtitle,
-    required String expiry,
-    required String discount,
-    required String discountUnit,
-    required bool isAvailable,
-  }) {
-    return Container(
-      height: 94,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withAlpha(15)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          // Left Ticket Stub
-          Container(
-            width: 82,
-            color: isAvailable ? const Color(0xFF18191D) : Colors.grey.shade400,
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  discount,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                Container(
+                  width: _stubWidth,
+                  color: AppColors.surfaceSubtle,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(_amountLabel, style: AppTextStyles.tabularLarge),
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _differs ? 'MAKSIMAL' : 'POTONGAN',
+                          style: AppTextStyles.microHeader
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                      ),
+                      if (until != null) ...[
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            's/d ${formatAccountDate(until, withYear: false)}',
+                            style: AppTextStyles.caption
+                                .copyWith(color: AppColors.textSecondary),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                Text(
-                  discountUnit,
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF8DC63F),
-                    letterSpacing: 0.5,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 6, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                voucher.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.labelMedium
+                                    .copyWith(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Syarat & Ketentuan',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _showTerms(context),
+                              icon: const Icon(
+                                TablerIcons.info_circle,
+                                size: 16,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            NineTinyPill(
+                              _targetLabel,
+                              foreground: AppColors.textSecondary,
+                            ),
+                            const Spacer(),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.ink,
+                                minimumSize: const Size(0, 32),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: AppRadius.smRadius,
+                                ),
+                              ),
+                              onPressed: () => unawaited(context.push(RouteNames.garage)),
+                              child: Text('Gunakan', style: AppTextStyles.tabularSmall),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-
-          // Right Voucher Details
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF18191D),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        expiry,
-                        style: TextStyle(fontSize: 9.5, color: Colors.grey.shade500),
-                      ),
-                      if (isAvailable)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFF10B981), width: 0.8),
-                          ),
-                          child: Text(
-                            code,
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF047857),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const Positioned(top: -7, left: _stubWidth - 7, child: _Notch()),
+          const Positioned(bottom: -7, left: _stubWidth - 7, child: _Notch()),
         ],
       ),
     );
   }
+}
+
+/// Punched edge of a paper ticket.
+class _Notch extends StatelessWidget {
+  const _Notch();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: AppColors.canvas,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.borderSubtle),
+        ),
+      );
 }

@@ -107,11 +107,19 @@ class InputValidators {
     return '0$value';
   }
 
+  /// Same rule as the garage website: 08…, 628… or 8…, at least 10 digits.
+  static bool isIndonesianMobile(String raw) {
+    final digits = raw.replaceAll(_phoneCleanRegex, '');
+    return digits.length >= 10 && RegExp(r'^(08|628|8)').hasMatch(digits);
+  }
+
   static String normalizePhoneForBackend(String raw) {
     final digits = raw.replaceAll(_phoneCleanRegex, '');
     if (digits.startsWith('08')) {
       return '62${digits.substring(1)}';
     }
+    // Typed after the fixed "+62" chip.
+    if (digits.startsWith('8')) return '62$digits';
     return digits;
   }
 }

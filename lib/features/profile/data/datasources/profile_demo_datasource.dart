@@ -95,7 +95,8 @@ class ProfileDemoDataSource implements IProfileDemoDataSource {
         createdAt: now.subtract(const Duration(hours: 14)),
         courier: 'J&T Express Reguler',
         trackingNumber: 'JT9928198271',
-        itemsCount: 2,
+        itemsCount: 1,
+        itemName: 'BiLED Matrix Pro 3.0" + Relay',
       ),
       CustomerOrderSummaryModel(
         id: 100,
@@ -106,6 +107,7 @@ class ProfileDemoDataSource implements IProfileDemoDataSource {
         courier: 'SiCepat BEST',
         trackingNumber: 'SI0019283712',
         itemsCount: 1,
+        itemName: 'Nine Foglamp Dual Laser',
       ),
     ];
   }

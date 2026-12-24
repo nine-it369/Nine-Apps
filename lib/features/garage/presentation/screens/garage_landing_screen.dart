@@ -9,11 +9,12 @@ import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
-import '../../domain/entities/booking_entity.dart';
-import '../../domain/entities/garage_category_entity.dart';
+import '../../../../core/utils/whatsapp_launcher.dart';
+import '../../../../shared/widgets/bento/bento_card.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/variant_entity.dart';
 import '../../domain/entities/voucher_entity.dart';
@@ -21,17 +22,17 @@ import '../../domain/entities/workshop_entity.dart';
 import '../blocs/garage_landing_bloc.dart';
 import '../blocs/garage_landing_event.dart';
 import '../blocs/garage_landing_state.dart';
-import '../widgets/dialogs/booking_detail_modal.dart';
+import '../booking_args.dart';
+import '../widgets/booking_summary_card.dart';
 import '../widgets/garage_filter_pill.dart';
 
-/// SCR-05: Nine Garage® Landing Screen (`screen-garage-landing`).
-/// Built with Clean Architecture (`GarageLandingBloc`), `NinePatternHeader` (circuit),
-/// and zero hardcoded colors or fake production fallbacks.
+/// SCR-05: Garage landing (`screen-garage-landing` in the prototype).
+///
+/// The prototype's flash sale is left out: the garage backend has no such data.
 class GarageLandingScreen extends StatelessWidget {
   const GarageLandingScreen({super.key});
 
-  void _closeScreen(BuildContext context) {
-    unawaited(HapticFeedback.lightImpact());
+  static void _close(BuildContext context) {
     final router = GoRouter.maybeOf(context);
     if (router != null && router.canPop()) {
       router.pop();
@@ -40,15 +41,15 @@ class GarageLandingScreen extends StatelessWidget {
     }
   }
 
-  void _push(BuildContext context, String route) {
+  static void _push(BuildContext context, String route, [Object? extra]) {
     unawaited(HapticFeedback.lightImpact());
-    unawaited(GoRouter.maybeOf(context)?.push(route));
+    unawaited(GoRouter.maybeOf(context)?.push(route, extra: extra));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: AppColors.surface,
       body: BlocConsumer<GarageLandingBloc, GarageLandingState>(
         listenWhen: (previous, current) =>
             current.status == GarageLandingStatus.loaded &&
@@ -66,60 +67,105 @@ class GarageLandingScreen extends StatelessWidget {
               ),
             ),
           ),
-        builder: (context, state) {
-          return Column(
-            children: [
-              NinePatternHeader(
-                title: 'Nine Garage®',
-                subtitle: 'Instalasi Presisi & Servis Kendaraan',
-                pattern: NinePatternKind.circuitTrace,
-                leading: NineBackButton.glass(
-                  onPressed: () => _closeScreen(context),
+        builder: (context, state) => Column(
+          children: [
+            NinePatternHeader(
+              title: 'Booking',
+              subtitle: 'Layanan Reservasi & Instalasi Resmi Nine',
+              pattern: NinePatternKind.circuitTrace,
+              leading: NineBackButton.glass(onPressed: () => _close(context)),
+              actions: [
+                _HeaderAction(
+                  icon: TablerIcons.history,
+                  tooltip: 'Riwayat Booking & SPK',
+                  onTap: () => _push(context, RouteNames.garageSpk),
                 ),
-                actions: [
-                  _HeaderIconAction(
-                    icon: TablerIcons.history,
-                    tooltip: 'Riwayat Booking & SPK',
-                    onTap: () => _push(context, RouteNames.garageSpk),
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  _HeaderIconAction(
-                    icon: TablerIcons.plus,
-                    tooltip: 'Buat Booking Baru',
-                    onTap: () => _push(context, RouteNames.booking),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: _GarageLandingBody(
-                  state: state,
-                  onRetry: () => context
-                      .read<GarageLandingBloc>()
-                      .add(const LoadGarageLandingEvent()),
-                  onBookNow: () => _push(context, RouteNames.booking),
-                  onOpenSpkList: () => _push(context, RouteNames.garageSpk),
-                  onLookupTicket: () => _push(context, RouteNames.ticketLookup),
-                  onLogin: () => _push(context, RouteNames.login),
+                const SizedBox(width: 8),
+                _HeaderAction(
+                  icon: TablerIcons.plus,
+                  tooltip: 'Buat Booking Baru',
+                  onTap: () => _push(context, RouteNames.booking),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            ),
+            Expanded(child: _buildBody(context, state)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, GarageLandingState state) {
+    void reload() => context.read<GarageLandingBloc>().add(const LoadGarageLandingEvent());
+
+    if (state.status == GarageLandingStatus.loading) {
+      return const NineScreenLoading(message: 'Memuat layanan bengkel resmi...');
+    }
+    if (state.status == GarageLandingStatus.error) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: NineErrorState(
+            title: 'Layanan Bengkel Belum Tersedia',
+            message: state.errorMessage ?? 'Gagal memuat data cabang bengkel.',
+            onRetry: reload,
+          ),
+        ),
+      );
+    }
+
+    void book([BookingArgs? args]) => _push(context, RouteNames.booking, args);
+    void bookVariant(VariantEntity v) => book(BookingArgs(variantId: v.id));
+    final booking = state.activeBookings.firstOrNull;
+
+    final sections = <Widget>[
+      if (state.packages.isNotEmpty)
+        _PackagesSection(packages: state.packages, onBook: book),
+      if (booking != null)
+        Column(
+          children: [
+            _SectionHeader(
+              title: 'Booking Kamu',
+              action: 'Riwayat',
+              onAction: () => _push(context, RouteNames.garageSpk),
+            ),
+            BookingSummaryCard(booking: booking, showVehicle: true),
+          ],
+        )
+      else if (state.bookingsRequireLogin)
+        _LoginCard(onLogin: () => _push(context, RouteNames.login)),
+      _PromoBanner(onTap: book),
+      if (state.vouchers.isNotEmpty)
+        _VouchersSection(
+          vouchers: state.vouchers,
+          variants: state.variants,
+          onTapVariant: bookVariant,
+        ),
+      if (state.workshops.isNotEmpty) _WorkshopsSection(workshops: state.workshops),
+      if (state.variants.isNotEmpty)
+        _CatalogSection(state: state, onTapVariant: bookVariant),
+      const _AdvisorCard(),
+    ];
+
+    return RefreshIndicator(
+      color: AppColors.primaryDark,
+      onRefresh: () async => reload(),
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        itemCount: sections.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 22),
+        itemBuilder: (_, i) => sections[i],
       ),
     );
   }
 }
 
-class _HeaderIconAction extends StatelessWidget {
+class _HeaderAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
 
-  const _HeaderIconAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
+  const _HeaderAction({required this.icon, required this.tooltip, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -132,11 +178,9 @@ class _HeaderIconAction extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: AppColors.obsidianSurface,
+            color: AppColors.textInverse.withValues(alpha: 0.12),
             borderRadius: AppRadius.squircleRadius,
-            border: Border.all(
-              color: AppColors.textInverse.withValues(alpha: 0.16),
-            ),
+            border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.16)),
           ),
           child: Icon(icon, size: 20, color: AppColors.textInverse),
         ),
@@ -145,350 +189,324 @@ class _HeaderIconAction extends StatelessWidget {
   }
 }
 
-class _GarageLandingBody extends StatelessWidget {
-  final GarageLandingState state;
-  final VoidCallback onRetry;
-  final VoidCallback onBookNow;
-  final VoidCallback onOpenSpkList;
-  final VoidCallback onLookupTicket;
-  final VoidCallback onLogin;
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? badge;
+  final String? action;
+  final VoidCallback? onAction;
 
-  const _GarageLandingBody({
-    required this.state,
-    required this.onRetry,
-    required this.onBookNow,
-    required this.onOpenSpkList,
-    required this.onLookupTicket,
-    required this.onLogin,
+  const _SectionHeader({
+    required this.title,
+    this.subtitle,
+    this.badge,
+    this.action,
+    this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (state.status == GarageLandingStatus.loading) {
-      return const NineScreenLoading(message: 'Memuat layanan bengkel resmi...');
-    }
-    if (state.status == GarageLandingStatus.error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space6),
-          child: NineErrorState(
-            title: 'Layanan Bengkel Belum Tersedia',
-            message: state.errorMessage ?? 'Gagal memuat data cabang bengkel.',
-            onRetry: onRetry,
-          ),
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.space4,
-        AppSpacing.screenGutter,
-        AppSpacing.space8,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, right: 2, bottom: 10),
+      child: Row(
         children: [
-          _GarageHeroCtaCard(
-            onBookNow: onBookNow,
-            onOpenSpkList: onOpenSpkList,
-            onLookupTicket: onLookupTicket,
-          ),
-          if (state.bookingsRequireLogin) ...[
-            const SizedBox(height: AppSpacing.space6),
-            _LoginForBookingsCard(onLogin: onLogin),
-          ] else if (state.activeBookings.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.space6),
-            _ActiveBookingsSection(
-              bookings: state.activeBookings,
-              onOpenHistory: onOpenSpkList,
-            ),
-          ],
-          if (state.packages.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.space6),
-            _PackagesSection(packages: state.packages, onBookNow: onBookNow),
-          ],
-          if (state.vouchers.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.space6),
-            _VouchersSection(vouchers: state.vouchers),
-          ],
-          if (state.workshops.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.space6),
-            _WorkshopsSection(workshops: state.workshops, onBookNow: onBookNow),
-          ],
-          if (state.variants.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.space6),
-            _PartsCatalogSection(
-              categories: state.categories,
-              selectedCategoryId: state.selectedCategoryId,
-              variants: state.filteredVariants,
-              onSelectCategory: (id) {
-                unawaited(HapticFeedback.lightImpact());
-                context.read<GarageLandingBloc>().add(SelectGarageCategoryEvent(id));
-              },
-              onBookNow: onBookNow,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _GarageHeroCtaCard extends StatelessWidget {
-  final VoidCallback onBookNow;
-  final VoidCallback onOpenSpkList;
-  final VoidCallback onLookupTicket;
-
-  const _GarageHeroCtaCard({
-    required this.onBookNow,
-    required this.onOpenSpkList,
-    required this.onLookupTicket,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.space5),
-      decoration: BoxDecoration(
-        color: AppColors.obsidian,
-        borderRadius: AppRadius.heroRadius,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: NineStatusPill(
-                    label: 'Bengkel Resmi Buka',
-                    surface: NineStatusSurface.darkFlat,
-                    dot: true,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Text(
-                '09:00 – 18:00 WIB',
-                style: AppTextStyles.tabularSmall.copyWith(
-                  color: AppColors.textInverse.withValues(alpha: 0.78),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.space3),
-          Text(
-            'Reservasi Pit & E-SPK Digital',
-            style: AppTextStyles.h2.copyWith(color: AppColors.textInverse),
-          ),
-          const SizedBox(height: AppSpacing.space1),
-          Text(
-            'Pemasangan BiLED Projector, Dashcam 4K, Smart LED & kelistrikan bergaransi resmi.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textInverse.withValues(alpha: 0.78),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space4),
-          NineButton(
-            text: 'Buat Reservasi Servis (Booking)',
-            block: true,
-            size: NineSize.lg,
-            leadingIcon: const Icon(
-              TablerIcons.calendar_plus,
-              size: 18,
-              color: AppColors.obsidian,
-            ),
-            onPressed: onBookNow,
-          ),
-          const SizedBox(height: AppSpacing.space3),
-          Row(
-            children: [
-              Expanded(
-                child: NineButton.obsidian(
-                  text: 'Riwayat SPK',
-                  size: NineSize.sm,
-                  leadingIcon: const Icon(
-                    TablerIcons.history,
-                    size: 16,
-                    color: AppColors.primary,
-                  ),
-                  onPressed: onOpenSpkList,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Expanded(
-                child: NineButton.obsidian(
-                  text: 'Cek Tiket',
-                  size: NineSize.sm,
-                  leadingIcon: const Icon(
-                    TablerIcons.qrcode,
-                    size: 16,
-                    color: AppColors.primary,
-                  ),
-                  onPressed: onLookupTicket,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActiveBookingsSection extends StatelessWidget {
-  final List<BookingEntity> bookings;
-  final VoidCallback onOpenHistory;
-
-  const _ActiveBookingsSection({
-    required this.bookings,
-    required this.onOpenHistory,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final latest = bookings.first;
-    final ticket = latest.bookingTicket ?? '';
-    final status = latest.bookingStatus;
-    final workshop = latest.workshopName ?? '';
-    final title = workshop.isNotEmpty ? workshop : 'Reservasi Nine Garage';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        NineSectionHeader(
-          title: 'Booking Kamu',
-          actionLabel: 'Riwayat',
-          onActionTap: onOpenHistory,
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        NineCard(
-          interactive: true,
-          onTap: () => unawaited(BookingDetailModal.show(context, latest)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '#$ticket',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.mono,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      title.toUpperCase(),
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: NineStatusPill(
-                      label: GarageStatusHelper.label(status),
-                      tone: GarageStatusHelper.tone(status),
-                      surface: NineStatusSurface.soft,
-                      borderless: true,
-                    ),
+                    ?badge,
+                  ],
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                   ),
                 ],
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.labelLarge,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${latest.bookingDate} • ${latest.hour} WIB • ${latest.vehicleModel} (${latest.vehiclePlat})',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+          if (action != null)
+            InkWell(
+              onTap: onAction,
+              borderRadius: AppRadius.smRadius,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 12, 0, 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      action!,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(TablerIcons.chevron_right, size: 13, color: AppColors.ink),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
 class _PackagesSection extends StatelessWidget {
   final List<PackageEntity> packages;
-  final VoidCallback onBookNow;
+  final void Function([BookingArgs? args]) onBook;
 
-  const _PackagesSection({required this.packages, required this.onBookNow});
+  const _PackagesSection({required this.packages, required this.onBook});
 
   @override
   Widget build(BuildContext context) {
-    final preview = packages.take(4).toList();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        NineSectionHeader(
+        _SectionHeader(
           title: 'Pilihan Paket Bengkel',
-          actionLabel: 'Lihat Semua',
-          onActionTap: onBookNow,
+          subtitle: 'Paket lengkap suku cadang + jasa instalasi & garansi resmi',
+          badge: const NineTinyPill('JASA + PART', background: AppColors.primary),
+          action: 'Lihat Semua',
+          onAction: onBook,
         ),
-        const SizedBox(height: AppSpacing.space3),
-        ...preview.map((pkg) {
-          final hasDiscount = pkg.nowPrice > 0 && pkg.nowPrice < pkg.price;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-            child: NinePackageBundleCard(
-              title: pkg.name,
-              description: pkg.description,
-              durationText: pkg.benefits.isNotEmpty ? pkg.benefits.first : 'Cabang Resmi',
-              price: hasDiscount ? pkg.nowPrice : pkg.price,
-              originalPrice: hasDiscount ? pkg.price : null,
-              badge: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: NineStatusPill(
-                  label: 'Jasa + Part',
-                  surface: NineStatusSurface.soft,
-                  borderless: true,
-                ),
-              ),
-              thumbnail: Image.asset(
-                'assets/images/projector.webp',
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Center(
-                  child: Icon(TablerIcons.tool, size: 28, color: AppColors.textMuted),
-                ),
-              ),
-              onActionTap: onBookNow,
-              onTap: onBookNow,
-            ),
-          );
-        }),
+        for (final (i, p) in packages.take(4).indexed) ...[
+          if (i > 0) const SizedBox(height: 12),
+          _PackageCard(package: p, onBook: () => onBook(BookingArgs(packageId: p.id))),
+        ],
       ],
+    );
+  }
+}
+
+class _PackageCard extends StatelessWidget {
+  final PackageEntity package;
+  final VoidCallback onBook;
+
+  const _PackageCard({required this.package, required this.onBook});
+
+  @override
+  Widget build(BuildContext context) {
+    final price = package.effectivePrice(false);
+    final original = package.originalPrice(false);
+    return BentoCard(
+      onTap: onBook,
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: AppRadius.squircleRadius,
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                child: NineDirectusImage(package.thumbnailId),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        NineTinyPill('${package.estimatedMinutes(false)} MENIT'),
+                        const NineTinyPill.green('CABANG RESMI'),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      package.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (package.description.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        package.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 22, color: AppColors.borderSubtle),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Biaya Jasa & Part Lengkap',
+                      style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 2),
+                    _PriceLine(price: price, original: original),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 94,
+                child: NinePillButton(label: 'Booking', height: 38, onPressed: onBook),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceLine extends StatelessWidget {
+  final num price;
+  final num original;
+
+  const _PriceLine({required this.price, required this.original});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          CurrencyFormatter.format(price),
+          style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+        ),
+        if (original > price)
+          Text(
+            CurrencyFormatter.format(original),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textSecondary,
+              decoration: TextDecoration.lineThrough,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Booking history needs an account.
+class _LoginCard extends StatelessWidget {
+  final VoidCallback onLogin;
+
+  const _LoginCard({required this.onLogin});
+
+  @override
+  Widget build(BuildContext context) {
+    return BentoCard(
+      child: Row(
+        children: [
+          const Icon(TablerIcons.lock, size: 20, color: AppColors.textSecondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Masuk untuk melihat booking & E-SPK Anda.',
+              style: AppTextStyles.labelMedium,
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 84,
+            child: NinePillButton(label: 'Masuk', height: 38, onPressed: onLogin),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PromoBanner extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _PromoBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Promo instalasi BiLED di bengkel resmi',
+      child: NineSpringTap(
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: AppRadius.squircleRadius,
+          child: Image.asset(
+            'assets/images/nine_promo_biled.jpg',
+            height: 128,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _VouchersSection extends StatelessWidget {
   final List<VoucherEntity> vouchers;
+  final List<VariantEntity> variants;
+  final ValueChanged<VariantEntity> onTapVariant;
 
-  const _VouchersSection({required this.vouchers});
+  const _VouchersSection({
+    required this.vouchers,
+    required this.variants,
+    required this.onTapVariant,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final discounted = variants.where((v) => v.nowPrice < v.price && v.isInStock).take(8);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const NineSectionHeader(title: 'Voucher Servis Bengkel'),
-        const SizedBox(height: AppSpacing.space3),
+        const _SectionHeader(
+          title: 'Member Baru? Ini Promomu!',
+          subtitle: 'Voucher jasa instalasi & suku cadang resmi',
+        ),
         SizedBox(
-          height: 152,
-          child: ListView.separated(
+          height: 208,
+          child: ListView(
             scrollDirection: Axis.horizontal,
-            itemCount: vouchers.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.space3),
-            itemBuilder: (context, index) => _VoucherPromoTile(voucher: vouchers[index]),
+            children: [
+              for (final voucher in vouchers) ...[
+                _VoucherCard(voucher: voucher),
+                const SizedBox(width: 12),
+              ],
+              for (final v in discounted) ...[
+                SizedBox(
+                  width: 140,
+                  child: _ProductCard(variant: v, onTap: () => onTapVariant(v)),
+                ),
+                const SizedBox(width: 12),
+              ],
+            ],
           ),
         ),
       ],
@@ -496,83 +514,121 @@ class _VouchersSection extends StatelessWidget {
   }
 }
 
-class _VoucherPromoTile extends StatelessWidget {
+class _VoucherCard extends StatelessWidget {
   final VoucherEntity voucher;
 
-  const _VoucherPromoTile({required this.voucher});
+  const _VoucherCard({required this.voucher});
+
+  String get _amount {
+    final value = voucher.discountCar > voucher.discountMotorcycle
+        ? voucher.discountCar
+        : voucher.discountMotorcycle;
+    if (value <= 0) return voucher.name;
+    return voucher.discountType == 'percentage' ? '$value%' : CurrencyFormatter.format(value);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final maxDiscount = voucher.discountCar > voucher.discountMotorcycle
-        ? voucher.discountCar
-        : voucher.discountMotorcycle;
-
+    final muted = AppColors.textInverse.withValues(alpha: 0.7);
     return Container(
-      width: 210,
-      padding: const EdgeInsets.all(AppSpacing.space4),
+      width: 172,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.obsidian,
-        borderRadius: AppRadius.cardRadius,
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+        borderRadius: AppRadius.squircleRadius,
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B3D1F), Color(0xFF1E2820), Color(0xFF121F15)],
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Row(
-                children: [
-                  const Icon(TablerIcons.ticket, size: 15, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      voucher.code,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.tabularXs.copyWith(color: AppColors.primary),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              Text(
-                voucher.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.labelLarge.copyWith(color: AppColors.textInverse),
-              ),
-              if (maxDiscount > 0) ...[
-                const SizedBox(height: 2),
-                Text(
-                  'Hemat s/d ${CurrencyFormatter.format(maxDiscount)}',
+              const Icon(TablerIcons.ticket, size: 16, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'VOUCHER SERVIS',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.tabularSmall.copyWith(
-                    color: AppColors.textInverse.withValues(alpha: 0.78),
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.tabularXs.copyWith(color: AppColors.primary),
                 ),
-              ],
+              ),
             ],
           ),
-          NineButton(
-            text: 'Salin Kode',
-            block: true,
-            size: NineSize.sm,
-            leadingIcon: const Icon(
-              TablerIcons.copy,
-              size: 14,
-              color: AppColors.obsidian,
+          const SizedBox(height: 4),
+          Text(
+            voucher.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodySmall.copyWith(color: muted),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _amount,
+              style: AppTextStyles.tabularLarge.copyWith(
+                fontSize: 20,
+                color: AppColors.textInverse,
+              ),
             ),
-            onPressed: () {
-              unawaited(HapticFeedback.lightImpact());
-              unawaited(Clipboard.setData(ClipboardData(text: voucher.code)));
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Kode voucher ${voucher.code} disalin')),
-              );
-            },
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.textInverse.withValues(alpha: 0.1),
+              borderRadius: AppRadius.smRadius,
+              border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.15)),
+            ),
+            child: Text(
+              voucher.code,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.mono.copyWith(fontSize: 10, color: AppColors.textInverse),
+            ),
+          ),
+          if (voucher.minPurchase > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Min. ${CurrencyFormatter.format(voucher.minPurchase)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption.copyWith(color: muted),
+            ),
+          ],
+          const Spacer(),
+          Material(
+            color: AppColors.primary,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                unawaited(HapticFeedback.lightImpact());
+                unawaited(Clipboard.setData(ClipboardData(text: voucher.code)));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Kode voucher ${voucher.code} disalin')),
+                );
+              },
+              child: SizedBox(
+                height: 36,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(TablerIcons.copy, size: 14, color: AppColors.ink),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Salin',
+                      style:
+                          AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -582,74 +638,246 @@ class _VoucherPromoTile extends StatelessWidget {
 
 class _WorkshopsSection extends StatelessWidget {
   final List<WorkshopEntity> workshops;
-  final VoidCallback onBookNow;
 
-  const _WorkshopsSection({required this.workshops, required this.onBookNow});
+  const _WorkshopsSection({required this.workshops});
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const NineSectionHeader(title: 'Cabang Bengkel Resmi'),
-        const SizedBox(height: AppSpacing.space3),
-        ...workshops.map(
-          (ws) => Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-            child: NineCard(
-              interactive: true,
-              onTap: onBookNow,
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
-                      borderRadius: AppRadius.squircleRadius,
+        const _SectionHeader(title: 'Cabang Bengkel Resmi'),
+        BentoCard(
+          child: Column(
+            children: [
+              for (final (i, ws) in workshops.indexed) ...[
+                if (i > 0) const Divider(height: 22, color: AppColors.borderSubtle),
+                Row(
+                  children: [
+                    const Icon(TablerIcons.map_pin, size: 17, color: AppColors.limeText),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ws.name,
+                            style: AppTextStyles.labelMedium
+                                .copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            ws.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySmall
+                                .copyWith(color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: const Icon(
-                      TablerIcons.building_store,
-                      size: 22,
-                      color: AppColors.obsidian,
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CatalogSection extends StatefulWidget {
+  final GarageLandingState state;
+  final ValueChanged<VariantEntity> onTapVariant;
+
+  const _CatalogSection({required this.state, required this.onTapVariant});
+
+  @override
+  State<_CatalogSection> createState() => _CatalogSectionState();
+}
+
+class _CatalogSectionState extends State<_CatalogSection> {
+  static const _pageSize = 8;
+  int _visible = _pageSize;
+
+  void _select(int? id) {
+    unawaited(HapticFeedback.lightImpact());
+    setState(() => _visible = _pageSize);
+    context.read<GarageLandingBloc>().add(SelectGarageCategoryEvent(id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final variants = state.filteredVariants;
+    // Only categories that have products here, so no pill leads to an empty grid.
+    final used = {for (final v in state.variants) v.categoryId};
+    final items = variants.take(_visible).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionHeader(
+          title: 'Lagi Disuka di Bengkel Nine',
+          subtitle: 'Suku cadang resmi, bisa langsung dipasang di bengkel',
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              GarageFilterPill(
+                label: 'Semua',
+                isSelected: state.selectedCategoryId == null,
+                onTap: () => _select(null),
+              ),
+              for (final c in state.categories)
+                if (used.contains(c.id)) ...[
+                  const SizedBox(width: 6),
+                  GarageFilterPill(
+                    label: c.name,
+                    isSelected: state.selectedCategoryId == c.id,
+                    onTap: () => _select(c.id),
+                  ),
+                ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns = box.maxWidth > 600 ? 4 : 2;
+            return GridView.builder(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: 236,
+              ),
+              itemBuilder: (_, i) => _ProductCard(
+                variant: items[i],
+                imageHeight: 128,
+                showStock: true,
+                onTap: () => widget.onTapVariant(items[i]),
+              ),
+            );
+          },
+        ),
+        if (variants.length > _visible) ...[
+          const SizedBox(height: 12),
+          NinePillButton(
+            label: 'Tampilkan Lebih Banyak',
+            secondary: true,
+            height: 44,
+            onPressed: () => setState(() => _visible += _pageSize),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  final VariantEntity variant;
+  final double imageHeight;
+  final bool showStock;
+  final VoidCallback onTap;
+
+  const _ProductCard({
+    required this.variant,
+    required this.onTap,
+    this.imageHeight = 104,
+    this.showStock = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final price = variant.nowPrice;
+    final discounted = price < variant.price;
+    final inStock = variant.isInStock;
+    return BentoCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: imageHeight,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+            ),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: NineDirectusImage(
+                      variant.thumbnailId ?? variant.images.firstOrNull,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.space3),
-                  Expanded(
+                ),
+                if (discounted)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: NineTinyPill(
+                      '-${((variant.price - price) / variant.price * 100).round()}%',
+                      background: AppColors.danger,
+                      foreground: AppColors.textInverse,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    variant.displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                      height: 1.3,
+                    ),
+                  ),
+                  if (showStock) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      inStock ? 'Stok Tersedia' : 'Stok Habis',
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: inStock ? AppColors.limeText : AppColors.dangerText,
+                      ),
+                    ),
+                  ],
+                  const Spacer(),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                ws.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.titleMedium,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.space2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: NineStatusPill(
-                                label: ws.code,
-                                tone: NineTone.info,
-                                surface: NineStatusSurface.soft,
-                                borderless: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
                         Text(
-                          ws.address,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                          CurrencyFormatter.format(price),
+                          style: AppTextStyles.labelMedium
+                              .copyWith(fontWeight: FontWeight.w800, height: 1.3),
                         ),
+                        if (discounted)
+                          Text(
+                            CurrencyFormatter.format(variant.price),
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.textSecondary,
+                              decoration: TextDecoration.lineThrough,
+                              height: 1.3,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -657,116 +885,61 @@ class _WorkshopsSection extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _PartsCatalogSection extends StatelessWidget {
-  final List<GarageCategoryEntity> categories;
-  final int? selectedCategoryId;
-  final List<VariantEntity> variants;
-  final ValueChanged<int?> onSelectCategory;
-  final VoidCallback onBookNow;
-
-  const _PartsCatalogSection({
-    required this.categories,
-    required this.selectedCategoryId,
-    required this.variants,
-    required this.onSelectCategory,
-    required this.onBookNow,
-  });
+class _AdvisorCard extends StatelessWidget {
+  const _AdvisorCard();
 
   @override
   Widget build(BuildContext context) {
-    final visible = variants.take(6).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const NineSectionHeader(title: 'Suku Cadang & Pasang di Bengkel'),
-        const SizedBox(height: AppSpacing.space3),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              GarageFilterPill(
-                label: 'Semua',
-                isSelected: selectedCategoryId == null,
-                onTap: () => onSelectCategory(null),
-              ),
-              for (final category in categories) ...[
-                const SizedBox(width: AppSpacing.space2),
-                GarageFilterPill(
-                  label: category.name,
-                  isSelected: selectedCategoryId == category.id,
-                  onTap: () => onSelectCategory(category.id),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        if (visible.isEmpty)
-          const NineEmptyState(
-            icon: Icon(TablerIcons.package),
-            title: 'Belum Ada Produk di Kategori Ini',
-            description: 'Pilih kategori lain atau langsung buat booking bengkel.',
-          )
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: visible.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: AppSpacing.space3,
-              mainAxisSpacing: AppSpacing.space3,
-              childAspectRatio: 0.78,
-            ),
-            itemBuilder: (context, index) {
-              final v = visible[index];
-              final hasDiscount = v.nowPrice > 0 && v.nowPrice < v.price;
-              return NineProductCard(
-                title: v.displayName,
-                price: hasDiscount ? v.nowPrice : v.price,
-                originalPrice: hasDiscount ? v.price : null,
-                discountBadgeText: hasDiscount
-                    ? '-${((v.price - v.nowPrice) / v.price * 100).round()}%'
-                    : null,
-                media: const Center(
-                  child: Icon(TablerIcons.bolt, size: 32, color: AppColors.textMuted),
-                ),
-                onTap: onBookNow,
-              );
-            },
-          ),
-      ],
-    );
-  }
-}
-
-/// Booking history needs an account; shown instead of calling a 401 endpoint UI.
-class _LoginForBookingsCard extends StatelessWidget {
-  final VoidCallback onLogin;
-
-  const _LoginForBookingsCard({required this.onLogin});
-
-  @override
-  Widget build(BuildContext context) {
-    return NineCard(
+    return BentoCard(
       child: Row(
         children: [
-          const Icon(TablerIcons.lock, color: AppColors.textMuted),
-          const SizedBox(width: AppSpacing.space3),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.successBg,
+              borderRadius: AppRadius.mdRadius,
+            ),
+            child: const Icon(TablerIcons.shield_check, size: 22, color: AppColors.limeText),
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              'Masuk untuk melihat booking & E-SPK Anda.',
-              style: AppTextStyles.bodyMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tanya Estimasi Biaya Servis',
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'Konsultasi langsung dengan Service Advisor Nine',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: AppSpacing.space2),
-          NineButton.obsidian(text: 'Masuk', size: NineSize.sm, onPressed: onLogin),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 92,
+            child: NinePillButton(
+              label: 'Tanya',
+              height: 38,
+              leading: TablerIcons.brand_whatsapp,
+              leadingColor: AppColors.primary,
+              onPressed: () => unawaited(
+                WhatsappLauncher.openCare(
+                  context,
+                  message: 'Halo Nine Garage, saya ingin tanya estimasi biaya servis.',
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

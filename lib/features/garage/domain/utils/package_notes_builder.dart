@@ -17,7 +17,10 @@ class PackageNotesBuilder {
 
       final List<String> childDetails = [];
       packageSelections.forEach((parentVariantId, childVariantId) {
-        final childVariant = _findVariantById(childVariantId, allVariants);
+        final childVariant = _findVariantById(
+          childVariantId,
+          [for (final slot in pkg.variantSlots) slot.variant, ...allVariants],
+        );
         if (childVariant != null && childVariant.name.isNotEmpty) {
           childDetails.add(childVariant.displayName);
         }

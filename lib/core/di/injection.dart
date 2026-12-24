@@ -25,6 +25,7 @@ import '../../features/auth/domain/repositories/i_auth_repository.dart';
 import '../../features/auth/domain/usecases/auth_usecases.dart';
 import '../../features/auth/presentation/blocs/auth_bloc.dart';
 import '../../features/auth/presentation/blocs/auth_event.dart';
+import '../../features/auth/presentation/blocs/auth_state.dart';
 import '../../features/garage/data/datasources/garage_remote_datasource.dart';
 import '../../features/garage/data/datasources/garage_sse_datasource.dart';
 import '../../features/garage/data/repositories/garage_repository_impl.dart';
@@ -64,9 +65,14 @@ import '../../features/mall/presentation/blocs/mall_checkout_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_event.dart';
 import '../../features/mall/presentation/blocs/mall_payment_bloc.dart';
 import '../../features/mall/presentation/blocs/mall_product_detail_bloc.dart';
+import '../../features/profile/data/datasources/account_extras_demo.dart';
+import '../../features/profile/data/datasources/customer_account_remote_datasource.dart';
 import '../../features/profile/data/datasources/profile_demo_datasource.dart';
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
+import '../../features/profile/data/repositories/customer_account_repository_impl.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
+import '../../features/profile/domain/entities/account_extras_entity.dart';
+import '../../features/profile/domain/repositories/i_customer_account_repository.dart';
 import '../../features/profile/domain/repositories/i_profile_repository.dart';
 import '../../features/profile/domain/usecases/profile_usecases.dart';
 import '../../features/profile/presentation/blocs/profile_bloc.dart';
@@ -183,12 +189,12 @@ void ensureDependenciesRegistered() {
       demoDataSource: EnvConfig.current.isDev ? const ProfileDemoDataSource() : null,
     ),
   );
-  _registerSingletonIfAbsent<IMallRepository>(
-    () => MallRepositoryImpl(
-      sl<IMallRemoteDataSource>(),
-      paymentStream: sl<IMallPaymentSseDataSource>(),
-    ),
+  final mallRepository = MallRepositoryImpl(
+    sl<IMallRemoteDataSource>(),
+    paymentStream: sl<IMallPaymentSseDataSource>(),
   );
+  _registerSingletonIfAbsent<IMallRepository>(() => mallRepository);
+  _registerSingletonIfAbsent<IMallCartRepository>(() => mallRepository);
   _registerSingletonIfAbsent<IAccessoriesRepository>(
     () => AccessoriesRepositoryImpl(sl<IAccessoriesDataSource>()),
   );
@@ -301,6 +307,20 @@ void ensureDependenciesRegistered() {
     () => LogoutUseCase(sl<IAuthRepository>()),
   );
 
+  _registerSingletonIfAbsent<ICustomerAccountRepository>(
+    () => CustomerAccountRepositoryImpl(
+      CustomerAccountRemoteDataSource(
+        garageClient: sl<ApiClient>(),
+        mallClient: sl<ApiClient>(instanceName: 'mallApiClient'),
+      ),
+      demoKoinHistory: EnvConfig.current.isDev ? koinHistoryDemo : null,
+    ),
+  );
+  // Family, warranty and vehicle health have no backend yet.
+  _registerSingletonIfAbsent<AccountExtrasEntity>(
+    () => EnvConfig.current.isDev ? accountExtrasDemo : const AccountExtrasEntity(),
+  );
+
   // 4d. Use Cases - Profile
   _registerSingletonIfAbsent<GetProfileUseCase>(
     () => GetProfileUseCase(sl<IProfileRepository>()),
@@ -322,6 +342,9 @@ void ensureDependenciesRegistered() {
   );
 
   // 4e. Use Cases - Mall
+  _registerSingletonIfAbsent<MallCartUseCases>(
+    () => MallCartUseCases(sl<IMallCartRepository>()),
+  );
   _registerSingletonIfAbsent<GetMallHomeDataUseCase>(
     () => GetMallHomeDataUseCase(sl<IMallRepository>()),
   );
@@ -457,22 +480,8 @@ void ensureDependenciesRegistered() {
       logoutUseCase: sl<LogoutUseCase>(),
     )..add(const CheckAuthSessionEvent()),
   );
-  _registerSingletonIfAbsent<ProfileBloc>(
-    () => ProfileBloc(
-      getProfileUseCase: sl<GetProfileUseCase>(),
-      updateProfileUseCase: sl<UpdateProfileUseCase>(),
-      changePasswordUseCase: sl<ChangePasswordUseCase>(),
-      getCustomerVouchersUseCase: sl<GetCustomerVouchersUseCase>(),
-      getAddressesUseCase: sl<GetAddressesUseCase>(),
-      getOrdersUseCase: sl<GetOrdersUseCase>(),
-    )..add(const LoadProfileEvent()),
-  );
-  _registerSingletonIfAbsent<MallBloc>(
-    () => MallBloc(
-      getMallHomeDataUseCase: sl<GetMallHomeDataUseCase>(),
-      trackMallShipmentUseCase: sl<TrackMallShipmentUseCase>(),
-    )..add(const InitMallEvent()),
-  );
+  _registerSingletonIfAbsent<ProfileBloc>(_createProfileBloc);
+  _registerSingletonIfAbsent<MallBloc>(_createMallBloc);
   _registerFactoryIfAbsent<MallProductDetailBloc>(
     () => MallProductDetailBloc(
       getDetailUseCase: sl<GetMallProductDetailUseCase>(),
@@ -538,4 +547,47 @@ void ensureDependenciesRegistered() {
 
 Future<void> configureDependencies() async {
   ensureDependenciesRegistered();
+}
+
+/// The cart follows the session: signing in merges it into the account.
+MallBloc _createMallBloc() {
+  final bloc = MallBloc(
+    getMallHomeDataUseCase: sl<GetMallHomeDataUseCase>(),
+    trackMallShipmentUseCase: sl<TrackMallShipmentUseCase>(),
+    cartUseCases: sl<MallCartUseCases>(),
+  )..add(const InitMallEvent());
+  void follow(AuthStatus status) {
+    if (bloc.isClosed) return;
+    if (status == AuthStatus.authenticated) {
+      bloc.add(const MallSessionChangedEvent(isSignedIn: true));
+    } else if (status == AuthStatus.unauthenticated) {
+      bloc.add(const MallSessionChangedEvent(isSignedIn: false));
+    }
+  }
+
+  final auth = sl<AuthBloc>();
+  follow(auth.state.status);
+  auth.stream.map((state) => state.status).distinct().listen(follow);
+  return bloc;
+}
+
+/// Loads the profile now, again after a sign-in, and forgets it on sign-out.
+ProfileBloc _createProfileBloc() {
+  final bloc = ProfileBloc(
+    getProfileUseCase: sl<GetProfileUseCase>(),
+    updateProfileUseCase: sl<UpdateProfileUseCase>(),
+    changePasswordUseCase: sl<ChangePasswordUseCase>(),
+    getCustomerVouchersUseCase: sl<GetCustomerVouchersUseCase>(),
+    getAddressesUseCase: sl<GetAddressesUseCase>(),
+    getOrdersUseCase: sl<GetOrdersUseCase>(),
+  )..add(const LoadProfileEvent());
+  final auth = sl<AuthBloc>();
+  var userId = auth.state.user?.id;
+  auth.stream.listen((state) {
+    final nextId = state.user?.id;
+    if (bloc.isClosed || nextId == userId) return;
+    userId = nextId;
+    bloc.add(nextId == null ? const ResetProfileEvent() : const LoadProfileEvent());
+  });
+  return bloc;
 }

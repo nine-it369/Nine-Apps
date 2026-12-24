@@ -86,6 +86,22 @@ class VariantEntity extends Equatable {
     this.requiredServices = const [],
   });
 
+  /// Whether [variantId] is this variant or one of its children.
+  bool owns(int variantId) => id == variantId || children.any((c) => c.id == variantId);
+
+  /// Installation service that fits the vehicle. A variant lists one service per
+  /// vehicle type, so the first entry is often meant for another vehicle.
+  VariantRequiredServiceEntity? installServiceFor({
+    required String vehicleType,
+    required bool isEv,
+  }) {
+    final sameType = requiredServices.where((s) => s.vehicleType == vehicleType).toList();
+    for (final s in sameType) {
+      if (s.isEv == isEv) return s;
+    }
+    return sameType.isEmpty ? null : sameType.first;
+  }
+
   bool get isInStock {
     if (!isAvailable || !isActive) return false;
     if (children.isNotEmpty) {

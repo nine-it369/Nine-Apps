@@ -39,7 +39,7 @@ Saat bertindak sebagai AI Assistant atau Developer pada repositori ini, Anda ada
 
 Agen AI wajib mengacu pada 5 berkas spesifikasi pendamping yang telah dibakukan:
 
-1. 🎨 **[style-guide.md](./style-guide.md):**  
+1. 🎨 **[style-guide.md](./style-guide.md):** (tampilan mengikuti prototipe; lihat tabel pembaruan di bagian atas berkas itu)  
    Standar Apple HIG, Grid 8-Point Universal, radius konsentris squircle ($R_{\text{outer}} = R_{\text{inner}} + \text{Padding}$), palet warna resmi (`#8DC63F`, `#141518`, `#FAFAFB`), tipografi ganda (*Plus Jakarta Sans* untuk UI & *JetBrains Mono* untuk telemetri/SPK), tombol minimal 48px, dan lencana status borderless pastel.
 2. 🏛️ **[architecture.md](./architecture.md):**  
    Model C4 lengkap (Context, Container, Component, Deployment), topologi multi-tier data cluster Docker & K8s, arsitektur feature-first klien Flutter, komunikasi jaringan Dio ber-interceptor (Auth, Idempotency UUIDv4, Error Normalizer), serta integrasi hardware IoT (BLE 5.2, WebRTC WHEP, MapLibre OSM).

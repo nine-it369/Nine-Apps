@@ -148,7 +148,7 @@ void main() {
             {'batch_name': 'home', 'urls': 'https://cdn.test/a.png'},
           ],
         }
-        ..routes['GET /categories'] = {
+        ..routes['GET /categories/parents'] = {
           'data': [
             {'id': 1, 'parent_id': null, 'name': 'Headlight', 'slug': 'headlight'},
           ],
@@ -166,7 +166,7 @@ void main() {
         ..routes['GET /flash/items'] = {'data': []}
         ..routes['GET /videos'] = {
           'data': [
-            {'id': 1, 'title': 'Install', 'description': 'd', 'thumbnail_url': 'p', 'url': 'v'},
+            {'id': 1, 'title': 'Install', 'description': 'd', 'thumbnail_url': 'p', 'url': 'https://cdn.test/v.mp4'},
           ],
         }
         ..routes['GET /vouchers'] = {
@@ -190,15 +190,17 @@ void main() {
       expect(backend.last('/carousels').queryParameters, {'type': 'home'});
       expect((await ds.getCategories()).single.slug, 'headlight');
 
-      final variants = await ds.getVariants(categoryId: 1, search: 'bi', warehouseId: 2, limit: 5, page: 2);
-      expect(variants.single.id, 5);
+      final variants = await ds.getVariants(
+        const MallCatalogQuery(categoryIds: [1, 4], search: 'bi', warehouseId: 2, limit: 5, page: 2),
+      );
+      expect(variants.items.single.id, 5);
       expect(backend.last('/variants').queryParameters, containsPair('warehouse_id', 2));
-      expect(backend.last('/variants').queryParameters, containsPair('category_id', 1));
+      expect(backend.last('/variants').queryParameters, containsPair('category_ids', '1,4'));
 
       expect((await ds.getVariantDetail(5, warehouseId: 2)).sku, 'X');
       expect(await ds.getFlashSaleVariants(warehouseId: 2), isEmpty);
       expect(backend.last('/flash/items').queryParameters['type'], 'variant');
-      expect((await ds.getVideos()).single.videoUrl, 'v');
+      expect((await ds.getVideos()).single.videoUrl, 'https://cdn.test/v.mp4');
       expect((await ds.getVouchers()).single.discountLabel, '10%');
 
       final reviews = await ds.getVariantReviews('biled pro');
@@ -224,10 +226,10 @@ void main() {
         'Rp500',
       );
       expect(
-        MallVoucherModel.fromJson(const {'code': 'C', 'voucher_type': 'shipping', 'discount_value': 1}).badgeLabel,
+        MallVoucherModel.fromJson(const {'code': 'C', 'targetType': 'shipping', 'discount_value': 1}).badgeLabel,
         'ONGKIR',
       );
-      expect(MallVideoModel.fromJson(const {'poster_url': 'p', 'video_url': 'v'}).posterUrl, 'p');
+      expect(MallVideoModel.fromJson(const {'poster_url': 'assets/p.webp', 'video_url': 'v'}).posterUrl, 'assets/p.webp');
       expect(MallWarehouseModel.fromJson(const {'id': 2, 'name': 'Gudang B'}).name, 'Gudang B');
       final unavailable = MallShippingOptionModel.fromJson(const {
         'courier_code': 'jne',
@@ -257,22 +259,12 @@ void main() {
     });
     tearDown(() => bloc.close());
 
-    test('filter, search, sort, warehouse switch and every cart action', () async {
+    test('catalog, warehouse switch and every cart action', () async {
       bloc.add(const InitMallEvent());
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(bloc.state.selectedWarehouse?.id, 1);
 
-      bloc
-        ..add(const FilterMallCategoryEvent(1))
-        ..add(const SearchMallProductEvent('bi'))
-        ..add(const ChangeMallSortEvent(MallSortOption.lowestPrice));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(bloc.state.filteredProducts.map((p) => p.id), [1]);
-      expect(bloc.state.sortOption, MallSortOption.lowestPrice);
-
-      bloc.add(const FilterMallCategoryEvent(1)); // toggles off
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(bloc.state.selectedCategoryId, isNull);
+      expect(bloc.state.products.map((p) => p.id), [1, 2]);
 
       bloc
         ..add(const AddToCartEvent(product: _p1))
@@ -327,8 +319,7 @@ void main() {
     });
 
     test('events expose value equality', () {
-      expect(const SearchMallProductEvent('a'), const SearchMallProductEvent('a'));
-      expect(const ChangeMallSortEvent(MallSortOption.inStock).props, [MallSortOption.inStock]);
+      expect(const ToggleMallCartKoinEvent(true), const ToggleMallCartKoinEvent(true));
       expect(const UpdateCartQuantityEvent(cartItemId: 1, delta: 1).props, [1, 1]);
       expect(const ToggleAllCartSelectionEvent(true).props, [true]);
       expect(const RemoveCartItemEvent(3).props, [3]);
@@ -384,17 +375,15 @@ class _CatalogRepo extends MallRepositoryImpl {
   Future<Either<Failure, List<MallWarehouseEntity>>> getWarehouses() async =>
       Either.right(const [_wh1, _wh2]);
   @override
-  Future<Either<Failure, List<MallProductEntity>>> getVariants({
-    int? categoryId,
-    String? search,
-    int? warehouseId,
-    int limit = 20,
-    int page = 1,
-  }) async {
-    lastWarehouseId = warehouseId;
+  Future<Either<Failure, MallCatalogPage>> getVariants(MallCatalogQuery query) async {
+    lastWarehouseId = query.warehouseId;
     if (failProducts) return Either.left(const ServerFailure('Katalog belum tersedia.'));
-    return Either.right(const [_p1, _p2]);
+    return Either.right(const MallCatalogPage(items: [_p1, _p2], total: 2));
   }
+
+  @override
+  Future<Either<Failure, List<MallHighlightEntity>>> getHighlights() async =>
+      Either.right(const []);
 
   @override
   Future<Either<Failure, List<MallProductEntity>>> getFlashSaleVariants({

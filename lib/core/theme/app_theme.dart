@@ -9,7 +9,7 @@ class AppTheme {
   AppTheme._();
 
   /// Official Nine AutoSeries® Theme Extension overriding `NineThemeData`
-  /// with exact `docs/style-guide.md` & `docs/Agents.md` Dual-Tone tokens.
+  /// with exact the prototype (`design/index.html`) tokens.
   static const NineThemeData nineExtension = NineThemeData(
     brightness: Brightness.light,
     preset: NineThemePreset.light,
@@ -54,6 +54,7 @@ class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
+      fontFamily: NineTypography.fontFamily,
       scaffoldBackgroundColor: AppColors.canvas,
       canvasColor: AppColors.canvas,
       cardColor: AppColors.surface,
@@ -91,34 +92,19 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.textPrimary,
+          backgroundColor: AppColors.ink,
+          foregroundColor: AppColors.textInverse,
           elevation: 0,
           minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
+          shape: const StadiumBorder(),
           textStyle: AppTextStyles.button,
         ),
       ),
+      // Fields draw their own shell (NineInput, NineFormField). A global outline here
+      // would draw a second box inside every one of them.
       inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.surfaceMuted,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: AppRadius.buttonRadius,
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.buttonRadius,
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.buttonRadius,
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: AppRadius.buttonRadius,
-          borderSide: const BorderSide(color: AppColors.danger),
-        ),
+        filled: false,
+        border: InputBorder.none,
         hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
       ),
       extensions: const <ThemeExtension<dynamic>>[nineExtension],

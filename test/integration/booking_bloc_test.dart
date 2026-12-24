@@ -6,6 +6,7 @@ import 'package:nine_apps/features/garage/data/datasources/garage_sse_datasource
 import 'package:nine_apps/features/garage/domain/entities/booking_availability_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_history_page_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/booking_variant_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/garage_category_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/package_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/regency_entity.dart';
@@ -80,7 +81,12 @@ class FakeGarageRepository implements IGarageRepository {
   }
 
   @override
-  Future<Either<Failure, List<PackageEntity>>> getPackages() async {
+  Future<Either<Failure, List<PackageEntity>>> getPackages({
+    String? vehicleType,
+    bool? isEv,
+    int? workshopId,
+    int? maxPages,
+  }) async {
     return Either.right(const [
       PackageEntity(
         id: 1,
@@ -141,6 +147,7 @@ class FakeGarageRepository implements IGarageRepository {
     String? customerEmail,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
     required bool isEv,
   }) async {
     previewCalled = true;
@@ -184,6 +191,7 @@ class FakeGarageRepository implements IGarageRepository {
     required int workshopId,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
   }) async {
     return Either.right(const VoucherValidationResultEntity(
       valid: true,
@@ -271,6 +279,9 @@ void main() {
       phone: '081234567890',
       address: 'Jl. Kebon Jeruk No 12',
     ));
+    await Future.delayed(const Duration(milliseconds: 20));
+    expect(bloc.state.fieldErrors(1).keys, containsAll(['city', 'notes']));
+    bloc.add(const UpdateContactEvent(notes: 'Lampu utama redup'));
     bloc.add(const SearchRegencyEvent('Jakarta'));
     await Future.delayed(const Duration(milliseconds: 20));
     expect(bloc.state.regencyResults.length, 1);

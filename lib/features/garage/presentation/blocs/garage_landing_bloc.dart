@@ -45,9 +45,9 @@ class GarageLandingBloc extends Bloc<GarageLandingEvent, GarageLandingState> {
     final (workshopsRes, packagesRes, vouchersRes, variantsRes, categoriesRes, bookingsRes) =
         await (
       getWorkshopsUseCase(const NoParams()),
-      getPackagesUseCase(const NoParams()),
+      getPackagesUseCase(const GetPackagesParams(maxPages: 1)),
       getVouchersUseCase(const GetVouchersParams()),
-      getVariantsUseCase(const GetVariantsParams(limit: 20)),
+      getVariantsUseCase(const GetVariantsParams(limit: 60)),
       getCategoriesUseCase(const NoParams()),
       getCustomerBookingsUseCase(1),
     ).wait;

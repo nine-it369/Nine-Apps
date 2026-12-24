@@ -25,15 +25,15 @@ class GarageFilterPill extends StatelessWidget {
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.obsidian : AppColors.surfaceSubtle,
+          color: isSelected ? AppColors.ink : AppColors.surfaceSubtle,
           borderRadius: AppRadius.pillRadius,
         ),
         alignment: Alignment.center,
         child: Text(
           label,
-          style: AppTextStyles.labelMedium.copyWith(
+          style: AppTextStyles.bodySmall.copyWith(
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? AppColors.textInverse : AppColors.textSecondary,
+            color: isSelected ? AppColors.textInverse : AppColors.ink,
           ),
         ),
       ),

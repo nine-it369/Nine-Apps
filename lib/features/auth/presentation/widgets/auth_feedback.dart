@@ -88,7 +88,7 @@ class AuthScaffold extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.space4),
               NineCard(
-                radius: NineCardRadius.bento,
+                radius: NineCardRadius.card,
                 padding: NineCardPadding.lg,
                 child: child,
               ),

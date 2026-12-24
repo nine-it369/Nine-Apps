@@ -81,12 +81,10 @@ class ProfileRepositoryImpl implements IProfileRepository {
 
   @override
   Future<Either<Failure, void>> changePassword({
-    required String oldPassword,
     required String newPassword,
   }) async {
     try {
       await remoteDataSource.changePassword(
-        oldPassword: oldPassword,
         newPassword: newPassword,
       );
       return Either.right(null);

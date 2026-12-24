@@ -10,6 +10,9 @@ class CustomerOrderSummaryEntity extends Equatable {
   final String? trackingNumber;
   final int itemsCount;
 
+  /// Name of the first item, when the backend lists the order items.
+  final String? itemName;
+
   const CustomerOrderSummaryEntity({
     required this.id,
     required this.orderNumber,
@@ -19,6 +22,7 @@ class CustomerOrderSummaryEntity extends Equatable {
     this.courier,
     this.trackingNumber,
     this.itemsCount = 1,
+    this.itemName,
   });
 
   @override
@@ -31,5 +35,6 @@ class CustomerOrderSummaryEntity extends Equatable {
         courier,
         trackingNumber,
         itemsCount,
+        itemName,
       ];
 }

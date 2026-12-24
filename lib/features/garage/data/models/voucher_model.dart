@@ -13,6 +13,7 @@ class VoucherModel extends VoucherEntity {
     super.minPurchase = 0,
     super.maxDiscount,
     super.isActive = true,
+    super.validUntil,
   });
 
   factory VoucherModel.fromJson(Map<String, dynamic> json) {
@@ -34,6 +35,7 @@ class VoucherModel extends VoucherEntity {
           : num.tryParse(json['min_purchase']?.toString() ?? '0') ?? 0,
       maxDiscount: json['max_discount'] is num ? json['max_discount'] as num : null,
       isActive: json['is_active'] != false,
+      validUntil: DateTime.tryParse(json['valid_until']?.toString() ?? '')?.toLocal(),
     );
   }
 }

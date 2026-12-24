@@ -15,28 +15,30 @@ class CustomerAddressModel extends CustomerAddressEntity {
 
   factory CustomerAddressModel.fromJson(Map<String, dynamic> json) {
     return CustomerAddressModel(
-      id: json['id'] as int? ?? 0,
-      label: (json['label'] ?? json['address_label'] ?? 'Alamat Rumah').toString(),
-      recipientName: (json['recipient_name'] ?? json['name'] ?? 'Penerima').toString(),
-      phone: (json['phone'] ?? json['recipient_phone'] ?? '').toString(),
-      fullAddress: (json['address_line'] ?? json['address'] ?? json['full_address'] ?? '').toString(),
-      city: json['city']?.toString(),
-      province: json['province']?.toString(),
-      postalCode: json['postal_code']?.toString(),
-      isPrimary: json['is_primary'] as bool? ?? json['is_default'] as bool? ?? false,
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      label: _labelOf(json['label']?.toString() ?? ''),
+      recipientName: (json['recipientName'] ?? json['recipient_name'] ?? 'Penerima').toString(),
+      phone: (json['recipientPhone'] ?? json['recipient_phone'] ?? json['phone'] ?? '').toString(),
+      fullAddress: _withWard(json),
+      city: (json['regencyName'] ?? json['city'])?.toString(),
+      province: (json['provinceName'] ?? json['province'])?.toString(),
+      postalCode: (json['postalCode'] ?? json['postal_code'])?.toString(),
+      isPrimary: json['isPrimary'] as bool? ?? json['is_primary'] as bool? ?? false,
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'label': label,
-      'recipient_name': recipientName,
-      'phone': phone,
-      'address_line': fullAddress,
-      'city': city,
-      'province': province,
-      'postal_code': postalCode,
-      'is_primary': isPrimary,
-    };
-  }
+  /// The website stores labels in English.
+  static String _labelOf(String raw) => switch (raw.toLowerCase()) {
+        'home' || '' => 'Rumah',
+        'office' => 'Kantor',
+        'other' => 'Lainnya',
+        _ => raw,
+      };
+
+  /// Street followed by ward and subdistrict, which come as separate fields.
+  static String _withWard(Map<String, dynamic> json) => [
+        json['fullAddress'] ?? json['full_address'] ?? json['address_line'],
+        json['wardName'],
+        json['subdistrictName'],
+      ].map((part) => part?.toString().trim() ?? '').where((part) => part.isNotEmpty).join(', ');
 }

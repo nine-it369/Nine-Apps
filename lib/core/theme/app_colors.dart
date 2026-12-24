@@ -12,11 +12,16 @@ class AppColors {
   static const Color primaryLight = Color(0xFFE6F3D4);
   static const Color primaryTint = Color(0xFFF4F9EC);
 
+  /// Primary CTA, active tab and active chip fill in the prototype.
+  static const Color ink = Color(0xFF231F20);
+  static const Color limeText = Color(0xFF166534); // Green copy on white (totals, active hints)
+  static const Color limeWash = Color(0xFFF6FBF0); // Selected option background
+
   // Surface & Canvas (Never pure #000000 or #FFFFFF as screen canvas)
   static const Color obsidian = Color(0xFF141518); // Rich Smoked Obsidian
   /// Modal barrier: slate-900 @ 45% (matches `NineInfoDetailSheet`), never pure black.
   static const Color scrim = Color(0x730F172A);
-  static const Color obsidianSurface = Color(0xFF1E2024);
+  static const Color obsidianSurface = ink;
   static const Color headerCarbon = Color(0xFF14171A);
   static const Color headerCircuit = Color(0xFF12171C);
   static const Color canvas = Color(0xFFFAFAFB); // Soft Silk Off-White

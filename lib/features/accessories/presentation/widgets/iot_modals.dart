@@ -163,7 +163,7 @@ Future<void> showGpsShareLocationModal({
                 ),
                 footerAction: Column(
                   children: [
-                    NineButton(
+                    NineButton.obsidian(
                       text: 'Salin Tautan Lokasi',
                       block: true,
                       leadingIcon: const Icon(TablerIcons.copy, size: 16),
@@ -219,7 +219,7 @@ Future<void> showGpsShareLocationModal({
                 const SizedBox(height: AppSpacing.space2),
               ],
               const SizedBox(height: AppSpacing.space2),
-              NineButton(
+              NineButton.obsidian(
                 text: 'Buat Tautan & QR Lokasi',
                 block: true,
                 leadingIcon: const Icon(TablerIcons.share, size: 16),

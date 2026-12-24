@@ -5,10 +5,10 @@ class AppRadius {
 
   static const double sm = 8.0;
   static const double md = 12.0;
-  static const double button = 14.0;
+  static const double button = 16.0;
   static const double squircle = 16.0;
-  static const double card = 24.0;
-  static const double heroCard = 28.0;
+  static const double card = 16.0;
+  static const double heroCard = 16.0;
   static const double modal = 32.0;
   static const double sheet = 32.0;
   static const double dialog = 24.0;

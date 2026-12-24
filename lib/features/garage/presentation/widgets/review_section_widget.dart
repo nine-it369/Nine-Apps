@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
-import '../../../../shared/widgets/controls/nine_text_field.dart';
-import '../../../../shared/widgets/pills/borderless_status_tag.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/voucher_entity.dart';
 import '../blocs/booking_state.dart';
-import 'dialogs/promo_terms_dialog.dart';
 
+/// Step 5: order summary, voucher and price breakdown.
+///
+/// The prototype also shows a signature pad. It stays hidden until the backend can
+/// store the signature (docs/review-fase-3.md F3-04).
 class ReviewSectionWidget extends StatefulWidget {
   final BookingState state;
   final ValueChanged<VoucherEntity> onApplyVoucher;
   final ValueChanged<String> onApplyVoucherCode;
   final VoidCallback onRemoveVoucher;
-  final ValueChanged<bool> onToggleApplyDiscount;
-  final ValueChanged<int> onEditStep;
 
   const ReviewSectionWidget({
     super.key,
@@ -28,8 +26,6 @@ class ReviewSectionWidget extends StatefulWidget {
     required this.onApplyVoucher,
     required this.onApplyVoucherCode,
     required this.onRemoveVoucher,
-    required this.onToggleApplyDiscount,
-    required this.onEditStep,
   });
 
   @override
@@ -37,530 +33,293 @@ class ReviewSectionWidget extends StatefulWidget {
 }
 
 class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
-  final _voucherController = TextEditingController();
+  late String _code = widget.state.appliedVoucher?.code ?? '';
 
   @override
-  void dispose() {
-    _voucherController.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant ReviewSectionWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final voucher = widget.state.appliedVoucher;
+    if (voucher != oldWidget.state.appliedVoucher) _code = voucher?.code ?? '';
   }
+
+  static String _clock(int seconds) => '${(seconds ~/ 60).toString().padLeft(2, '0')}:'
+      '${(seconds % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+    final s = widget.state;
+    final contact = [
+      s.customerName,
+      if (s.customerPhone.trim().isNotEmpty) '(${s.customerPhone})',
+    ].join(' ');
+    final color = s.vehicleColor.trim();
+    final children = s.selectedPackageChildNames;
+    final date = s.selectedDate;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Slot Lock Countdown Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.warningBg,
-              borderRadius: AppRadius.buttonRadius,
-              border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
-            ),
-            child: Row(
-              children: [
-                const Icon(TablerIcons.clock, color: AppColors.warningText, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Slot Anda ditahan sementara. Segera konfirmasi dalam:',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.warningText,
-                      fontWeight: FontWeight.w600,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BentoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NineCardHeader(
+                icon: TablerIcons.file_text,
+                title: 'Ringkasan Pemesanan',
+                trailing: Semantics(
+                  label: 'Slot ditahan selama ${_clock(s.reviewSecondsRemaining)}',
+                  excludeSemantics: true,
+                  child: NineTinyPill(
+                    _clock(s.reviewSecondsRemaining),
+                    style: AppTextStyles.mono.copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+                    background: s.reviewSecondsRemaining <= 30
+                        ? AppColors.dangerBg
+                        : AppColors.surfaceSubtle,
+                    foreground:
+                        s.reviewSecondsRemaining <= 30 ? AppColors.dangerText : AppColors.ink,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.space2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: NineCountdownTimer(
-                    key: ValueKey(state.reviewSecondsRemaining > 0),
-                    duration: Duration(seconds: state.reviewSecondsRemaining),
-                    darkSurface: false,
+              ),
+              const SizedBox(height: 12),
+              _Row('Pemesan', contact, note: s.customerEmail.trim(), noteIsMuted: true),
+              _Row(
+                'Domisili',
+                [if (s.cityName.isNotEmpty) s.cityName, s.custAddress.trim()].join(' • '),
+              ),
+              _Row('Cabang', s.selectedWorkshop?.name ?? '-'),
+              _Row(
+                'Kendaraan',
+                '${s.vehicleModel} (${s.vehiclePlat})',
+                note: '${s.isEv ? 'EV / Hybrid' : 'Non-EV'}${color.isEmpty ? '' : ' • Warna $color'}',
+              ),
+              _Row(
+                'Jadwal Servis',
+                [
+                  if (date != null) DateTimeUtils.dayAndDate(date),
+                  if (s.selectedHour != null) '${s.selectedHour} WIB',
+                ].join(' • '),
+              ),
+              _Row(
+                'Layanan & Varian',
+                s.selectedItemNames.isEmpty ? '-' : s.selectedItemNames.join('\n'),
+                note: children.join(' | '),
+              ),
+              if (s.notes.trim().isNotEmpty) _Row('Keluhan', s.notes.trim(), light: true),
+              const SizedBox(height: 4),
+              const Divider(height: 1, color: AppColors.borderSubtle),
+              const SizedBox(height: 12),
+              _buildVoucher(s),
+              const SizedBox(height: 14),
+              const Divider(height: 1, color: AppColors.borderSubtle),
+              const SizedBox(height: 12),
+              _Price('Subtotal Paket Jasa & Part:', CurrencyFormatter.format(s.subTotal)),
+              if (s.appliedVoucher != null)
+                _Price(
+                  'Diskon Voucher (${s.appliedVoucher!.code}):',
+                  '-${CurrencyFormatter.format(s.voucherDiscount)}',
+                  green: true,
+                ),
+              const _Price(
+                'Biaya Pendaftaran & Safety Check:',
+                'GRATIS (Rp 0)',
+                greenValue: true,
+              ),
+              const Divider(height: 14, color: AppColors.borderSubtle),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Total Estimasi E-SPK:', style: AppTextStyles.tabularMedium),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-          Text('Konfirmasi & Ringkasan Booking', style: AppTextStyles.h2),
-          const SizedBox(height: 4),
-          Text(
-            'Pastikan seluruh data kendaraan, jadwal, dan layanan sudah benar.',
-            style: AppTextStyles.bodyMedium,
-          ),
-          const SizedBox(height: 14),
-
-          // Card 1: Data Pelanggan & Alamat
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Data Pelanggan & Alamat',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.h3,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => widget.onEditStep(1),
-                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                      child: const Text('Ubah', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-                const Divider(height: 12, color: AppColors.borderSubtle),
-                _buildInfoRow('Nama', state.customerName),
-                _buildInfoRow('WhatsApp', state.customerPhone),
-                if (state.customerEmail.isNotEmpty) _buildInfoRow('Email', state.customerEmail),
-                _buildInfoRow('Kota', state.cityName),
-                _buildInfoRow('Alamat', state.custAddress),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Card 2: Kendaraan
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Data Kendaraan',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.h3,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        BorderlessStatusTag.info(state.vehicleType == 'car' ? 'MOBIL' : 'MOTOR'),
-                        if (state.isEv) ...[
-                          const SizedBox(width: 4),
-                          BorderlessStatusTag.success('EV'),
-                        ],
-                        const SizedBox(width: 6),
-                        TextButton(
-                          onPressed: () => widget.onEditStep(2),
-                          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                          child: const Text('Ubah', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const Divider(height: 12, color: AppColors.borderSubtle),
-                _buildInfoRow('Kendaraan', '${state.vehicleModel} (${state.vehicleColor})'),
-                _buildInfoRow('Nomor Polisi', state.vehiclePlat),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Card 3: Jadwal & Lokasi
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Jadwal & Lokasi Servis',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.h3,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => widget.onEditStep(4),
-                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                      child: const Text('Ubah', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-                const Divider(height: 12, color: AppColors.borderSubtle),
-                _buildInfoRow('Cabang Bengkel', state.selectedWorkshop?.name ?? '-'),
-                _buildInfoRow(
-                  'Tanggal Kedatangan',
-                  state.selectedDate != null
-                      ? DateTimeUtils.formatDisplayDate(state.selectedDate!)
-                      : '-',
-                ),
-                _buildInfoRow('Jam Kedatangan', '${state.selectedHour ?? "-"} WIB'),
-                _buildInfoRow('Estimasi Pengerjaan', '~${state.estimatedMinutes} menit (${state.slotsNeeded} slot)'),
-                if (state.isMultiDay && state.endDate != null)
-                  _buildInfoRow('Estimasi Selesai (Multi-Hari)', state.endDate!),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Card 4: Rincian Layanan & Produk
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Rincian Layanan & Produk',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.h3,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => widget.onEditStep(3),
-                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                      child: const Text('Ubah', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-                const Divider(height: 12, color: AppColors.borderSubtle),
-
-                ...state.selectedServices.map((service) {
-                  final price = widget.state.applyDiscount ? service.nowPrice : service.price;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: Text(service.name, style: AppTextStyles.bodyMedium)),
-                        Text(
-                          CurrencyFormatter.format(price),
-                          style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-
-                ...state.selectedPackages.map((pkg) {
-                  final price = widget.state.applyDiscount
-                      ? pkg.effectivePrice(state.isEv)
-                      : (state.isEv ? (pkg.evPrice > 0 ? pkg.evPrice : pkg.price) : pkg.price);
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: Text('[Paket] ${pkg.name}', style: AppTextStyles.bodyMedium)),
-                        Text(
-                          CurrencyFormatter.format(price),
-                          style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-
-                ...state.selectedVariants.where((v) => v.packageId == null).map((variant) {
-                  final itemPrice = widget.state.applyDiscount
-                      ? (variant.discPrice ?? variant.price ?? 0)
-                      : (variant.price ?? 0);
-                  final installPrice = variant.withInstallation
-                      ? (widget.state.applyDiscount
-                          ? (variant.serviceDiscPrice ?? variant.servicePrice ?? 0)
-                          : (variant.servicePrice ?? 0))
-                      : 0;
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(variant.variantName ?? 'Produk Suku Cadang', style: AppTextStyles.bodyMedium),
-                              if (variant.withInstallation)
-                                Text('+ Pemasangan di Bengkel', style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark)),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          CurrencyFormatter.format(itemPrice + installPrice),
-                          style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Card 5: Switch Diskon Promo & Syarat Ulasan
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: AppRadius.cardRadius,
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySurface,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.percent_rounded, size: 16, color: AppColors.primaryDark),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Diskon Promo Resmi',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                Text(
-                                  'Syarat Google Maps & IG Story',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch.adaptive(
-                      value: state.applyDiscount,
-                      activeColor: AppColors.primary,
-                      onChanged: widget.onToggleApplyDiscount,
-                    ),
-                  ],
-                ),
-                const Divider(height: 16, color: AppColors.borderSubtle),
-                InkWell(
-                  onTap: () => PromoTermsDialog.show(context),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline, size: 14, color: AppColors.primaryDark),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Lihat Syarat Klaim Diskon Promo >',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.primaryDark,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Card 6: Voucher Promo
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Voucher Promo', style: AppTextStyles.h3),
-                const SizedBox(height: 8),
-                if (state.appliedVoucher != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryTint,
-                      borderRadius: AppRadius.buttonRadius,
-                      border: Border.all(color: AppColors.primary),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              const Icon(Icons.local_offer_rounded, color: AppColors.primaryDark, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '${state.appliedVoucher!.code} (-${CurrencyFormatter.format(state.voucherDiscount)})',
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.primaryDark,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: widget.onRemoveVoucher,
-                          icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.danger),
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  if (state.availableVouchers.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: state.availableVouchers.map((v) {
-                        return ActionChip(
-                          avatar: const Icon(Icons.confirmation_number_outlined, size: 16),
-                          label: Text(v.code, style: AppTextStyles.mono),
-                          onPressed: state.isValidatingVoucher ? null : () => widget.onApplyVoucher(v),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: NineTextField(
-                          hint: 'Masukkan kode voucher',
-                          controller: _voucherController,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      NineButton.obsidian(
-                        text: 'Pakai',
-                        size: NineSize.sm,
-                        loading: state.isValidatingVoucher,
-                        onPressed: state.isValidatingVoucher
-                            ? null
-                            : () {
-                                if (_voucherController.text.trim().isNotEmpty) {
-                                  widget.onApplyVoucherCode(_voucherController.text);
-                                }
-                              },
-                      ),
-                    ],
+                  Text(
+                    CurrencyFormatter.format(s.totalAmount),
+                    style: AppTextStyles.tabularLarge.copyWith(color: AppColors.limeText),
                   ),
                 ],
-              ],
-            ),
+              ),
+            ],
           ),
-
-          const SizedBox(height: 12),
-
-          // E-SPK customer signature is hidden until the backend can persist it
-          // (docs/review-fase-3.md F3-04); git history keeps the NineSignaturePad card.
-
-          // Total Price Card (Obsidian)
-          BentoCard(
-            backgroundColor: AppColors.obsidian,
-            child: Column(
-              children: [
-                _buildPriceRow('Subtotal Biaya', CurrencyFormatter.format(state.subTotal)),
-                if (state.voucherDiscount > 0)
-                  _buildPriceRow(
-                    'Diskon Voucher',
-                    '- ${CurrencyFormatter.format(state.voucherDiscount)}',
-                    highlightColor: AppColors.primary,
-                  ),
-                Divider(height: 16, color: AppColors.textInverse.withValues(alpha: 0.24)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Total Estimasi Biaya',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodyLarge.copyWith(
-                          color: AppColors.textInverse,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.space2),
-                    Text(
-                      CurrencyFormatter.format(state.totalAmount),
-                      style: AppTextStyles.h2.copyWith(color: AppColors.primary),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Dengan menerbitkan E-SPK, Anda menyetujui syarat & ketentuan garansi instalasi '
+            'resmi Nine Garage serta pengerjaan suku cadang sesuai spesifikasi.',
+            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, height: 1.5),
           ),
-          const SizedBox(height: 24),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: AppTextStyles.bodySmall),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.end,
+  Widget _buildVoucher(BookingState s) {
+    final applied = s.appliedVoucher;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'GUNAKAN VOUCHER BENGKEL:',
+          style: AppTextStyles.tabularSmall.copyWith(letterSpacing: 0.5),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: NineFormField(
+                value: _code,
+                hint: 'Kode voucher',
+                semanticLabel: 'Kode voucher',
+                icon: TablerIcons.ticket,
+                iconColor: AppColors.gold,
+                style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (v) => setState(() => _code = v),
+                onSubmitted: (_) => _submitCode(),
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPriceRow(String label, String value, {Color? highlightColor}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textInverse.withValues(alpha: 0.7))),
+            const SizedBox(width: 8),
+            _VoucherButton(
+              label: applied != null ? 'Hapus' : 'Terapkan',
+              isLoading: s.isValidatingVoucher,
+              onTap: applied != null
+                  ? widget.onRemoveVoucher
+                  : _code.trim().isEmpty
+                      ? null
+                      : _submitCode,
+            ),
+          ],
+        ),
+        if (applied != null) ...[
+          const SizedBox(height: 8),
           Text(
-            value,
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: highlightColor ?? AppColors.textInverse,
-              fontWeight: FontWeight.w600,
+            '✓ Voucher ${applied.code} aktif: Diskon '
+            '${CurrencyFormatter.format(s.voucherDiscount)} berhasil dipotong!',
+            style: AppTextStyles.bodySmall.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.limeText,
+            ),
+          ),
+        ] else if (s.availableVouchers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final voucher in s.availableVouchers)
+                ActionChip(
+                  label: Text(voucher.code),
+                  labelStyle: AppTextStyles.tabularXs.copyWith(color: AppColors.goldText),
+                  backgroundColor: AppColors.goldBg,
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                  onPressed:
+                      s.isValidatingVoucher ? null : () => widget.onApplyVoucher(voucher),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _submitCode() {
+    if (_code.trim().isEmpty) return;
+    FocusScope.of(context).unfocus();
+    widget.onApplyVoucherCode(_code);
+  }
+}
+
+class _VoucherButton extends StatelessWidget {
+  final String label;
+  final bool isLoading;
+  final VoidCallback? onTap;
+
+  const _VoucherButton({required this.label, required this.isLoading, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? 0.45 : 1,
+      child: Material(
+        color: AppColors.ink,
+        borderRadius: AppRadius.squircleRadius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: isLoading ? null : onTap,
+          child: Container(
+            height: 44,
+            constraints: const BoxConstraints(minWidth: 84),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.center,
+            child: isLoading
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.textInverse,
+                    ),
+                  )
+                : Text(
+                    label,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textInverse,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  final String label;
+  final String value;
+  final String note;
+  final bool noteIsMuted;
+  final bool light;
+
+  const _Row(
+    this.label,
+    this.value, {
+    this.note = '',
+    this.noteIsMuted = false,
+    this.light = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 96, child: Text('$label:', style: AppTextStyles.bodyCompact)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  value,
+                  maxLines: light ? 2 : 4,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: light
+                      ? AppTextStyles.bodySmall.copyWith(color: AppColors.ink)
+                      : AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                ),
+                if (note.isNotEmpty)
+                  Text(
+                    note,
+                    textAlign: TextAlign.right,
+                    style: AppTextStyles.caption.copyWith(
+                      color: noteIsMuted ? AppColors.textSecondary : AppColors.limeText,
+                      fontWeight: noteIsMuted ? null : FontWeight.w700,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -569,3 +328,34 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
   }
 }
 
+class _Price extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool green;
+  final bool greenValue;
+
+  const _Price(this.label, this.value, {this.green = false, this.greenValue = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final bold = AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: green ? bold.copyWith(color: AppColors.limeText) : AppTextStyles.bodyCompact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            value,
+            style: green || greenValue ? bold.copyWith(color: AppColors.limeText) : bold,
+          ),
+        ],
+      ),
+    );
+  }
+}

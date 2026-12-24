@@ -14,6 +14,7 @@ import 'package:nine_apps/features/garage/data/repositories/garage_repository_im
 import 'package:nine_apps/features/garage/domain/entities/booking_availability_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_history_page_entity.dart';
+import 'package:nine_apps/features/garage/domain/entities/booking_variant_item_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/booking_status.dart';
 import 'package:nine_apps/features/garage/domain/entities/garage_category_entity.dart';
 import 'package:nine_apps/features/garage/domain/entities/package_entity.dart';
@@ -183,7 +184,12 @@ class _StubGarageRepository implements IGarageRepository {
   }
 
   @override
-  Future<Either<Failure, List<PackageEntity>>> getPackages() async {
+  Future<Either<Failure, List<PackageEntity>>> getPackages({
+    String? vehicleType,
+    bool? isEv,
+    int? workshopId,
+    int? maxPages,
+  }) async {
     if (failAll) return Either.left(const ServerFailure('Gagal memuat paket'));
     return Either.right(const [
       PackageEntity(
@@ -329,6 +335,7 @@ class _StubGarageRepository implements IGarageRepository {
     String? customerEmail,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
     required bool isEv,
   }) async =>
       Either.right(null);
@@ -353,6 +360,7 @@ class _StubGarageRepository implements IGarageRepository {
     required int workshopId,
     required List<int> serviceIds,
     required List<int> packageIds,
+    List<BookingVariantItemEntity> variantItems = const [],
   }) async =>
       Either.right(const VoucherValidationResultEntity(valid: true, discountAmount: 0));
 
@@ -553,10 +561,18 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Nine Garage®'), findsOneWidget);
-        expect(find.text('Buat Reservasi Servis (Booking)'), findsOneWidget);
+        expect(find.text('Layanan Reservasi & Instalasi Resmi Nine'), findsOneWidget);
+        expect(find.text('PILIHAN PAKET BENGKEL'), findsOneWidget);
         expect(find.text('#BK-SUR-202611'), findsOneWidget);
-        expect(find.text('Arcadia Daan Mogot'), findsOneWidget);
+        // Walk the lazily built list to the end so every section is laid out.
+        for (final text in ['Arcadia Daan Mogot', 'Tanya Estimasi Biaya Servis']) {
+          await tester.scrollUntilVisible(
+            find.text(text),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(find.text(text), findsOneWidget);
+        }
         expect(tester.takeException(), isNull);
       });
     }
@@ -580,6 +596,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Open BookingDetailModal from active booking card
+      await tester.scrollUntilVisible(
+        find.text('#BK-SUR-202611'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(find.text('#BK-SUR-202611'));
       await tester.tap(find.text('#BK-SUR-202611'));
       await tester.pumpAndSettle();
@@ -595,8 +616,14 @@ void main() {
       expect(find.textContaining('disalin'), findsOneWidget);
 
       // Copy voucher code
-      await tester.ensureVisible(find.text('Salin Kode'));
-      await tester.tap(find.text('Salin Kode'));
+      await tester.scrollUntilVisible(
+        find.text('Salin'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Salin'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salin'));
       await tester.pumpAndSettle();
       expect(find.textContaining('BENGKEL50'), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -667,8 +694,6 @@ void main() {
               onApplyVoucher: (_) {},
               onApplyVoucherCode: (_) {},
               onRemoveVoucher: () {},
-              onToggleApplyDiscount: (_) {},
-              onEditStep: (_) {},
             ),
           ),
         ),
@@ -676,7 +701,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.byType(NineCountdownTimer), findsOneWidget);
+      expect(find.text('03:00'), findsOneWidget);
       // F3-04: no signature pad until the backend can persist the E-SPK signature.
       expect(find.byType(NineSignaturePad), findsNothing);
       expect(tester.takeException(), isNull);
