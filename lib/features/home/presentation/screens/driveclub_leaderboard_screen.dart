@@ -86,7 +86,7 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.space4),
-            NineButton.obsidian(
+            NineButton(
               text: 'Salin Ringkasan Prestasi',
               block: true,
               leadingIcon: const Icon(
@@ -158,7 +158,7 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
                     title: 'Klasemen Nasional',
                     subtitle: '$remainingDays menuju final musim',
                     onBackPressed: () => _closeScreen(context),
-                    trailing: NineButton.obsidian(
+                    trailing: NineButton(
                       text: 'Share',
                       size: NineSize.sm,
                       leadingIcon: const Icon(

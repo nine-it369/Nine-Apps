@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -52,9 +53,7 @@ class EWarrantyScreen extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           passport.number,
-                          style: AppTextStyles.mono.copyWith(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                          style: AppTextStyles.monoLarge.copyWith(
                             color: AppColors.ink,
                           ),
                         ),
@@ -65,7 +64,7 @@ class EWarrantyScreen extends StatelessWidget {
                 ],
               ),
               const Divider(height: 25, color: AppColors.borderSubtle),
-              const Center(child: _QrTile()),
+              Center(child: _QrTile(passportNumber: passport.number)),
               const SizedBox(height: 16),
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -173,9 +172,11 @@ class _FactRow extends StatelessWidget {
   }
 }
 
-/// QR placeholder of the prototype with its 60 second countdown.
+/// Scannable E-Warranty passport QR code with 60 second refresh cadence.
 class _QrTile extends StatefulWidget {
-  const _QrTile();
+  final String passportNumber;
+
+  const _QrTile({required this.passportNumber});
 
   @override
   State<_QrTile> createState() => _QrTileState();
@@ -202,35 +203,41 @@ class _QrTileState extends State<_QrTile> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 176,
-      padding: const EdgeInsets.all(12),
+      width: 196,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: AppColors.obsidian,
         borderRadius: AppRadius.squircleRadius,
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.12)),
       ),
       child: Column(
         children: [
           Text(
             'Pindai Service Advisor',
             textAlign: TextAlign.center,
-            style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.labelSmall.copyWith(
+              color: AppColors.textInverse.withValues(alpha: 0.72),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Container(
-            width: 112,
-            height: 112,
+            width: 132,
+            height: 132,
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: AppRadius.mdRadius,
-              border: Border.all(color: AppColors.borderSubtle),
             ),
-            child: const Icon(TablerIcons.qrcode, size: 72, color: AppColors.ink),
+            child: QrImageView(
+              data: widget.passportNumber,
+              eyeStyle: const QrEyeStyle(color: AppColors.obsidian),
+              dataModuleStyle: const QrDataModuleStyle(color: AppColors.obsidian),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             'Berlaku $_secondsLeft dtk',
-            style: AppTextStyles.tabularSmall.copyWith(color: AppColors.successText),
+            style: AppTextStyles.tabularSmall.copyWith(color: AppColors.primary),
           ),
         ],
       ),

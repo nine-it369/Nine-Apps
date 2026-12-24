@@ -18,7 +18,7 @@ class NineDockTab {
   });
 }
 
-/// Floating tab bar with a lime pill that slides to the open tab.
+/// Floating Apple HIG tab bar with an Obsidian Black pill sliding to the active tab.
 class NineDock extends StatelessWidget {
   static const double _height = 64;
 
@@ -62,7 +62,7 @@ class NineDock extends StatelessWidget {
                     padding: const EdgeInsets.all(5),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: AppColors.obsidian,
                         borderRadius: AppRadius.pillRadius,
                       ),
                     ),
@@ -98,7 +98,7 @@ class _DockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.ink : AppColors.dockInactiveGrey;
+    final color = selected ? AppColors.textInverse : AppColors.dockInactiveGrey;
     return Semantics(
       button: true,
       selected: selected,

@@ -7,6 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../domain/entities/gps_entities.dart';
 import '../blocs/gps_bloc.dart';
 
@@ -78,10 +80,11 @@ class _GpsPlaybackScreenState extends State<GpsPlaybackScreen> {
     GpsTripHistoryEntity? trip,
     GpsTripWaypointEntity? waypoint,
   ) {
-    return SizedBox(
-      height: 360,
-      width: double.infinity,
-      child: ColoredBox(
+    return LightStatusBar(
+      child: SizedBox(
+        height: 360,
+        width: double.infinity,
+        child: ColoredBox(
         color: NineColors.stageDark,
         child: Stack(
           fit: StackFit.expand,
@@ -168,12 +171,15 @@ class _GpsPlaybackScreenState extends State<GpsPlaybackScreen> {
                                 color: AppColors.obsidian.withValues(alpha: 0.88),
                                 borderRadius: AppRadius.pillRadius,
                               ),
-                              child: Text(
-                                '${waypoint.roadName} • ${waypoint.timeLabel}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.labelSmall.copyWith(
-                                  color: AppColors.textInverse,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(),
+                                child: Text(
+                                  '${waypoint.roadName} • ${waypoint.timeLabel}',
+                                  maxLines: 1,
+                                  style: AppTextStyles.labelSmall.copyWith(
+                                    color: AppColors.textInverse,
+                                  ),
                                 ),
                               ),
                             ),
@@ -204,6 +210,7 @@ class _GpsPlaybackScreenState extends State<GpsPlaybackScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -231,13 +238,10 @@ class _GpsPlaybackScreenState extends State<GpsPlaybackScreen> {
               final selected = idx == state.selectedTripIndex;
               return Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.space2),
-                child: NineButton(
-                  text: '${t.dayLabel} • ${t.distanceKm.toStringAsFixed(1)} km',
-                  size: NineSize.sm,
-                  variant: selected
-                      ? NineButtonVariant.primary
-                      : NineButtonVariant.secondary,
-                  onPressed: () => context
+                child: FilterPill(
+                  label: '${t.dayLabel} • ${t.distanceKm.toStringAsFixed(1)} km',
+                  selected: selected,
+                  onTap: () => context
                       .read<GpsBloc>()
                       .add(SelectPlaybackTripEvent(idx)),
                 ),
@@ -268,7 +272,7 @@ class _GpsPlaybackScreenState extends State<GpsPlaybackScreen> {
         const SizedBox(height: AppSpacing.space2),
         Row(
           children: [
-            NineButton(
+            NineButton.obsidian(
               iconOnly: true,
               size: NineSize.sm,
               icon: Icon(

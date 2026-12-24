@@ -80,10 +80,13 @@ flutter:
   # assets/icons holds only the pictures named in NineArt.
   assets:
     - assets/icons/
+    - assets/images/booking_car.jpg
+    - assets/images/booking_motor.jpg
     - assets/images/dashcam_car_stream.jpg
     - assets/images/gps_map_view.jpg
     - assets/images/leaderboard_november_banner.jpg
     - assets/images/nine-garage-daan-mogot.webp
+    - assets/images/service_obsidian_hero.jpg
     - assets/mall/banner_nine_autoseries.png
     - assets/mall/poster_biled.webp
     - assets/mall/poster_karpet.webp

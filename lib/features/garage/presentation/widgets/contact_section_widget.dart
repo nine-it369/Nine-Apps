@@ -105,6 +105,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
         children: [
           const NineCardHeader(
             icon: TablerIcons.user_check,
+            stepNumber: '01',
             title: 'Data Kontak Pemesan',
             subtitle: 'Digunakan untuk konfirmasi SPK dan notifikasi WhatsApp',
           ),

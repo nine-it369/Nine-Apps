@@ -50,8 +50,8 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         NineTinyPill(
                           teaser.categoryLabel,
-                          background: AppColors.warningSurface,
-                          foreground: AppColors.warningText,
+                          background: AppColors.obsidian,
+                          foreground: AppColors.primary,
                         ),
                       ],
                     ),
@@ -131,41 +131,19 @@ class _LeaderAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColors.amberWash,
-            borderRadius: AppRadius.squircleRadius,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            initials,
-            style: AppTextStyles.tabularMedium.copyWith(color: AppColors.warningText),
-          ),
-        ),
-        Positioned(
-          top: -4,
-          right: -4,
-          child: Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: AppColors.warning,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.surface, width: 1.5),
-            ),
-            child: const Icon(
-              TablerIcons.crown,
-              size: 11,
-              color: AppColors.textInverse,
-            ),
-          ),
-        ),
-      ],
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: AppColors.obsidian,
+        borderRadius: AppRadius.squircleRadius,
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: AppTextStyles.tabularMedium.copyWith(color: AppColors.primary),
+      ),
     );
   }
 }

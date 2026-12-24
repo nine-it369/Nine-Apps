@@ -1,9 +1,9 @@
 part of '../screens/profile_screen.dart';
 
 BoxDecoration get _memberCardDecoration => BoxDecoration(
-      color: AppColors.surface,
+      color: AppColors.obsidian,
       borderRadius: AppRadius.dialogRadius,
-      border: Border.all(color: AppColors.borderSubtle),
+      border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.12)),
       boxShadow: AppShadows.bentoCard,
     );
 
@@ -36,12 +36,12 @@ class _MemberCard extends StatelessWidget {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.surface,
                   borderRadius: AppRadius.squircleRadius,
                 ),
                 child: Text(
                   initials,
-                  style: AppTextStyles.tabularLarge,
+                  style: AppTextStyles.tabularLarge.copyWith(color: AppColors.ink),
                 ),
               ),
               const SizedBox(width: 16),
@@ -51,8 +51,10 @@ class _MemberCard extends StatelessWidget {
                   children: [
                     Text(
                       user.name,
-                      style:
-                          AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textInverse,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -60,7 +62,7 @@ class _MemberCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyCompact.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.textInverse.withValues(alpha: 0.72),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -71,8 +73,10 @@ class _MemberCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.textInverse.withValues(alpha: 0.12)),
+              ),
             ),
             child: IntrinsicHeight(
               child: Row(
@@ -86,7 +90,10 @@ class _MemberCard extends StatelessWidget {
                       onTap: () => unawaited(context.push(RouteNames.loyalty)),
                     ),
                   ),
-                  const VerticalDivider(width: 25, color: AppColors.border),
+                  VerticalDivider(
+                    width: 25,
+                    color: AppColors.textInverse.withValues(alpha: 0.12),
+                  ),
                   Expanded(
                     child: _WalletItem(
                       art: NineArt.voucher,
@@ -135,24 +142,33 @@ class _WalletItem extends StatelessWidget {
           children: [
             // Touch height of the item.
             const SizedBox(height: 60),
-            NineArtTile(art, size: 38),
+            NineArtTile.dark(art, size: 38),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: AppTextStyles.microHeader),
+                  Text(
+                    label,
+                    style: AppTextStyles.microHeader.copyWith(
+                      color: AppColors.textInverse.withValues(alpha: 0.65),
+                    ),
+                  ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text.rich(
                       TextSpan(
                         text: value,
-                        style: AppTextStyles.tabularLarge,
+                        style: AppTextStyles.tabularLarge.copyWith(
+                          color: AppColors.textInverse,
+                        ),
                         children: [
                           TextSpan(
                             text: ' $unit',
-                            style: AppTextStyles.bodySmall,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.primary,
+                            ),
                           ),
                         ],
                       ),
@@ -161,7 +177,11 @@ class _WalletItem extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(TablerIcons.chevron_right, size: 16, color: AppColors.textMuted),
+            Icon(
+              TablerIcons.chevron_right,
+              size: 16,
+              color: AppColors.textInverse.withValues(alpha: 0.54),
+            ),
           ],
         ),
       ),
@@ -185,16 +205,22 @@ class _SignInCard extends StatelessWidget {
         children: [
           Text(
             'Masuk ke Akun Nine',
-            style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w700),
+            style: AppTextStyles.titleMedium.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.textInverse,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Belanja, booking servis, dan kumpulkan N-Coins dengan satu akun.',
-            style: AppTextStyles.bodyCompact.copyWith(color: AppColors.textSecondary),
+            'Satu akun untuk servis bengkel, Nine Mall, dan N-Coins.',
+            style: AppTextStyles.bodyCompact.copyWith(
+              color: AppColors.textInverse.withValues(alpha: 0.72),
+            ),
           ),
           const SizedBox(height: 16),
           NinePillButton(
             label: 'Masuk',
+            onDark: true,
             isLoading: isLoading,
             onPressed: () => openAuthScreen(context, channel: AuthChannel.garage),
           ),
@@ -202,6 +228,7 @@ class _SignInCard extends StatelessWidget {
           NinePillButton(
             label: 'Daftar Akun Baru',
             secondary: true,
+            onDark: true,
             height: 44,
             onPressed: () => openAuthScreen(
               context,

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/app_colors.dart';
 
-/// Photo from a URL or bundled asset, with a quiet placeholder while loading, when
-/// the file is missing, and when there is no [url].
+/// Photo from a URL or bundled asset, with a refined architectural placeholder
+/// (or optional [fallbackAsset]) when loading, missing, or unreachable.
 ///
 /// [width] is the widest size on screen. Files are downloaded and decoded at that
 /// size: a product card needs 14 KB instead of 80 KB, and far less memory.
@@ -15,8 +15,17 @@ class NineNetworkImage extends StatelessWidget {
   final String url;
   final BoxFit fit;
   final double width;
+  final String? fallbackAsset;
+  final IconData placeholderIcon;
 
-  const NineNetworkImage(this.url, {super.key, required this.width, this.fit = BoxFit.cover});
+  const NineNetworkImage(
+    this.url, {
+    super.key,
+    required this.width,
+    this.fit = BoxFit.cover,
+    this.fallbackAsset,
+    this.placeholderIcon = TablerIcons.car,
+  });
 
   /// Photo by Directus file id.
   NineNetworkImage.directus(
@@ -24,6 +33,8 @@ class NineNetworkImage extends StatelessWidget {
     Key? key,
     required double width,
     BoxFit fit = BoxFit.contain,
+    String? fallbackAsset,
+    IconData placeholderIcon = TablerIcons.tool,
   }) : this(
           fileId == null || fileId.isEmpty
               ? ''
@@ -31,6 +42,8 @@ class NineNetworkImage extends StatelessWidget {
           key: key,
           width: width,
           fit: fit,
+          fallbackAsset: fallbackAsset,
+          placeholderIcon: placeholderIcon,
         );
 
   static int pixelWidth(double width, double pixelRatio) {
@@ -47,11 +60,24 @@ class NineNetworkImage extends StatelessWidget {
     ).toString();
   }
 
+  Widget _fallback(int pixels) {
+    final asset = fallbackAsset;
+    if (asset != null && asset.isNotEmpty) {
+      return Image.asset(
+        asset,
+        fit: fit,
+        cacheWidth: pixels,
+        errorBuilder: (_, _, _) => _Placeholder(icon: placeholderIcon),
+      );
+    }
+    return _Placeholder(icon: placeholderIcon);
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (url.isEmpty) return const _Placeholder();
     final pixels = pixelWidth(width, MediaQuery.devicePixelRatioOf(context));
-    Widget error(BuildContext _, Object _, StackTrace? _) => const _Placeholder();
+    if (url.isEmpty) return _fallback(pixels);
+    Widget error(BuildContext _, Object _, StackTrace? _) => _fallback(pixels);
     if (url.startsWith('assets/')) {
       return Image.asset(url, fit: fit, cacheWidth: pixels, errorBuilder: error);
     }
@@ -60,18 +86,43 @@ class NineNetworkImage extends StatelessWidget {
       fit: fit,
       cacheWidth: pixels,
       frameBuilder: (_, child, frame, sync) =>
-          sync || frame != null ? child : const _Placeholder(),
+          sync || frame != null ? child : _fallback(pixels),
       errorBuilder: error,
     );
   }
 }
 
 class _Placeholder extends StatelessWidget {
-  const _Placeholder();
+  final IconData icon;
+
+  const _Placeholder({required this.icon});
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-        color: AppColors.surfaceStudio,
-        child: Center(child: Icon(TablerIcons.photo, size: 28, color: AppColors.textMuted)),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.obsidian, AppColors.headerCarbon],
+          ),
+        ),
+        child: Center(
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.textInverse.withValues(alpha: 0.06),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.textInverse.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: AppColors.primary.withValues(alpha: 0.85),
+            ),
+          ),
+        ),
       );
 }

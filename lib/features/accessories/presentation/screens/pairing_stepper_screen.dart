@@ -8,6 +8,8 @@ import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../../shared/widgets/layout/section_title.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../domain/entities/accessory_hub_entity.dart';
 import '../blocs/pairing_bloc.dart';
 import '../../../../shared/widgets/layout/message_card.dart';
@@ -71,7 +73,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.space4),
-              NineButton.obsidian(
+              NineButton(
                 text: 'Simpan ke Aksesoris',
                 block: true,
                 leadingIcon: const Icon(TablerIcons.check, size: 16),
@@ -164,10 +166,11 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
   }
 
   Widget _buildScannerStage(BuildContext context, PairingState state) {
-    return SizedBox(
-      height: 356 + MediaQuery.paddingOf(context).top,
-      width: double.infinity,
-      child: NineQrScannerFrame(
+    return LightStatusBar(
+      child: SizedBox(
+        height: 356 + MediaQuery.paddingOf(context).top,
+        width: double.infinity,
+        child: NineQrScannerFrame(
         animateLaser: false,
         reticleSize: 148, // Fits between the title and the instructions.
         cameraPreview: ColoredBox(
@@ -225,6 +228,7 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -240,13 +244,10 @@ class _PairingStepperScreenState extends State<PairingStepperScreen> {
               final selected = state.selectedKind == kind;
               return Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.space2),
-                child: NineButton(
-                  text: _kindLabel(kind),
-                  size: NineSize.sm,
-                  variant: selected
-                      ? NineButtonVariant.primary
-                      : NineButtonVariant.secondary,
-                  onPressed: () => context
+                child: FilterPill(
+                  label: _kindLabel(kind),
+                  selected: selected,
+                  onTap: () => context
                       .read<PairingBloc>()
                       .add(SelectPairingKindEvent(kind)),
                 ),

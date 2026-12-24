@@ -591,7 +591,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Nine Dashcam Rear'), findsOneWidget);
-      await tester.tap(find.text('Kamera 4K (2)'));
+      await tester.tap(find.text('Dashcam (2)'));
       await tester.pump(const Duration(milliseconds: 100));
 
       // 3. Dashcam interactive camera switch, snapshot, filter, fullscreen

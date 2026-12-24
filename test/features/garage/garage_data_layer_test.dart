@@ -62,6 +62,33 @@ void main() {
       repo = GarageRepositoryImpl(remote);
     });
 
+    test('Booking detail shows the voucher amounts of the booking itself', () async {
+      const items = {'booking_ticket': 'TGR-1', 'sub_total': 1104900, 'discount_amount': 0};
+      backend
+        ..on('GET /customers/me/bookings/TGR-1', 200, {
+          'data': {...items, 'total_amount': 1104900},
+        })
+        ..on('GET /bookings/TGR-1', 200, {
+          'data': {'sub_total': 1619700, 'discount_amount': 250000, 'total_amount': 854900},
+        });
+
+      final booking = await remote.getCustomerBookingDetail('TGR-1');
+
+      expect(booking.subTotal, 1104900);
+      expect(booking.discountAmount, 250000);
+      expect(booking.totalAmount, 854900);
+    });
+
+    test('Booking detail keeps the history amounts when the booking cannot be read', () async {
+      backend
+        ..on('GET /customers/me/bookings/TGR-1', 200, {
+          'data': {'booking_ticket': 'TGR-1', 'total_amount': 1104900},
+        })
+        ..offline.add('GET /bookings/TGR-1');
+
+      expect((await remote.getCustomerBookingDetail('TGR-1')).totalAmount, 1104900);
+    });
+
     test('VariantModel parses parent, children, images, and required services', () {
       final model = VariantModel.fromJson(const {
         'id': 101,

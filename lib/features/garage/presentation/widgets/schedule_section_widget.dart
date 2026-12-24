@@ -64,6 +64,7 @@ class ScheduleSectionWidget extends StatelessWidget {
         children: [
           const NineCardHeader(
             icon: TablerIcons.building_store,
+            stepNumber: '04',
             title: 'Pilih Cabang Bengkel Resmi',
             subtitle: 'Dilengkapi pit modifikasi & teknisi bersertifikasi',
           ),
@@ -245,7 +246,7 @@ class _BranchCard extends StatelessWidget {
             color: AppColors.surface,
             borderRadius: AppRadius.squircleRadius,
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.borderSubtle,
+              color: selected ? AppColors.ink : AppColors.borderSubtle,
               width: selected ? 2 : 1,
             ),
           ),
@@ -266,8 +267,8 @@ class _BranchCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     NineTinyPill(
                       workshop.code,
-                      background: selected ? AppColors.primary : AppColors.border,
-                      foreground: selected ? AppColors.ink : AppColors.textSecondary,
+                      background: selected ? AppColors.ink : AppColors.surfaceSubtle,
+                      foreground: selected ? AppColors.primary : AppColors.textSecondary,
                     ),
                   ],
                 ],
@@ -306,11 +307,11 @@ class _DateChip extends StatelessWidget {
           width: 48,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: selected ? AppColors.ink : AppColors.surface,
             borderRadius: AppRadius.squircleRadius,
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.borderSubtle,
-              width: selected ? 2 : 1,
+              color: selected ? AppColors.ink : AppColors.borderSubtle,
+              width: selected ? 1.5 : 1,
             ),
           ),
           child: FittedBox(
@@ -322,13 +323,16 @@ class _DateChip extends StatelessWidget {
                   DateTimeUtils.dayAbbreviation(date),
                   style: AppTextStyles.caption.copyWith(
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.limeText : AppColors.textSecondary,
+                    color: selected ? AppColors.primary : AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   date.day.toString().padLeft(2, '0'),
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTextStyles.labelMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? AppColors.textInverse : AppColors.ink,
+                  ),
                 ),
               ],
             ),
@@ -356,7 +360,7 @@ class _SlotButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final capacity = slot.remainingCapacity;
     final (status, color) = selected
-        ? ('Dipilih', AppColors.limeText)
+        ? ('Dipilih', AppColors.primary)
         : !enabled
             ? (capacity > 0 ? 'Teknisi Kurang' : 'Penuh', AppColors.dangerText)
             : ('$capacity Slot Tersisa', capacity <= 1 ? AppColors.warningText : AppColors.limeText);
@@ -374,11 +378,11 @@ class _SlotButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: selected ? AppColors.ink : AppColors.surface,
               borderRadius: AppRadius.squircleRadius,
               border: Border.all(
-                color: selected ? AppColors.primary : AppColors.borderSubtle,
-                width: selected ? 2 : 1,
+                color: selected ? AppColors.ink : AppColors.borderSubtle,
+                width: selected ? 1.5 : 1,
               ),
             ),
             child: FittedBox(
@@ -389,7 +393,8 @@ class _SlotButton extends StatelessWidget {
                   Text(
                     '${slot.hour} WIB',
                     style: AppTextStyles.labelMedium.copyWith(
-                      fontWeight: enabled ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: enabled || selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? AppColors.textInverse : AppColors.ink,
                     ),
                   ),
                   Text(

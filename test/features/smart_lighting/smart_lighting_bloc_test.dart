@@ -334,7 +334,7 @@ void main() {
       expect(find.text('Suku Cadang & Jarak Tempuh GPS'), findsOneWidget);
       expect(find.text('Tautkan Aksesoris Baru'), findsOneWidget);
       expect(find.text('Smart Custom LED Matrix'), findsOneWidget);
-      expect(find.text('ID: NINE-LED-12093'), findsOneWidget);
+      expect(find.text('Presets & Kontrol RGB'), findsOneWidget);
       expect(find.text('Atur Warna'), findsOneWidget);
 
       // Tap category chip filter "Smart LED (2)"

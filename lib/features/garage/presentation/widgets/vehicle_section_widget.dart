@@ -44,26 +44,30 @@ class VehicleSectionWidget extends StatelessWidget {
         children: [
           const NineCardHeader(
             icon: TablerIcons.car,
+            stepNumber: '02',
             title: 'Identifikasi Kendaraan',
             subtitle: 'Pastikan data plat nomor dan model sesuai STNK',
           ),
           gap,
           NineFieldGroup(
             label: 'Jenis Kendaraan',
+            required: true,
             child: Row(
               children: [
                 Expanded(
                   child: _TypeButton(
                     label: 'Mobil',
+                    imageAsset: 'assets/images/booking_car.jpg',
                     icon: TablerIcons.car,
                     selected: isCar,
                     onTap: () => onUpdated(vehicleType: 'car'),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _TypeButton(
                     label: 'Sepeda Motor',
+                    imageAsset: 'assets/images/booking_motor.jpg',
                     icon: TablerIcons.motorbike,
                     selected: !isCar,
                     onTap: () => onUpdated(vehicleType: 'motorcycle'),
@@ -136,12 +140,14 @@ class VehicleSectionWidget extends StatelessWidget {
 
 class _TypeButton extends StatelessWidget {
   final String label;
+  final String imageAsset;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   const _TypeButton({
     required this.label,
+    required this.imageAsset,
     required this.icon,
     required this.selected,
     required this.onTap,
@@ -154,39 +160,68 @@ class _TypeButton extends StatelessWidget {
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.squircleRadius,
-        child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+        borderRadius: AppRadius.cardRadius,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
           decoration: BoxDecoration(
-            color: selected ? AppColors.limeWash : AppColors.surface,
-            borderRadius: AppRadius.squircleRadius,
+            color: AppColors.surface,
+            borderRadius: AppRadius.cardRadius,
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.borderSubtle,
+              color: selected ? AppColors.ink : AppColors.border,
               width: selected ? 2 : 1,
             ),
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: selected ? AppColors.limeText : AppColors.textSecondary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.ink : AppColors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected ? AppColors.ink : AppColors.border,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: selected
+                        ? const Icon(
+                            TablerIcons.check,
+                            size: 11,
+                            color: AppColors.primary,
+                          )
+                        : null,
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: 62,
+                child: Image.asset(
+                  imageAsset,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Icon(
+                    icon,
+                    size: 32,
                     color: selected ? AppColors.ink : AppColors.textSecondary,
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelMedium.copyWith(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? AppColors.ink : AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -234,8 +269,8 @@ class _EvCard extends StatelessWidget {
               Switch(
                 value: isEv,
                 onChanged: onChanged,
-                activeTrackColor: AppColors.primary,
-                activeThumbColor: AppColors.surface,
+                activeTrackColor: AppColors.ink,
+                activeThumbColor: AppColors.primary,
                 inactiveTrackColor: AppColors.border,
                 inactiveThumbColor: AppColors.surface,
                 trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),

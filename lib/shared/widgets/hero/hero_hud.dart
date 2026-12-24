@@ -125,11 +125,31 @@ class HeroPanel extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelLarge.copyWith(color: AppColors.textInverse),
+                          child: ShaderMask(
+                            shaderCallback: (bounds) => LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: const [0.0, 0.88, 1.0],
+                              colors: [
+                                AppColors.textInverse,
+                                AppColors.textInverse,
+                                AppColors.textInverse.withValues(alpha: 0),
+                              ],
+                            ).createShader(bounds),
+                            blendMode: BlendMode.dstIn,
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 12),
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  style: AppTextStyles.labelLarge
+                                      .copyWith(color: AppColors.textInverse),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                         if (status != null) ...[
@@ -142,11 +162,14 @@ class HeroPanel extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(color: muted),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Text(
+                        subtitle,
+                        maxLines: 1,
+                        style: AppTextStyles.bodySmall.copyWith(color: muted),
+                      ),
                     ),
                     if (progress != null) ...[
                       const SizedBox(height: 8),

@@ -341,7 +341,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               onPressed: () => unawaited(_cancel(context, ord)),
               child: const Text('Batalkan'),
             ),
-            NineButton.obsidian(
+            NineButton(
               text: 'Bayar Sekarang',
               size: NineSize.sm,
               onPressed: () => _openPaymentForOrder(context, ord),
@@ -361,7 +361,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton.obsidian(
+            NineButton(
               text: 'Lacak Resi',
               size: NineSize.sm,
               onPressed: () => _showTrackingSheet(context, ord),
@@ -380,7 +380,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton.obsidian(
+            NineButton(
               text: 'Pesanan Diterima',
               size: NineSize.sm,
               onPressed: () => unawaited(_confirmArrival(context, ord)),
@@ -423,7 +423,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton.obsidian(
+            NineButton(
               text: 'Beli Ulang',
               size: NineSize.sm,
               onPressed: () => context.go(RouteNames.mall),

@@ -260,7 +260,12 @@ class _AccessoriesHubView extends StatelessWidget {
           const SizedBox(width: AppSpacing.space2),
           const FittedBox(
             fit: BoxFit.scaleDown,
-            child: NineStatusPill(label: 'Tertaut'),
+            child: NineStatusPill(
+                  label: 'Tertaut',
+                  tone: NineTone.green,
+                  surface: NineStatusSurface.soft,
+                  borderless: true,
+                ),
           ),
         ],
       ),
@@ -272,69 +277,57 @@ class _AccessoriesHubView extends StatelessWidget {
     AccessoryHubSummaryEntity summary,
     AccessoryCategory selected,
   ) {
-    return NineCard(
-      radius: NineCardRadius.card,
-      padding: NineCardPadding.sm,
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: AppSpacing.space2,
-                children: [
-                  for (final (category, label) in [
-                    (AccessoryCategory.all, 'Semua (${summary.totalDevicesCount})'),
-                    (AccessoryCategory.gps, 'GPS 4G (${summary.gpsCount})'),
-                    (AccessoryCategory.dashcam, 'Kamera 4K (${summary.dashcamCount})'),
-                    (AccessoryCategory.led, 'Smart LED (${summary.totalLedCount})'),
-                    (
-                      AccessoryCategory.components,
-                      'Suku Cadang (${summary.maintenanceParts.length})',
-                    ),
-                  ])
-                    FilterPill(
-                      label: label,
-                      selected: selected == category,
-                      onTap: () => context
-                          .read<AccessoriesBloc>()
-                          .add(SelectAccessoryCategoryEvent(category)),
-                    ),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              TablerIcons.car,
+              size: 16,
+              color: AppColors.ink,
+            ),
+            const SizedBox(width: AppSpacing.space2),
+            Expanded(
+              child: Text(
+                '${summary.vehicleName} • ${summary.vehiclePlate}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.space2),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.space2,
-              vertical: AppSpacing.space1,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: AppRadius.pillRadius,
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  TablerIcons.car,
-                  size: 14,
-                  color: AppColors.primaryDark,
+          ],
+        ),
+        const SizedBox(height: AppSpacing.space3),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            spacing: AppSpacing.space2,
+            children: [
+              for (final (category, label) in [
+                (AccessoryCategory.all, 'Semua (${summary.totalDevicesCount})'),
+                (AccessoryCategory.gps, 'GPS 4G (${summary.gpsCount})'),
+                (AccessoryCategory.dashcam, 'Dashcam (${summary.dashcamCount})'),
+                (AccessoryCategory.led, 'Smart LED (${summary.totalLedCount})'),
+                (
+                  AccessoryCategory.components,
+                  'Suku Cadang (${summary.maintenanceParts.length})',
                 ),
-                const SizedBox(width: AppSpacing.space1),
-                Text(
-                  summary.vehicleName,
-                  style: AppTextStyles.tabularXs.copyWith(
-                    color: AppColors.obsidian,
-                  ),
+              ])
+                FilterPill(
+                  label: label,
+                  selected: selected == category,
+                  onTap: () => context
+                      .read<AccessoriesBloc>()
+                      .add(SelectAccessoryCategoryEvent(category)),
                 ),
-              ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -366,7 +359,7 @@ class _AccessoriesHubView extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const NineArtTile(NineArt.lamp, size: 48),
+              const NineArtTile.dark(NineArt.lamp, size: 46),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(
@@ -378,23 +371,13 @@ class _AccessoriesHubView extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.labelLarge,
                     ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space2,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
-                        borderRadius: AppRadius.smRadius,
-                      ),
-                      child: Text(
-                        'ID: ${device.id}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+                    const SizedBox(height: 2),
+                    Text(
+                      device.isConnected ? 'Bluetooth BLE Terhubung' : 'Mode Siaga',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -403,7 +386,12 @@ class _AccessoriesHubView extends StatelessWidget {
               const SizedBox(width: AppSpacing.space2),
               const FittedBox(
                 fit: BoxFit.scaleDown,
-                child: NineStatusPill(label: 'Online'),
+                child: NineStatusPill(
+                  label: 'Online',
+                  tone: NineTone.green,
+                  surface: NineStatusSurface.soft,
+                  borderless: true,
+                ),
               ),
             ],
           ),
@@ -469,39 +457,18 @@ class _AccessoriesHubView extends StatelessWidget {
         children: [
           Row(
             children: [
-              const NineArtTile(NineArt.gps, size: 48),
+              const NineArtTile.dark(NineArt.gps, size: 46),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.space2,
-                      runSpacing: AppSpacing.space1,
-                      children: [
-                        Text(gps.name, style: AppTextStyles.labelLarge),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.space2,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
-                            borderRadius: AppRadius.smRadius,
-                          ),
-                          child: Text(
-                            'UUID: ${gps.serial}',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    Text(gps.name, style: AppTextStyles.labelLarge),
                     const SizedBox(height: 2),
                     Text(
-                      'Baterai ${gps.batteryPercent}% • Sisa Kuota ${AccessoryFormatters.quota(gps.quotaRemainingMb)}',
+                      'Baterai ${gps.batteryPercent}% • Kuota ${AccessoryFormatters.quota(gps.quotaRemainingMb)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -515,12 +482,18 @@ class _AccessoriesHubView extends StatelessWidget {
                 child: NineStatusPill(
                   label: gps.isOnline ? 'Online' : 'Offline',
                   tone: gps.isOnline ? NineTone.green : NineTone.danger,
+                  surface: NineStatusSurface.soft,
+                  borderless: true,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.space3),
-          Text(gps.lastAddress, style: AppTextStyles.labelMedium),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Text(gps.lastAddress, style: AppTextStyles.labelMedium),
+          ),
         ],
       ),
     );
@@ -580,39 +553,18 @@ class _AccessoriesHubView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const NineArtTile(NineArt.dashcam, size: 48),
+          const NineArtTile.dark(NineArt.dashcam, size: 46),
           const SizedBox(width: AppSpacing.space3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.space2,
-                  runSpacing: AppSpacing.space1,
-                  children: [
-                    Text(dashcam.name, style: AppTextStyles.labelLarge),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space2,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
-                        borderRadius: AppRadius.smRadius,
-                      ),
-                      child: Text(
-                        'UUID: ${dashcam.serial}',
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                Text(dashcam.name, style: AppTextStyles.labelLarge),
                 const SizedBox(height: 2),
                 Text(
-                  'Baterai ${dashcam.batteryPercent}% • Sisa Kuota ${AccessoryFormatters.quota(dashcam.quotaRemainingMb)}',
+                  'Baterai ${dashcam.batteryPercent}% • Kuota ${AccessoryFormatters.quota(dashcam.quotaRemainingMb)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -626,6 +578,8 @@ class _AccessoriesHubView extends StatelessWidget {
             child: NineStatusPill(
               label: dashcam.isOnline ? 'Online' : 'Offline',
               tone: dashcam.isOnline ? NineTone.green : NineTone.danger,
+              surface: NineStatusSurface.soft,
+              borderless: true,
             ),
           ),
         ],
@@ -667,7 +621,12 @@ class _AccessoriesHubView extends StatelessWidget {
               const SizedBox(width: AppSpacing.space2),
               const FittedBox(
                 fit: BoxFit.scaleDown,
-                child: NineStatusPill(label: 'Online'),
+                child: NineStatusPill(
+                  label: 'Online',
+                  tone: NineTone.green,
+                  surface: NineStatusSurface.soft,
+                  borderless: true,
+                ),
               ),
             ],
           ),

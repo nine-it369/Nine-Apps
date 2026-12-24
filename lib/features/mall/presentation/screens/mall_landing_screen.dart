@@ -211,7 +211,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
     return LightStatusBar(
       child: NinePatternHeader(
         title: 'Nine Mall Official Store',
-        subtitle: '100% Suku Cadang Resmi & Garansi Nasional',
+        subtitle: 'Suku Cadang Resmi & Garansi Nasional',
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         actions: [
           HeaderIconButton(

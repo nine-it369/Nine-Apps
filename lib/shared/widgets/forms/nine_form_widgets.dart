@@ -106,12 +106,16 @@ class NineSquareIconButton extends StatelessWidget {
   }
 }
 
-/// Icon, title and helper text above a hairline, used on form cards.
+/// Numbered obsidian badge (or monochrome icon), title and helper text above a
+/// hairline, matching `D:\Garage Website\Frontend\app\components\booking`.
 class NineCardHeader extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// Optional 2-digit step badge (e.g. `'01'`, `'02'`) styled in solid Obsidian.
+  final String? stepNumber;
 
   const NineCardHeader({
     super.key,
@@ -119,40 +123,47 @@ class NineCardHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.stepNumber,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.ink,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: stepNumber != null
+                ? Text(
+                    stepNumber!,
+                    style: AppTextStyles.tabularSmall.copyWith(
+                      color: AppColors.textInverse,
+                    ),
+                  )
+                : Icon(icon, size: 16, color: AppColors.textInverse),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(icon, size: 17, color: AppColors.limeText),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: AppTextStyles.h3,
-                      ),
-                    ),
-                  ],
+                Text(
+                  title,
+                  style: AppTextStyles.labelLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
@@ -634,14 +645,18 @@ class NineOptionPanel extends StatelessWidget {
   }
 }
 
-/// Lime (or white, outlined) pill action. A [height] below 48 only changes how it looks: the
-/// touch area stays 48px.
+/// Obsidian Black primary (or white outlined secondary) pill action.
+/// A [height] below 48 only changes how it looks: the touch area stays 48px
+/// per Apple Human Interface Guidelines.
 class NinePillButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? leading;
   final IconData? trailing;
   final bool secondary;
+
+  /// Crisp white fill with black ink, for primary actions placed on dark Obsidian cards.
+  final bool onDark;
   final bool isLoading;
   final double height;
 
@@ -655,6 +670,7 @@ class NinePillButton extends StatelessWidget {
     this.leading,
     this.trailing,
     this.secondary = false,
+    this.onDark = false,
     this.isLoading = false,
     this.height = 48,
     this.compact = false,
@@ -662,8 +678,16 @@ class NinePillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const foreground = AppColors.ink;
-    final background = secondary ? AppColors.surface : AppColors.primary;
+    final (background, foreground, borderColor) = switch ((secondary, onDark)) {
+      (true, true) => (
+          AppColors.textInverse.withValues(alpha: 0.12),
+          AppColors.textInverse,
+          AppColors.textInverse.withValues(alpha: 0.2),
+        ),
+      (true, false) => (AppColors.surface, AppColors.ink, AppColors.border),
+      (false, true) => (AppColors.surface, AppColors.ink, null),
+      (false, false) => (AppColors.ink, AppColors.textInverse, null),
+    };
     // Loading keeps the full colours; only a missing action looks disabled.
     final fade = onPressed == null && !isLoading ? 0.45 : 1.0;
     return FilledButton(
@@ -673,7 +697,7 @@ class NinePillButton extends StatelessWidget {
         foregroundColor: foreground,
         disabledBackgroundColor: background.withValues(alpha: fade),
         disabledForegroundColor: foreground.withValues(alpha: fade),
-        side: secondary ? const BorderSide(color: AppColors.border) : null,
+        side: borderColor != null ? BorderSide(color: borderColor) : null,
         minimumSize: Size(0, height),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         tapTargetSize: MaterialTapTargetSize.padded,

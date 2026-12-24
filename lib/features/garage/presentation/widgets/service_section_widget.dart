@@ -125,9 +125,16 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
         children: [
           NineCardHeader(
             icon: TablerIcons.tool,
+            stepNumber: '03',
             title: 'Katalog Servis & Modifikasi',
             subtitle: 'Pilih paket lengkap atau jasa instalasi mandiri',
-            trailing: NineTinyPill.green('${state.selectedItemCount} Terpilih'),
+            trailing: NineTinyPill(
+              '${state.selectedItemCount} Terpilih',
+              background: state.selectedItemCount > 0 ? AppColors.ink : AppColors.surfaceSubtle,
+              foreground: state.selectedItemCount > 0
+                  ? AppColors.primary
+                  : AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 16),
           _buildTabs(),

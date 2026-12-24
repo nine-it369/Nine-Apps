@@ -7,6 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../../accessories/presentation/widgets/iot_modals.dart';
 import '../../domain/entities/dashcam_entities.dart';
 import '../blocs/dashcam_bloc.dart';
@@ -115,10 +117,11 @@ class DashcamDetailScreen extends StatelessWidget {
         ? 'Kamera Depan 4K'
         : 'Kamera Belakang 1080p';
 
-    return SizedBox(
-      height: 300,
-      width: double.infinity,
-      child: ColoredBox(
+    return LightStatusBar(
+      child: SizedBox(
+        height: 300,
+        width: double.infinity,
+        child: ColoredBox(
         color: NineColors.stageDark,
         child: Stack(
           fit: StackFit.expand,
@@ -315,6 +318,7 @@ class DashcamDetailScreen extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -387,13 +391,10 @@ class DashcamDetailScreen extends StatelessWidget {
               final selected = state.selectedFilter == cat;
               return Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.space2),
-                child: NineButton(
-                  text: _categoryLabel(cat),
-                  size: NineSize.sm,
-                  variant: selected
-                      ? NineButtonVariant.primary
-                      : NineButtonVariant.secondary,
-                  onPressed: () => context
+                child: FilterPill(
+                  label: _categoryLabel(cat),
+                  selected: selected,
+                  onTap: () => context
                       .read<DashcamBloc>()
                       .add(FilterDashcamClipsEvent(cat)),
                 ),

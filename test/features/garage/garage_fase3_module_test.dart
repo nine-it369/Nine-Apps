@@ -577,11 +577,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Layanan Reservasi & Instalasi Resmi Nine'), findsOneWidget);
-        expect(find.text('Pilihan Paket Bengkel'), findsOneWidget);
-        expect(find.text('#BK-SUR-202611'), findsOneWidget);
+        expect(find.text('Reservasi & Instalasi Resmi Nine'), findsOneWidget);
+        expect(find.text('Mulai Booking Baru'), findsOneWidget);
         // Walk the lazily built list to the end so every section is laid out.
-        for (final text in ['Arcadia Daan Mogot', 'Tanya Estimasi Biaya Servis']) {
+        for (final text in [
+          'Pilihan Paket Bengkel',
+          '#BK-SUR-202611',
+          'Arcadia Daan Mogot',
+          'Tanya Estimasi Biaya Servis',
+        ]) {
           await tester.scrollUntilVisible(
             find.text(text),
             200,

@@ -7,6 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../../accessories/presentation/widgets/iot_modals.dart';
 import '../../domain/entities/gps_entities.dart';
 import '../blocs/gps_bloc.dart';
@@ -86,10 +88,11 @@ class _GeofenceScreenState extends State<GeofenceScreen> {
   }
 
   Widget _buildInteractiveMap(BuildContext context, GpsState state) {
-    return SizedBox(
-      height: 350,
-      width: double.infinity,
-      child: LayoutBuilder(
+    return LightStatusBar(
+      child: SizedBox(
+        height: 350,
+        width: double.infinity,
+        child: LayoutBuilder(
         builder: (context, constraints) {
           return GestureDetector(
             onTapDown: (details) {
@@ -195,6 +198,7 @@ class _GeofenceScreenState extends State<GeofenceScreen> {
           );
         },
       ),
+      ),
     );
   }
 
@@ -211,13 +215,10 @@ class _GeofenceScreenState extends State<GeofenceScreen> {
               final selected = state.selectedCategory == cat;
               return Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.space2),
-                child: NineButton(
-                  text: _categoryLabel(cat),
-                  size: NineSize.sm,
-                  variant: selected
-                      ? NineButtonVariant.primary
-                      : NineButtonVariant.secondary,
-                  onPressed: () => context
+                child: FilterPill(
+                  label: _categoryLabel(cat),
+                  selected: selected,
+                  onTap: () => context
                       .read<GpsBloc>()
                       .add(SelectGeofenceCategoryEvent(cat)),
                 ),
@@ -329,7 +330,7 @@ class _GeofenceScreenState extends State<GeofenceScreen> {
             ),
             const SizedBox(width: AppSpacing.space2),
             Expanded(
-              child: NineButton(
+              child: NineButton.obsidian(
                 text: 'Simpan Area',
                 size: NineSize.sm,
                 leadingIcon: const Icon(TablerIcons.check, size: 16),

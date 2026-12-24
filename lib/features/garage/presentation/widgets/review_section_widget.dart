@@ -65,6 +65,7 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
             children: [
               NineCardHeader(
                 icon: TablerIcons.file_text,
+                stepNumber: '05',
                 title: 'Ringkasan Pemesanan',
                 trailing: Semantics(
                   label: 'Slot ditahan selama ${_clock(s.reviewSecondsRemaining)}',

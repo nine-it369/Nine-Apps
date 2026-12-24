@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
 import '../../../accessories/presentation/widgets/iot_modals.dart';
 import '../../domain/entities/gps_entities.dart';
 import '../blocs/gps_bloc.dart';
@@ -96,10 +97,11 @@ class GpsDetailScreen extends StatelessWidget {
     GpsState state,
     GpsTelemetryEntity telemetry,
   ) {
-    return SizedBox(
-      height: 360,
-      width: double.infinity,
-      child: ColoredBox(
+    return LightStatusBar(
+      child: SizedBox(
+        height: 360,
+        width: double.infinity,
+        child: ColoredBox(
         color: NineColors.stageDark,
         child: Stack(
           fit: StackFit.expand,
@@ -181,6 +183,7 @@ class GpsDetailScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -285,12 +288,15 @@ class GpsDetailScreen extends StatelessWidget {
                 ),
               ),
               alignment: Alignment.centerLeft,
-              child: Text(
-                '${telemetry.activeZoneName} • ${telemetry.isInsideZone ? 'Di Dalam Area' : 'Di Luar Area'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textInverse,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Text(
+                  '${telemetry.activeZoneName} • ${telemetry.isInsideZone ? 'Di Dalam Area' : 'Di Luar Area'}',
+                  maxLines: 1,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: AppColors.textInverse,
+                  ),
                 ),
               ),
             ),
@@ -325,7 +331,15 @@ class GpsDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(telemetry.address, style: AppTextStyles.labelLarge),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Text(
+                      telemetry.address,
+                      maxLines: 1,
+                      style: AppTextStyles.labelLarge,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.space1),
                   Text(
                     '${telemetry.latitude.toStringAsFixed(5)}, ${telemetry.longitude.toStringAsFixed(5)}',
@@ -337,7 +351,7 @@ class GpsDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            NineButton(
+            NineButton.obsidian(
               iconOnly: true,
               size: NineSize.sm,
               icon: const Icon(TablerIcons.share, size: 18),

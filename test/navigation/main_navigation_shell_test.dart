@@ -88,7 +88,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nine Mall Official Store'), findsOneWidget);
-      expect(find.text('100% Suku Cadang Resmi & Garansi Nasional'), findsOneWidget);
+      expect(find.text('Suku Cadang Resmi & Garansi Nasional'), findsOneWidget);
       // Mall API is unreachable in widget tests: the screen says so and shows
       // no fabricated flash-sale/voucher cards.
       expect(find.text('Katalog Belum Tersedia'), findsOneWidget);

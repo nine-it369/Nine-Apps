@@ -206,7 +206,7 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-/// Lime invitation to the official workshops.
+/// Luxury Obsidian invitation to the official workshops.
 class _ServiceBanner extends StatelessWidget {
   const _ServiceBanner();
 
@@ -217,62 +217,98 @@ class _ServiceBanner extends StatelessWidget {
       child: NineSpringTap(
         onTap: () => _pushRoute(context, RouteNames.garage),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 158),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            color: AppColors.obsidian,
             borderRadius: AppRadius.dialogRadius,
+            border: Border.all(
+              color: AppColors.textInverse.withValues(alpha: 0.12),
+            ),
           ),
           child: Stack(
             children: [
-              Positioned(
-                right: -40,
-                top: -30,
-                bottom: -30,
-                width: 190,
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/service_obsidian_hero.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  errorBuilder: (_, _, _) => const ColoredBox(color: AppColors.obsidian),
+                ),
+              ),
+              Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.textInverse.withValues(alpha: 0.22),
-                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: const [0.0, 0.52, 1.0],
+                      colors: [
+                        AppColors.obsidian,
+                        AppColors.obsidian.withValues(alpha: 0.88),
+                        AppColors.obsidian.withValues(alpha: 0.12),
+                      ],
+                    ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Waktunya Servis?',
-                            style: AppTextStyles.h3.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Pilih bengkel resmi dan jam yang pas untukmu.',
-                            style: AppTextStyles.bodyCompact.copyWith(color: AppColors.ink),
-                          ),
-                          const SizedBox(height: 12),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.ink,
-                              borderRadius: AppRadius.pillRadius,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              child: Text(
-                                'Atur Jadwal',
-                                style: AppTextStyles.labelMedium
-                                    .copyWith(color: AppColors.textInverse),
-                              ),
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'Waktunya Servis?',
+                      style: AppTextStyles.h3.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textInverse,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    const NineArtImage(NineArt.car, size: 96),
+                    const SizedBox(height: 4),
+                    FractionallySizedBox(
+                      widthFactor: 0.62,
+                      child: Text(
+                        'Reservasi bengkel resmi sesuai jadwalmu.',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodyCompact.copyWith(
+                          color: AppColors.textInverse.withValues(alpha: 0.72),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: AppRadius.pillRadius,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 9,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Atur Jadwal',
+                              style: AppTextStyles.labelMedium.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              TablerIcons.arrow_right,
+                              size: 15,
+                              color: AppColors.ink,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -317,7 +353,7 @@ class _ActivityRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     activity.subtitle,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyCompact,
                   ),

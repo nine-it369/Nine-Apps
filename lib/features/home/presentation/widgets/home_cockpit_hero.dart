@@ -200,31 +200,47 @@ class _HudPillButton extends StatelessWidget {
       child: NineSpringTap(
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.obsidian.withValues(alpha: 0.92),
             borderRadius: AppRadius.pillRadius,
-            border: Border.all(color: isOpen ? AppColors.primary : AppColors.surface, width: 2),
+            border: Border.all(
+              color: isOpen
+                  ? AppColors.primary
+                  : AppColors.textInverse.withValues(alpha: 0.16),
+              width: isOpen ? 1.5 : 1,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              NineArtImage(art, size: 24),
+              NineArtImage(
+                art,
+                size: 18,
+                color: art.accent ? AppColors.primary : AppColors.textInverse,
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTextStyles.labelMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textInverse,
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
               AnimatedRotation(
                 turns: isOpen ? 0.5 : 0,
                 duration: const Duration(milliseconds: 180),
-                child: const Icon(TablerIcons.chevron_down, size: 14, color: AppColors.ink),
+                child: Icon(
+                  TablerIcons.chevron_down,
+                  size: 14,
+                  color: AppColors.textInverse.withValues(alpha: 0.72),
+                ),
               ),
             ],
           ),

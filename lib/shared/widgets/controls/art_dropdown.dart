@@ -27,7 +27,7 @@ class ArtDropdownItem {
 /// Menu that unfolds right under the control made by [builder].
 class ArtDropdown extends StatelessWidget {
   /// Menu width; it shrinks on narrow screens.
-  static const double _maxWidth = 296;
+  static const double _maxWidth = 324;
   static const double _shadowRoom = 16;
 
   final List<ArtDropdownItem> items;

@@ -25,8 +25,9 @@ class FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch ((onDark, selected)) {
-      (_, true) => (AppColors.primary, AppColors.ink),
-      (true, false) => (AppColors.textInverse.withValues(alpha: 0.15), AppColors.textInverse),
+      (true, true) => (AppColors.surface, AppColors.ink),
+      (false, true) => (AppColors.ink, AppColors.textInverse),
+      (true, false) => (AppColors.textInverse.withValues(alpha: 0.14), AppColors.textInverse),
       (false, false) => (AppColors.surface, AppColors.ink),
     };
     return Semantics(

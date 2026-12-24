@@ -81,7 +81,7 @@ class GarageLandingScreen extends StatelessWidget {
             LightStatusBar(
               child: NinePatternHeader(
                 title: 'Booking',
-                subtitle: 'Layanan Reservasi & Instalasi Resmi Nine',
+                subtitle: 'Reservasi & Instalasi Resmi Nine',
                 pattern: NinePatternKind.circuitTrace,
                 leading: NineBackButton.glass(onPressed: () => _close(context)),
                 actions: [
@@ -127,6 +127,11 @@ class GarageLandingScreen extends StatelessWidget {
     final booking = state.activeBookings.firstOrNull;
 
     final sections = <Widget>[
+      _BookingPortalCard(
+        onStartBooking: () => book(),
+        onCheckTicket: () => _push(context, RouteNames.ticketLookup),
+        onHistory: () => _push(context, RouteNames.garageSpk),
+      ),
       if (state.packages.isNotEmpty)
         _PackagesSection(packages: state.packages, onBook: book),
       if (booking != null)
@@ -173,6 +178,115 @@ class GarageLandingScreen extends StatelessWidget {
   }
 }
 
+class _BookingPortalCard extends StatelessWidget {
+  final VoidCallback onStartBooking;
+  final VoidCallback onCheckTicket;
+  final VoidCallback onHistory;
+
+  const _BookingPortalCard({
+    required this.onStartBooking,
+    required this.onCheckTicket,
+    required this.onHistory,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.obsidian,
+        borderRadius: AppRadius.dialogRadius,
+        border: Border.all(
+          color: AppColors.textInverse.withValues(alpha: 0.12),
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/service_obsidian_hero.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              errorBuilder: (_, _, _) => const ColoredBox(color: AppColors.obsidian),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  stops: const [0.0, 0.62, 1.0],
+                  colors: [
+                    AppColors.obsidian,
+                    AppColors.obsidian.withValues(alpha: 0.92),
+                    AppColors.obsidian.withValues(alpha: 0.35),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Booking Servis & Instalasi',
+                  style: AppTextStyles.h3.copyWith(
+                    color: AppColors.textInverse,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Pilih kendaraan, layanan bengkel resmi, dan slot jadwal dalam 5 langkah.',
+                  style: AppTextStyles.bodyCompact.copyWith(
+                    color: AppColors.textInverse.withValues(alpha: 0.72),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                NinePillButton(
+                  label: 'Mulai Booking Baru',
+                  trailing: TablerIcons.arrow_right,
+                  onDark: true,
+                  onPressed: onStartBooking,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: NinePillButton(
+                        label: 'Cek SPK',
+                        leading: TablerIcons.search,
+                        secondary: true,
+                        onDark: true,
+                        height: 42,
+                        onPressed: onCheckTicket,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: NinePillButton(
+                        label: 'Riwayat',
+                        leading: TablerIcons.history,
+                        secondary: true,
+                        onDark: true,
+                        height: 42,
+                        onPressed: onHistory,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PackagesSection extends StatelessWidget {
   final List<PackageEntity> packages;
   final void Function([BookingArgs? args]) onBook;
@@ -185,8 +299,7 @@ class _PackagesSection extends StatelessWidget {
       children: [
         SectionTitle(
           'Pilihan Paket Bengkel',
-          subtitle: 'Paket lengkap suku cadang + jasa instalasi & garansi resmi',
-          badge: const NineTinyPill('Jasa + part', background: AppColors.primary),
+          subtitle: 'Suku cadang & jasa instalasi bergaransi resmi',
           action: 'Lihat Semua',
           onAction: onBook,
         ),
@@ -216,31 +329,26 @@ class _PackageCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: AppRadius.squircleRadius,
-                  border: Border.all(color: AppColors.borderSubtle),
+              ClipRRect(
+                borderRadius: AppRadius.squircleRadius,
+                child: SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: NineNetworkImage.directus(
+                    package.thumbnailId,
+                    width: 72,
+                    fit: BoxFit.cover,
+                    placeholderIcon: TablerIcons.tool,
+                  ),
                 ),
-                child: NineNetworkImage.directus(package.thumbnailId, width: 72),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        NineTinyPill('${package.estimatedMinutes(false)} MENIT'),
-                        const NineTinyPill.green('Cabang resmi'),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
+                    NineTinyPill('${package.estimatedMinutes(false)} MENIT'),
+                    const SizedBox(height: 6),
                     Text(
                       package.name,
                       maxLines: 2,

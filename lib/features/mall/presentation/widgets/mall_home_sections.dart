@@ -41,7 +41,11 @@ class MallBannerCarousel extends StatelessWidget {
             borderRadius: AppRadius.cardRadius,
             child: ColoredBox(
               color: AppColors.headerCarbon,
-              child: NineNetworkImage(url, width: MediaQuery.sizeOf(context).width),
+              child: NineNetworkImage(
+                url,
+                width: MediaQuery.sizeOf(context).width,
+                fallbackAsset: 'assets/mall/banner_nine_autoseries.png',
+              ),
             ),
           ),
         );

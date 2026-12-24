@@ -103,7 +103,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.ink,
-          foregroundColor: AppColors.textInverse,
+          foregroundColor: AppColors.ink,
           elevation: 0,
           // Never an infinite width: that breaks buttons inside a Row.
           minimumSize: const Size(64, 48),
