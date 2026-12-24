@@ -68,7 +68,7 @@ class BookingSummaryCard extends StatelessWidget {
           Row(
             children: [
               const Icon(TablerIcons.map_pin, size: 14, color: AppColors.limeText),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   booking.workshopName ?? 'Nine Garage',
@@ -80,7 +80,7 @@ class BookingSummaryCard extends StatelessWidget {
               const SizedBox(width: 8),
               if (showVehicle) ...[
                 const Icon(TablerIcons.car, size: 14, color: AppColors.ink),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     vehicle,
@@ -92,7 +92,7 @@ class BookingSummaryCard extends StatelessWidget {
               ] else
                 Text(
                   CurrencyFormatter.format(booking.totalAmount),
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
             ],
           ),

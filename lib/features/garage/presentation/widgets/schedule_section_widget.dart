@@ -67,7 +67,7 @@ class ScheduleSectionWidget extends StatelessWidget {
             title: 'Pilih Cabang Bengkel Resmi',
             subtitle: 'Dilengkapi pit modifikasi & teknisi bersertifikasi',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           for (final ws in workshops) ...[
             _BranchCard(
               workshop: ws,
@@ -93,7 +93,7 @@ class ScheduleSectionWidget extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: 14,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final date = DateTime(today.year, today.month, today.day + 1 + i);
                 return _DateChip(
@@ -160,7 +160,7 @@ class ScheduleSectionWidget extends StatelessWidget {
               },
             ),
           if (errors['hour'] != null) _ErrorLine(errors['hour']!),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _EstimateBox(
             minutes: estimatedMinutes,
             startHour: selectedHour,
@@ -178,7 +178,7 @@ class _SectionDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.only(top: 4, bottom: 10),
+        padding: EdgeInsets.only(top: 4, bottom: 12),
         child: Divider(height: 1, color: AppColors.borderSubtle),
       );
 }
@@ -190,7 +190,7 @@ class _ErrorLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.only(top: 8),
         child: Text(
           text,
           style: AppTextStyles.caption.copyWith(
@@ -258,7 +258,7 @@ class _BranchCard extends StatelessWidget {
                     child: Text(
                       workshop.name,
                       style: AppTextStyles.labelMedium.copyWith(
-                        fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -321,14 +321,14 @@ class _DateChip extends StatelessWidget {
                 Text(
                   DateTimeUtils.dayAbbreviation(date),
                   style: AppTextStyles.caption.copyWith(
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected ? AppColors.limeText : AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   date.day.toString().padLeft(2, '0'),
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -371,7 +371,7 @@ class _SlotButton extends StatelessWidget {
           borderRadius: AppRadius.squircleRadius,
           child: Container(
             height: 46,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? AppColors.surface : AppColors.surfaceMuted,
@@ -389,7 +389,7 @@ class _SlotButton extends StatelessWidget {
                   Text(
                     '${slot.hour} WIB',
                     style: AppTextStyles.labelMedium.copyWith(
-                      fontWeight: enabled ? FontWeight.w800 : FontWeight.w500,
+                      fontWeight: enabled ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                   Text(
@@ -452,7 +452,7 @@ class _EstimateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
         borderRadius: AppRadius.squircleRadius,
@@ -462,14 +462,14 @@ class _EstimateBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(TablerIcons.clock_check, size: 17, color: AppColors.ink),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Estimasi Pengerjaan: ~$minutes Menit (${_hours(minutes)})',
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(

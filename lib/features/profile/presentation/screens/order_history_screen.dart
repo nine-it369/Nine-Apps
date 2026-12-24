@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
@@ -16,6 +15,8 @@ import '../../domain/entities/customer_order_summary_entity.dart';
 import '../blocs/profile_bloc.dart';
 import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/centered_message.dart';
 
 /// SCR-14: Mall Order History Screen (`/profile/orders`).
 class OrderHistoryScreen extends StatefulWidget {
@@ -104,7 +105,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   if (state.orders.isEmpty && ordersError != null) {
                     return Padding(
                       padding: const EdgeInsets.all(AppSpacing.screenGutter),
-                      child: Center(
+                      child: CenteredMessage(
                         child: NineErrorState(
                           title: 'Riwayat Pesanan Belum Dapat Dimuat',
                           message: ordersError,
@@ -118,7 +119,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   if (filteredOrders.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.all(AppSpacing.screenGutter),
-                      child: Center(
+                      child: CenteredMessage(
                         child: NineEmptyState(
                           title: state.orders.isEmpty
                               ? 'Belum ada transaksi di Nine Mall'
@@ -180,42 +181,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenGutter,
-        vertical: AppSpacing.space2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
       child: Row(
-        children: filters.map((filter) {
-          final isSelected = _activeFilter == filter;
-          return Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.space2),
-            child: NineSpringTap(
+        spacing: AppSpacing.space2,
+        children: [
+          for (final filter in filters)
+            FilterPill(
+              label: _filterLabel(filter),
+              selected: _activeFilter == filter,
               onTap: () => setState(() => _activeFilter = filter),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.space3,
-                  vertical: AppSpacing.space2,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.ink
-                      : AppColors.surfaceSubtle,
-                  borderRadius: AppRadius.pillRadius,
-                ),
-                child: Text(
-                  _filterLabel(filter),
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: isSelected
-                        ? AppColors.textInverse
-                        : AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
             ),
-          );
-        }).toList(),
+        ],
       ),
     );
   }

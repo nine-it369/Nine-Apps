@@ -11,6 +11,7 @@ import '../../domain/entities/package_entity.dart';
 import '../../domain/entities/service_entity.dart';
 import '../../domain/entities/variant_entity.dart';
 import '../blocs/booking_state.dart';
+import '../../../../shared/widgets/controls/segmented_tabs.dart';
 import 'child_variant_selector.dart';
 
 /// Step 3: bundles, services and parts with inline sub-variant pickers.
@@ -101,9 +102,9 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
             subtitle: 'Pilih paket lengkap atau jasa instalasi mandiri',
             trailing: NineTinyPill.green('${state.selectedItemCount} Terpilih'),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _buildTabs(),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           NineFormField(
             value: _query,
             hint: 'Cari di ${_tabs[_tab].toLowerCase()}',
@@ -129,7 +130,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
               ),
             )
           else ...[
-            for (final card in cards.take(_visible)) ...[card, const SizedBox(height: 10)],
+            for (final card in cards.take(_visible)) ...[card, const SizedBox(height: 12)],
             if (cards.length > _visible)
               NinePillButton(
                 label: 'Tampilkan ${cards.length - _visible} lainnya',
@@ -139,7 +140,7 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
                 onPressed: () => setState(() => _visible += _pageSize),
               ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _buildSummary(names, error),
         ],
       ),
@@ -147,53 +148,14 @@ class _ServiceSectionWidgetState extends State<ServiceSectionWidget> {
   }
 
   Widget _buildTabs() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        borderRadius: AppRadius.squircleRadius,
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < _tabs.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == _tab,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() {
-                    _tab = i;
-                    _visible = _pageSize;
-                    _query = '';
-                  }),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    height: 40,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: i == _tab ? AppColors.ink : Colors.transparent,
-                      borderRadius: AppRadius.mdRadius,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _tabs[i],
-                        style: AppTextStyles.bodySmall.copyWith(
-                          fontWeight: i == _tab ? FontWeight.w800 : FontWeight.w500,
-                          color: i == _tab ? AppColors.textInverse : AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+    return SegmentedTabs(
+      labels: _tabs,
+      selected: _tab,
+      onChanged: (i) => setState(() {
+        _tab = i;
+        _visible = _pageSize;
+        _query = '';
+      }),
     );
   }
 
@@ -374,7 +336,7 @@ class _OptionCard extends StatelessWidget {
           child: InkWell(
             onTap: enabled ? onTap : null,
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -387,7 +349,7 @@ class _OptionCard extends StatelessWidget {
                           children: [
                             if (badges.isNotEmpty || soldOut) ...[
                               Wrap(
-                                spacing: 6,
+                                spacing: 8,
                                 runSpacing: 4,
                                 children: [
                                   if (soldOut)
@@ -405,12 +367,12 @@ class _OptionCard extends StatelessWidget {
                                     ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
                             ],
                             Text(
                               title,
                               style: AppTextStyles.labelMedium
-                                  .copyWith(fontWeight: FontWeight.w800),
+                                  .copyWith(fontWeight: FontWeight.w700),
                             ),
                             if (description.isNotEmpty) ...[
                               const SizedBox(height: 2),
@@ -440,7 +402,7 @@ class _OptionCard extends StatelessWidget {
                           Text(
                             CurrencyFormatter.format(price),
                             style: AppTextStyles.labelMedium
-                                .copyWith(fontWeight: FontWeight.w800),
+                                .copyWith(fontWeight: FontWeight.w700),
                           ),
                           if (originalPrice > price)
                             Text(
@@ -533,7 +495,7 @@ class _CatalogSkeleton extends StatelessWidget {
           for (var i = 0; i < 3; i++)
             Container(
               height: 92,
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceSubtle,
                 borderRadius: AppRadius.squircleRadius,

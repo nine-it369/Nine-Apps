@@ -165,7 +165,7 @@ class _BookingStepperViewState extends State<_BookingStepperView> {
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
                                       _buildStep(state, bloc),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 16),
                                       _buildActions(state, bloc),
                                     ],
                                   ),
@@ -306,7 +306,7 @@ class _BookingStepperViewState extends State<_BookingStepperView> {
             onPressed: busy ? null : () => _back(state),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: NinePillButton(
             label: const {2: 'Pilih Layanan', 3: 'Pilih Jadwal'}[state.currentStep] ??

@@ -76,35 +76,39 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Listed one by one: a folder entry would ship every unused file in the app.
   assets:
-    - assets/images/
-    - assets/mall/
-    - assets/videos/
+    - assets/images/dashcam_car_stream.jpg
+    - assets/images/gps_map_view.jpg
+    - assets/images/leaderboard_november_banner.jpg
+    - assets/images/nine-garage-daan-mogot.webp
+    - assets/mall/banner_nine_autoseries.png
+    - assets/mall/poster_biled.webp
+    - assets/mall/poster_karpet.webp
+    - assets/mall/poster_tembak.webp
 
-  # nine_ui_app widgets ask for "PlusJakartaSans" without a package prefix, so the
-  # app has to declare the family as well.
+  # nine_ui_app widgets ask for "PlusJakartaSans" by name. The second family answers
+  # with the same files, so the whole app uses Instrument Sans.
   fonts:
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InstrumentSans-Bold.ttf
+          weight: 700
     - family: PlusJakartaSans
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
-          weight: 800
-    - family: JetBrainsMono
-      fonts:
-        - asset: assets/fonts/JetBrainsMono-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/JetBrainsMono-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+        - asset: assets/fonts/InstrumentSans-Bold.ttf
           weight: 700
 
   # An image asset can refer to one or more resolution-specific "variants", see

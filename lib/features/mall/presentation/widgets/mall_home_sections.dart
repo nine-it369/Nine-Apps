@@ -15,6 +15,9 @@ import '../blocs/mall_bloc.dart';
 import '../blocs/mall_catalog_cubit.dart';
 import '../blocs/mall_event.dart';
 import '../blocs/mall_state.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 import 'mall_shared_widgets.dart';
 import 'mall_video_player.dart';
 
@@ -36,7 +39,7 @@ class MallBannerCarousel extends StatelessWidget {
             borderRadius: AppRadius.cardRadius,
             child: ColoredBox(
               color: AppColors.headerCarbon,
-              child: MallProductImage(imageUrl: url),
+              child: NineNetworkImage(url, width: MediaQuery.sizeOf(context).width),
             ),
           ),
         );
@@ -88,12 +91,12 @@ class _MallAwbTrackerState extends State<MallAwbTracker> {
                   'Lacak Pengiriman Pesanan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -108,14 +111,12 @@ class _MallAwbTrackerState extends State<MallAwbTracker> {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                width: 92,
-                child: NinePillButton(
-                  label: 'Lacak',
-                  height: 44,
-                  isLoading: isTracking,
-                  onPressed: _track,
-                ),
+              NinePillButton(
+                compact: true,
+                label: 'Lacak',
+                height: 44,
+                isLoading: isTracking,
+                onPressed: _track,
               ),
             ],
           ),
@@ -182,7 +183,7 @@ class _MallExploreSectionState extends State<MallExploreSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MallSectionTitle(
+          SectionTitle(
             'JELAJAHI PRODUK KAMI',
             onAction: () => widget.onSeeAll(_child ?? _parent),
           ),
@@ -195,7 +196,7 @@ class _MallExploreSectionState extends State<MallExploreSection> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final parent in parents) ...[
-                    if (parent != parents.first) const SizedBox(width: 10),
+                    if (parent != parents.first) const SizedBox(width: 12),
                     _CategoryCard(
                       category: parent,
                       selected: parent.id == _parent.id,
@@ -207,7 +208,7 @@ class _MallExploreSectionState extends State<MallExploreSection> {
             ),
           ),
           if (_parent.children.length > 1) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             DecoratedBox(
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
@@ -232,7 +233,7 @@ class _MallExploreSectionState extends State<MallExploreSection> {
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           BlocBuilder<MallCatalogCubit, MallCatalogState>(
             bloc: _products,
             builder: (context, state) => switch (state.status) {
@@ -287,7 +288,7 @@ class _CategoryCard extends StatelessWidget {
       child: SizedBox(
         width: 92,
         child: BentoCard(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           borderColor: selected ? AppColors.primary : null,
           borderWidth: selected ? 2 : 1,
           onTap: onTap,
@@ -302,14 +303,14 @@ class _CategoryCard extends StatelessWidget {
                 ),
                 child: Icon(_icon, size: 20, color: AppColors.ink),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 category.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.labelSmall.copyWith(
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  fontWeight: FontWeight.w700,
                   color: selected ? AppColors.ink : AppColors.textSecondary,
                   height: 1.25,
                 ),
@@ -339,7 +340,7 @@ class _SubcategoryTab extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(right: 20),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
@@ -351,7 +352,7 @@ class _SubcategoryTab extends StatelessWidget {
             child: Text(
               label,
               style: AppTextStyles.labelMedium.copyWith(
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? AppColors.ink : AppColors.textSecondary,
               ),
             ),
@@ -380,7 +381,7 @@ class MallProductSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MallSectionTitle(title, onAction: onSeeAll),
+          SectionTitle(title, onAction: onSeeAll),
           const SizedBox(height: 8),
           MallProductGrid(products: products, onOpen: onOpen),
         ],
@@ -398,7 +399,7 @@ class MallVoucherSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const MallSectionTitle('VOUCHER BELANJA'),
+        const SectionTitle('VOUCHER BELANJA'),
         const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -497,7 +498,7 @@ class _VoucherTicket extends StatelessWidget {
                     child: Text(
                       voucher.discountLabel,
                       style: AppTextStyles.titleMedium.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.textInverse,
                       ),
                     ),
@@ -511,7 +512,7 @@ class _VoucherTicket extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 4, 2),
+                padding: const EdgeInsets.fromLTRB(12, 12, 4, 2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -671,7 +672,7 @@ class MallVideoSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const MallSectionTitle('GALERI VIDEO PRODUK'),
+        const SectionTitle('GALERI VIDEO PRODUK'),
         const SizedBox(height: 12),
         _FeaturedVideo(video: videos.first),
         for (final video in videos.skip(1).take(3)) ...[
@@ -716,7 +717,7 @@ class _FeaturedVideo extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                MallProductImage(imageUrl: mallVideoPoster(video)),
+                NineNetworkImage(mallVideoPoster(video), width: MediaQuery.sizeOf(context).width),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -781,14 +782,14 @@ class _VideoRow extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  MallProductImage(imageUrl: mallVideoPoster(video)),
+                  NineNetworkImage(mallVideoPoster(video), width: MediaQuery.sizeOf(context).width),
                   const ColoredBox(color: Color(0x40000000)),
                   const Center(child: _PlayBadge()),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -883,14 +884,14 @@ class MallFlashSaleSection extends StatelessWidget {
               child: Row(
                 children: [
                   const Icon(TablerIcons.bolt, size: 18, color: AppColors.primary),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'FLASH SALE NINE MALL',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.labelMedium.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.textInverse,
                       ),
                     ),
@@ -935,7 +936,7 @@ class MallHighlightSection extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: MallSectionTitle('PILIHAN NINE'),
+          child: SectionTitle('PILIHAN NINE'),
         ),
         const SizedBox(height: 12),
         _ProductRail(
@@ -1027,7 +1028,7 @@ class _InfoBanner extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          MallFilterPill(label: action, selected: true, onTap: onTap),
+          FilterPill(label: action, selected: true, onTap: onTap),
         ],
       ),
     );

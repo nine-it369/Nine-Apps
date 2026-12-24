@@ -24,7 +24,11 @@ import '../blocs/garage_landing_event.dart';
 import '../blocs/garage_landing_state.dart';
 import '../booking_args.dart';
 import '../widgets/booking_summary_card.dart';
-import '../widgets/garage_filter_pill.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
+import '../../../../shared/widgets/layout/centered_message.dart';
+import '../../../../shared/widgets/controls/header_icon_button.dart';
 
 /// SCR-05: Garage landing (`screen-garage-landing` in the prototype).
 ///
@@ -69,24 +73,26 @@ class GarageLandingScreen extends StatelessWidget {
           ),
         builder: (context, state) => Column(
           children: [
-            NinePatternHeader(
-              title: 'Booking',
-              subtitle: 'Layanan Reservasi & Instalasi Resmi Nine',
-              pattern: NinePatternKind.circuitTrace,
-              leading: NineBackButton.glass(onPressed: () => _close(context)),
-              actions: [
-                _HeaderAction(
-                  icon: TablerIcons.history,
-                  tooltip: 'Riwayat Booking & SPK',
-                  onTap: () => _push(context, RouteNames.garageSpk),
-                ),
-                const SizedBox(width: 8),
-                _HeaderAction(
-                  icon: TablerIcons.plus,
-                  tooltip: 'Buat Booking Baru',
-                  onTap: () => _push(context, RouteNames.booking),
-                ),
-              ],
+            LightStatusBar(
+              child: NinePatternHeader(
+                title: 'Booking',
+                subtitle: 'Layanan Reservasi & Instalasi Resmi Nine',
+                pattern: NinePatternKind.circuitTrace,
+                leading: NineBackButton.glass(onPressed: () => _close(context)),
+                actions: [
+                  HeaderIconButton(
+                    icon: TablerIcons.history,
+                    tooltip: 'Riwayat Booking & SPK',
+                    onTap: () => _push(context, RouteNames.garageSpk),
+                  ),
+                  const SizedBox(width: 8),
+                  HeaderIconButton(
+                    icon: TablerIcons.plus,
+                    tooltip: 'Buat Booking Baru',
+                    onTap: () => _push(context, RouteNames.booking),
+                  ),
+                ],
+              ),
             ),
             Expanded(child: _buildBody(context, state)),
           ],
@@ -102,14 +108,11 @@ class GarageLandingScreen extends StatelessWidget {
       return const NineScreenLoading(message: 'Memuat layanan bengkel resmi...');
     }
     if (state.status == GarageLandingStatus.error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: NineErrorState(
-            title: 'Layanan Bengkel Belum Tersedia',
-            message: state.errorMessage ?? 'Gagal memuat data cabang bengkel.',
-            onRetry: reload,
-          ),
+      return CenteredMessage(
+        child: NineErrorState(
+          title: 'Layanan Bengkel Belum Tersedia',
+          message: state.errorMessage ?? 'Gagal memuat data cabang bengkel.',
+          onRetry: reload,
         ),
       );
     }
@@ -124,8 +127,8 @@ class GarageLandingScreen extends StatelessWidget {
       if (booking != null)
         Column(
           children: [
-            _SectionHeader(
-              title: 'Booking Kamu',
+            SectionTitle(
+              'Booking Kamu',
               action: 'Riwayat',
               onAction: () => _push(context, RouteNames.garageSpk),
             ),
@@ -134,7 +137,6 @@ class GarageLandingScreen extends StatelessWidget {
         )
       else if (state.bookingsRequireLogin)
         _LoginCard(onLogin: () => _push(context, RouteNames.login)),
-      _PromoBanner(onTap: book),
       if (state.vouchers.isNotEmpty)
         _VouchersSection(
           vouchers: state.vouchers,
@@ -153,115 +155,8 @@ class GarageLandingScreen extends StatelessWidget {
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         itemCount: sections.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 22),
+        separatorBuilder: (_, _) => const SizedBox(height: 24),
         itemBuilder: (_, i) => sections[i],
-      ),
-    );
-  }
-}
-
-class _HeaderAction extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _HeaderAction({required this.icon, required this.tooltip, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: tooltip,
-      child: NineSpringTap(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.textInverse.withValues(alpha: 0.12),
-            borderRadius: AppRadius.squircleRadius,
-            border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.16)),
-          ),
-          child: Icon(icon, size: 20, color: AppColors.textInverse),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final Widget? badge;
-  final String? action;
-  final VoidCallback? onAction;
-
-  const _SectionHeader({
-    required this.title,
-    this.subtitle,
-    this.badge,
-    this.action,
-    this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 2, right: 2, bottom: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      title.toUpperCase(),
-                      style: AppTextStyles.labelMedium.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    ?badge,
-                  ],
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (action != null)
-            InkWell(
-              onTap: onAction,
-              borderRadius: AppRadius.smRadius,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 0, 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      action!,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(TablerIcons.chevron_right, size: 13, color: AppColors.ink),
-                  ],
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -277,8 +172,8 @@ class _PackagesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _SectionHeader(
-          title: 'Pilihan Paket Bengkel',
+        SectionTitle(
+          'Pilihan Paket Bengkel',
           subtitle: 'Paket lengkap suku cadang + jasa instalasi & garansi resmi',
           badge: const NineTinyPill('JASA + PART', background: AppColors.primary),
           action: 'Lihat Semua',
@@ -319,7 +214,7 @@ class _PackageCard extends StatelessWidget {
                   borderRadius: AppRadius.squircleRadius,
                   border: Border.all(color: AppColors.borderSubtle),
                 ),
-                child: NineDirectusImage(package.thumbnailId),
+                child: NineNetworkImage.directus(package.thumbnailId, width: 72),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -327,19 +222,19 @@ class _PackageCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Wrap(
-                      spacing: 6,
+                      spacing: 8,
                       runSpacing: 4,
                       children: [
                         NineTinyPill('${package.estimatedMinutes(false)} MENIT'),
                         const NineTinyPill.green('CABANG RESMI'),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       package.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                     if (package.description.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -373,9 +268,11 @@ class _PackageCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                width: 94,
-                child: NinePillButton(label: 'Booking', height: 38, onPressed: onBook),
+              NinePillButton(
+                compact: true,
+                label: 'Booking',
+                height: 38,
+                onPressed: onBook,
               ),
             ],
           ),
@@ -399,7 +296,7 @@ class _PriceLine extends StatelessWidget {
       children: [
         Text(
           CurrencyFormatter.format(price),
-          style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+          style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
         ),
         if (original > price)
           Text(
@@ -434,37 +331,13 @@ class _LoginCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 84,
-            child: NinePillButton(label: 'Masuk', height: 38, onPressed: onLogin),
+          NinePillButton(
+            compact: true,
+            label: 'Masuk',
+            height: 38,
+            onPressed: onLogin,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PromoBanner extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _PromoBanner({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Promo instalasi BiLED di bengkel resmi',
-      child: NineSpringTap(
-        onTap: onTap,
-        child: ClipRRect(
-          borderRadius: AppRadius.squircleRadius,
-          child: Image.asset(
-            'assets/images/nine_promo_biled.jpg',
-            height: 128,
-            width: double.infinity,
-            fit: BoxFit.cover,
-          ),
-        ),
       ),
     );
   }
@@ -486,12 +359,11 @@ class _VouchersSection extends StatelessWidget {
     final discounted = variants.where((v) => v.nowPrice < v.price && v.isInStock).take(8);
     return Column(
       children: [
-        const _SectionHeader(
-          title: 'Member Baru? Ini Promomu!',
+        const SectionTitle('Member Baru? Ini Promomu!',
           subtitle: 'Voucher jasa instalasi & suku cadang resmi',
         ),
         SizedBox(
-          height: 208,
+          height: _ProductCard.heightFor(context),
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
@@ -532,7 +404,7 @@ class _VoucherCard extends StatelessWidget {
     final muted = AppColors.textInverse.withValues(alpha: 0.7);
     return Container(
       width: 172,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: AppRadius.squircleRadius,
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
@@ -548,7 +420,7 @@ class _VoucherCard extends StatelessWidget {
           Row(
             children: [
               const Icon(TablerIcons.ticket, size: 16, color: AppColors.primary),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'VOUCHER SERVIS',
@@ -578,7 +450,7 @@ class _VoucherCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.textInverse.withValues(alpha: 0.1),
               borderRadius: AppRadius.smRadius,
@@ -588,7 +460,7 @@ class _VoucherCard extends StatelessWidget {
               voucher.code,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.mono.copyWith(fontSize: 10, color: AppColors.textInverse),
+              style: AppTextStyles.mono.copyWith(fontSize: 11, color: AppColors.textInverse),
             ),
           ),
           if (voucher.minPurchase > 0) ...[
@@ -613,17 +485,17 @@ class _VoucherCard extends StatelessWidget {
                   SnackBar(content: Text('Kode voucher ${voucher.code} disalin')),
                 );
               },
-              child: SizedBox(
-                height: 36,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(TablerIcons.copy, size: 14, color: AppColors.ink),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Text(
                       'Salin',
                       style:
-                          AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                          AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -645,7 +517,7 @@ class _WorkshopsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const _SectionHeader(title: 'Cabang Bengkel Resmi'),
+        const SectionTitle('Cabang Bengkel Resmi'),
         BentoCard(
           child: Column(
             children: [
@@ -654,7 +526,7 @@ class _WorkshopsSection extends StatelessWidget {
                 Row(
                   children: [
                     const Icon(TablerIcons.map_pin, size: 17, color: AppColors.limeText),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,25 +588,24 @@ class _CatalogSectionState extends State<_CatalogSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SectionHeader(
-          title: 'Lagi Disuka di Bengkel Nine',
+        const SectionTitle('Lagi Disuka di Bengkel Nine',
           subtitle: 'Suku cadang resmi, bisa langsung dipasang di bengkel',
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              GarageFilterPill(
+              FilterPill(
                 label: 'Semua',
-                isSelected: state.selectedCategoryId == null,
+                selected: state.selectedCategoryId == null,
                 onTap: () => _select(null),
               ),
               for (final c in state.categories)
                 if (used.contains(c.id)) ...[
-                  const SizedBox(width: 6),
-                  GarageFilterPill(
+                  const SizedBox(width: 8),
+                  FilterPill(
                     label: c.name,
-                    isSelected: state.selectedCategoryId == c.id,
+                    selected: state.selectedCategoryId == c.id,
                     onTap: () => _select(c.id),
                   ),
                 ],
@@ -754,7 +625,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
                 crossAxisCount: columns,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                mainAxisExtent: 236,
+                mainAxisExtent: _ProductCard.heightFor(context, imageHeight: 128, showStock: true),
               ),
               itemBuilder: (_, i) => _ProductCard(
                 variant: items[i],
@@ -792,6 +663,14 @@ class _ProductCard extends StatelessWidget {
     this.showStock = false,
   });
 
+  /// Card height for the text size of the device.
+  static double heightFor(
+    BuildContext context, {
+    double imageHeight = 104,
+    bool showStock = false,
+  }) =>
+      imageHeight + 26 + MediaQuery.textScalerOf(context).scale(showStock ? 96 : 78);
+
   @override
   Widget build(BuildContext context) {
     final price = variant.nowPrice;
@@ -814,8 +693,9 @@ class _ProductCard extends StatelessWidget {
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: NineDirectusImage(
+                    child: NineNetworkImage.directus(
                       variant.thumbnailId ?? variant.images.firstOrNull,
+                      width: 200,
                     ),
                   ),
                 ),
@@ -834,7 +714,7 @@ class _ProductCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -867,7 +747,7 @@ class _ProductCard extends StatelessWidget {
                         Text(
                           CurrencyFormatter.format(price),
                           style: AppTextStyles.labelMedium
-                              .copyWith(fontWeight: FontWeight.w800, height: 1.3),
+                              .copyWith(fontWeight: FontWeight.w700, height: 1.3),
                         ),
                         if (discounted)
                           Text(
@@ -925,18 +805,16 @@ class _AdvisorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 92,
-            child: NinePillButton(
-              label: 'Tanya',
-              height: 38,
-              leading: TablerIcons.brand_whatsapp,
-              leadingColor: AppColors.primary,
-              onPressed: () => unawaited(
-                WhatsappLauncher.openCare(
-                  context,
-                  message: 'Halo Nine Garage, saya ingin tanya estimasi biaya servis.',
-                ),
+          NinePillButton(
+            compact: true,
+            label: 'Tanya',
+            height: 38,
+            leading: TablerIcons.brand_whatsapp,
+            leadingColor: AppColors.primary,
+            onPressed: () => unawaited(
+              WhatsappLauncher.openCare(
+                context,
+                message: 'Halo Nine Garage, saya ingin tanya estimasi biaya servis.',
               ),
             ),
           ),

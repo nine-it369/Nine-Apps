@@ -172,10 +172,9 @@ void main() {
       expect(ext.obsidianSurface, AppColors.obsidianSurface);
       expect(ext.primary, AppColors.primary);
       expect(ext.prefersBorderlessTags, isTrue);
-      // style-guide.md §Tipografi: UI = Plus Jakarta Sans (nine_ui_app), mono = JetBrains Mono.
-      expect(AppTextStyles.bodyMedium.fontFamily, 'packages/nine_ui_app/${NineTypography.fontFamily}');
-      expect(AppTextStyles.mono.fontFamily, 'JetBrainsMono');
-      expect(AppTextStyles.monoLarge.fontFamily, 'JetBrainsMono');
+      // One typeface; codes only add tabular digits.
+      expect(AppTextStyles.bodyMedium.fontFamily, 'InstrumentSans');
+      expect(AppTextStyles.mono.fontFamily, 'InstrumentSans');
       expect(AppTextStyles.mono.fontFeatures, contains(const FontFeature.tabularFigures()));
     });
   });

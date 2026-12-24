@@ -2,9 +2,11 @@
     <!-- Debug and profile builds declare this themselves; release needs it here. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="nine_apps"
+        android:label="Nine Apps"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

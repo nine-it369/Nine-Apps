@@ -1,160 +1,72 @@
 import 'package:flutter/material.dart';
-import 'package:nine_ui_app/nine_ui.dart';
 import 'app_colors.dart';
 
-/// App typography (style-guide.md §Tipografi), zero runtime downloads:
-/// - UI text: Plus Jakarta Sans bundled in `nine_ui_app` + tabular figures.
-/// - [mono]: JetBrains Mono bundled in this app (SPK codes, slots, lat/lng, vouchers).
+/// Instrument Sans text styles on the iOS text-style scale of Apple's Human
+/// Interface Guidelines (size/leading at the default Dynamic Type setting).
+///
+/// Nothing is smaller than 11, the HIG minimum. Hierarchy comes from size first,
+/// then weight (400 body, 600 labels, 700 titles), then colour.
+/// Digits are tabular, so prices, codes and timers do not jump.
 class AppTextStyles {
   AppTextStyles._();
 
-  /// Package that declares the Plus Jakarta Sans font assets.
-  static const String _uiFontPackage = 'nine_ui_app';
-  static const String _monoFontFamily = 'JetBrainsMono';
+  static const String fontFamily = 'InstrumentSans';
 
-  static TextStyle _sans({
-    required double fontSize,
-    required FontWeight fontWeight,
-    Color? color,
-    double? letterSpacing,
+  static const _regular = FontWeight.w400;
+  static const _medium = FontWeight.w500;
+  static const _semibold = FontWeight.w600;
+  static const _bold = FontWeight.w700;
+
+  static TextStyle _style(
+    double size,
+    double leading,
+    FontWeight weight, {
+    Color? color = AppColors.textPrimary,
+    double? tracking,
   }) =>
       TextStyle(
-        fontFamily: NineTypography.fontFamily,
-        package: _uiFontPackage,
-        fontSize: fontSize,
-        fontWeight: fontWeight,
+        fontFamily: fontFamily,
+        fontSize: size,
+        height: leading / size,
+        fontWeight: weight,
         color: color,
-        letterSpacing: letterSpacing,
-        fontFeatures: NineTypography.tabularFigures,
+        letterSpacing: tracking,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static TextStyle get h1 => _sans(
-        fontSize: 24,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
-        letterSpacing: -0.5,
-      );
+  // Titles
+  static final TextStyle h1 = _style(28, 34, _bold, tracking: -0.4);
+  static final TextStyle h2 = _style(22, 28, _bold, tracking: -0.3);
+  static final TextStyle h3 = _style(17, 22, _bold);
+  static final TextStyle titleMedium = _style(16, 21, _semibold);
 
-  static TextStyle get h2 => _sans(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-        letterSpacing: -0.3,
-      );
+  // Reading text
+  static final TextStyle bodyLarge = _style(16, 21, _regular);
+  static final TextStyle bodyMedium = _style(15, 20, _regular, color: AppColors.textSecondary);
+  static final TextStyle bodyCompact = _style(13, 18, _regular, color: AppColors.textSecondary);
+  static final TextStyle bodySmall = _style(12, 16, _medium, color: AppColors.textMuted);
+  static final TextStyle caption = _style(11, 14, _medium, color: AppColors.textMuted);
 
-  static TextStyle get h3 => _sans(
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-      );
+  // Labels and controls
+  static final TextStyle labelLarge = _style(15, 20, _semibold);
+  static final TextStyle labelMedium = _style(13, 18, _semibold);
+  static final TextStyle labelSmall = _style(11, 14, _semibold);
+  static final TextStyle button = _style(15, 20, _semibold, color: null);
 
-  static TextStyle get titleMedium => _sans(
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-      );
+  /// Uppercase eyebrow above a value.
+  static final TextStyle microHeader =
+      _style(11, 14, _bold, color: AppColors.textMuted, tracking: 0.6);
 
-  static TextStyle get bodyLarge => _sans(
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textPrimary,
-      );
+  /// Uppercase title of a section or card.
+  static final TextStyle sectionTitle = _style(13, 18, _bold, tracking: 0.5);
 
-  static TextStyle get bodyMedium => _sans(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        color: AppColors.textSecondary,
-      );
+  // Numbers
+  static final TextStyle tabularLarge = _style(17, 22, _bold);
+  static final TextStyle tabularMedium = _style(15, 20, _bold);
+  static final TextStyle tabularSmall = _style(12, 16, _bold);
+  static final TextStyle tabularXs = _style(11, 14, _bold);
 
-  static TextStyle get bodySmall => _sans(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textMuted,
-      );
-
-  static TextStyle get caption => _sans(
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textMuted,
-      );
-
-  /// 12px secondary body copy for dense cards (service/package descriptions).
-  static TextStyle get bodyCompact => _sans(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: AppColors.textSecondary,
-      );
-
-  static TextStyle get labelLarge => _sans(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
-      );
-
-  static TextStyle get labelMedium => _sans(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-      );
-
-  static TextStyle get labelSmall => _sans(
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-      );
-
-  static TextStyle get microHeader => _sans(
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textMuted,
-        letterSpacing: 0.7,
-      );
-
-  static TextStyle get button => _sans(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.1,
-      );
-
-  /// JetBrains Mono 12/600 for SPK tickets (`BK-2026-XXXX`), slots, lat/lng, vouchers.
-  static TextStyle get mono => const TextStyle(
-        fontFamily: _monoFontFamily,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.2,
-        fontFeatures: NineTypography.tabularFigures,
-      );
-
-  /// JetBrains Mono 16/700 for hero SPK ticket numbers.
-  static TextStyle get monoLarge => const TextStyle(
-        fontFamily: _monoFontFamily,
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1,
-        fontFeatures: NineTypography.tabularFigures,
-      );
-
-  static TextStyle get tabularLarge => _sans(
-        fontSize: 16,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
-      );
-
-  static TextStyle get tabularMedium => _sans(
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
-      );
-
-  static TextStyle get tabularSmall => _sans(
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
-      );
-
-  static TextStyle get tabularXs => _sans(
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
-      );
+  /// Codes: SPK, orders, vouchers, device IDs. No colour, so it follows its parent.
+  static final TextStyle mono = _style(13, 18, _semibold, color: null, tracking: 0.2);
+  static final TextStyle monoLarge = _style(17, 22, _bold, color: null, tracking: 0.8);
 }

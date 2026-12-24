@@ -44,7 +44,7 @@ class _MemberCard extends StatelessWidget {
                   style: AppTextStyles.tabularLarge.copyWith(color: AppColors.primary),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,7 +52,7 @@ class _MemberCard extends StatelessWidget {
                     Text(
                       user.name,
                       style:
-                          AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w800),
+                          AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -71,7 +71,7 @@ class _MemberCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFF141716), Color(0xFF1E2328), Color(0xFF141716)],
@@ -153,6 +153,8 @@ class _WalletItem extends StatelessWidget {
         },
         child: Row(
           children: [
+            // Touch height of the item.
+            const SizedBox(height: 52),
             Container(
               width: 36,
               height: 36,
@@ -162,7 +164,7 @@ class _WalletItem extends StatelessWidget {
               ),
               child: Icon(icon, size: 18, color: iconColor),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -218,14 +220,14 @@ class _SignInCard extends StatelessWidget {
         children: [
           Text(
             'Masuk ke Akun Nine',
-            style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w800),
+            style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
             'Belanja, booking servis, dan kumpulkan N-Coins dengan satu akun.',
             style: AppTextStyles.bodyCompact.copyWith(color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           NinePillButton(
             label: 'Masuk',
             isLoading: isLoading,

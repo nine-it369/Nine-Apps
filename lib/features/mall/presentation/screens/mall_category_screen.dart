@@ -13,6 +13,7 @@ import '../blocs/mall_state.dart';
 import '../mall_category_args.dart';
 import '../widgets/mall_home_sections.dart';
 import '../widgets/mall_shared_widgets.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
 
 /// SCR-10B: catalog of one category, or of everything when [categoryId] is 0.
 class MallCategoryScreen extends StatefulWidget {
@@ -142,8 +143,8 @@ class _MallCategoryScreenState extends State<MallCategoryScreen> {
                             children: [
                               for (final option in MallSortOption.values) ...[
                                 if (option != MallSortOption.values.first)
-                                  const SizedBox(width: 6),
-                                MallFilterPill(
+                                  const SizedBox(width: 8),
+                                FilterPill(
                                   label: mallSortOptionLabel(option),
                                   selected: _sort == option,
                                   onTap: () => _select(option),

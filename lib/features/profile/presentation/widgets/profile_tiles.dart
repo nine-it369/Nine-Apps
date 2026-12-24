@@ -9,38 +9,27 @@ class _AccountHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NinePatternHeader(
-      title: 'Akun',
-      subtitle: 'Gaspol terus!',
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      actions: [
-        if (isVerified)
-          const Tooltip(
-            message: 'Akun Terverifikasi',
-            child: Icon(TablerIcons.circle_check_filled, size: 18, color: AppColors.primary),
-          ),
-        if (onLogout != null) ...[
-          const SizedBox(width: 12),
-          Tooltip(
-            message: 'Keluar dari Akun',
-            child: Material(
-              color: AppColors.textInverse.withValues(alpha: 0.1),
-              shape: RoundedRectangleBorder(
-                borderRadius: AppRadius.squircleRadius,
-                side: BorderSide(color: AppColors.textInverse.withValues(alpha: 0.15)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onLogout,
-                child: const SizedBox.square(
-                  dimension: 44,
-                  child: Icon(TablerIcons.logout, size: 18, color: AppColors.textInverse),
-                ),
-              ),
+    return LightStatusBar(
+      child: NinePatternHeader(
+        title: 'Akun',
+        subtitle: 'Gaspol terus!',
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        actions: [
+          if (isVerified)
+            const Tooltip(
+              message: 'Akun Terverifikasi',
+              child: Icon(TablerIcons.circle_check_filled, size: 18, color: AppColors.primary),
             ),
-          ),
+          if (onLogout != null) ...[
+            const SizedBox(width: 12),
+            HeaderIconButton(
+              icon: TablerIcons.logout,
+              tooltip: 'Keluar dari Akun',
+              onTap: onLogout!,
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -58,7 +47,7 @@ class _Group extends StatelessWidget {
       padding: const EdgeInsets.only(top: 20),
       child: Column(
         children: [
-          AccountSectionTitle(title),
+          SectionTitle(title),
           BentoCard(
             padding: EdgeInsets.zero,
             child: Column(children: tiles),
@@ -111,7 +100,7 @@ class _Tile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
             Stack(
@@ -141,14 +130,14 @@ class _Tile extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -169,15 +158,13 @@ class _Tile extends StatelessWidget {
             if (button == null)
               const Icon(TablerIcons.chevron_right, size: 13, color: AppColors.textSecondary)
             else
-              SizedBox(
-                width: 112,
-                child: NinePillButton(
-                  label: button.label,
-                  leading: button.icon,
-                  secondary: !button.isDark,
-                  height: 36,
-                  onPressed: button.onTap,
-                ),
+              NinePillButton(
+                compact: true,
+                label: button.label,
+                leading: button.icon,
+                secondary: !button.isDark,
+                height: 36,
+                onPressed: button.onTap,
               ),
           ],
         ),

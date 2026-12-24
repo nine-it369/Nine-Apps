@@ -42,6 +42,7 @@ import 'package:nine_apps/features/garage/presentation/screens/spk_list_screen.d
 import 'package:nine_apps/features/garage/presentation/widgets/dialogs/booking_detail_modal.dart';
 import 'package:nine_apps/features/garage/presentation/widgets/review_section_widget.dart';
 import 'package:nine_ui_app/nine_ui.dart';
+import '../../support/load_fonts.dart';
 
 class _FakeJsonAdapter implements HttpClientAdapter {
   final Map<String, dynamic> body;
@@ -419,6 +420,8 @@ SpkListBloc _createSpkBloc(_StubGarageRepository repo) {
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   group('Garage Fase 3 — DataSource, Repository & BLoC Tests', () {
     test('GarageRemoteDataSourceImpl.getCustomerBookings parses booking list & handles errors',
         () async {
@@ -542,9 +545,14 @@ void main() {
       'Tablet 768x1024': Size(768, 1024),
     };
 
-    for (final entry in viewports.entries) {
-      testWidgets('GarageLandingScreen renders cleanly without overflow on ${entry.key}',
-          (tester) async {
+    for (final (entry, textScale) in [
+      for (final entry in viewports.entries) ...[(entry, 1.0), (entry, 1.4)],
+    ]) {
+      testWidgets(
+          'GarageLandingScreen renders cleanly without overflow on ${entry.key}, '
+          '${textScale}x text', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         tester.view.physicalSize = entry.value;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() {

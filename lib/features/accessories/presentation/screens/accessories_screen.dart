@@ -20,6 +20,10 @@ import '../blocs/accessories_event.dart';
 import '../blocs/accessories_state.dart';
 import '../utils/accessory_formatters.dart';
 import '../widgets/add_component_sheet.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/controls/header_icon_button.dart';
+import '../../../../shared/widgets/controls/text_link.dart';
 
 /// SCR-15: Aksesoris Terpasang (IoT Hub).
 class AccessoriesScreen extends StatelessWidget {
@@ -279,41 +283,25 @@ class _AccessoriesHubView extends StatelessWidget {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
+                spacing: AppSpacing.space2,
                 children: [
-                  _buildCategoryChip(
-                    context,
-                    AccessoryCategory.all,
-                    'Semua (${summary.totalDevicesCount})',
-                    selected == AccessoryCategory.all,
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  _buildCategoryChip(
-                    context,
-                    AccessoryCategory.gps,
-                    'GPS 4G (${summary.gpsCount})',
-                    selected == AccessoryCategory.gps,
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  _buildCategoryChip(
-                    context,
-                    AccessoryCategory.dashcam,
-                    'Kamera 4K (${summary.dashcamCount})',
-                    selected == AccessoryCategory.dashcam,
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  _buildCategoryChip(
-                    context,
-                    AccessoryCategory.led,
-                    'Smart LED (${summary.totalLedCount})',
-                    selected == AccessoryCategory.led,
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  _buildCategoryChip(
-                    context,
-                    AccessoryCategory.components,
-                    'Suku Cadang (${summary.maintenanceParts.length})',
-                    selected == AccessoryCategory.components,
-                  ),
+                  for (final (category, label) in [
+                    (AccessoryCategory.all, 'Semua (${summary.totalDevicesCount})'),
+                    (AccessoryCategory.gps, 'GPS 4G (${summary.gpsCount})'),
+                    (AccessoryCategory.dashcam, 'Kamera 4K (${summary.dashcamCount})'),
+                    (AccessoryCategory.led, 'Smart LED (${summary.totalLedCount})'),
+                    (
+                      AccessoryCategory.components,
+                      'Suku Cadang (${summary.maintenanceParts.length})',
+                    ),
+                  ])
+                    FilterPill(
+                      label: label,
+                      selected: selected == category,
+                      onTap: () => context
+                          .read<AccessoriesBloc>()
+                          .add(SelectAccessoryCategoryEvent(category)),
+                    ),
                 ],
               ),
             ),
@@ -352,38 +340,6 @@ class _AccessoriesHubView extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryChip(
-    BuildContext context,
-    AccessoryCategory category,
-    String label,
-    bool isSelected,
-  ) {
-    return GestureDetector(
-      onTap: () {
-        unawaited(HapticFeedback.lightImpact());
-        context
-            .read<AccessoriesBloc>()
-            .add(SelectAccessoryCategoryEvent(category));
-      },
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.ink : AppColors.surfaceSubtle,
-          borderRadius: AppRadius.pillRadius,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: AppTextStyles.bodySmall.copyWith(
-            fontWeight: FontWeight.w700,
-            color: isSelected ? AppColors.textInverse : AppColors.textPrimary,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildLedCard(BuildContext context) {
     return BlocBuilder<SmartLightingBloc, SmartLightingState>(
       builder: (context, lighting) {
@@ -394,7 +350,7 @@ class _AccessoriesHubView extends StatelessWidget {
           footer: Row(
             children: [
               const Icon(TablerIcons.palette, size: 14, color: AppColors.ink),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Presets & Kontrol RGB',
@@ -801,7 +757,7 @@ class _AccessoriesHubView extends StatelessWidget {
           InkWell(
             onTap: () => unawaited(showAddComponentSheet(context)),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 48),
               child: Row(
                 children: [
                   const Icon(TablerIcons.plus, size: 14, color: AppColors.ink),
@@ -907,51 +863,25 @@ class _HubHeader extends StatelessWidget {
     final copy = AppTextStyles.bodySmall.copyWith(
       color: AppColors.textInverse.withValues(alpha: 0.75),
     );
-    return NinePatternHeader(
-      title: 'Aksesoris Terpasang',
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      actions: [
-        Tooltip(
-          message: 'Tambah Aksesoris Baru',
-          child: Material(
-            color: AppColors.textInverse.withValues(alpha: 0.1),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppRadius.squircleRadius,
-              side: BorderSide(color: AppColors.textInverse.withValues(alpha: 0.15)),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onAdd,
-              child: const SizedBox.square(
-                dimension: 44,
-                child: Icon(TablerIcons.plus, size: 20, color: AppColors.textInverse),
-              ),
-            ),
-          ),
-        ),
-      ],
-      bottom: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.space1,
-        children: [
-          Text('Kendalikan perangkat real-time. Belum punya?', style: copy),
-          InkWell(
-            onTap: onBuy,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Beli di Nine Mall',
-                  style: copy.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Icon(TablerIcons.chevron_right, size: 13, color: AppColors.primary),
-              ],
-            ),
+    return LightStatusBar(
+      child: NinePatternHeader(
+        title: 'Aksesoris Terpasang',
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        actions: [
+          HeaderIconButton(
+            icon: TablerIcons.plus,
+            tooltip: 'Tambah Aksesoris Baru',
+            onTap: onAdd,
           ),
         ],
+        bottom: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.space1,
+          children: [
+            Text('Kendalikan perangkat real-time. Belum punya?', style: copy),
+            TextLink('Beli di Nine Mall', color: AppColors.primary, onTap: onBuy),
+          ],
+        ),
       ),
     );
   }

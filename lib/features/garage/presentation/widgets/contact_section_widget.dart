@@ -78,7 +78,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final errors = state.visibleErrors(1);
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
 
     return BentoCard(
       child: Column(
@@ -120,7 +120,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
               hint: 'Contoh: 81234567890',
               semanticLabel: 'Nomor WhatsApp',
               prefix: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.border,
                   borderRadius: AppRadius.smRadius,
@@ -257,7 +257,7 @@ class _ContactSectionWidgetState extends State<ContactSectionWidget> {
         if (_cityOpen)
           NineOptionPanel(
             header: Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: 8),
               child: NineFormField(
                 value: _cityQuery,
                 hint: 'Cari kota, misalnya Surabaya',
@@ -307,7 +307,7 @@ class _InfoBanner extends StatelessWidget {
       child: Row(
         children: [
           const Icon(TablerIcons.info_circle, size: 17, color: AppColors.ink),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,

@@ -517,6 +517,7 @@ void main() {
       final fields = find.byType(EditableText);
       await tester.enterText(fields.at(1), 'NineNewPass2026!');
       await tester.enterText(fields.at(2), 'DifferentPass!');
+      await tester.ensureVisible(find.text('Simpan Password Baru'));
       await tester.tap(find.text('Simpan Password Baru'));
       await tester.pump();
       expect(find.text('Konfirmasi password tidak cocok'), findsOneWidget);
@@ -524,6 +525,7 @@ void main() {
 
       // Matching passwords submit to /auth/password/reset-confirm
       await tester.enterText(fields.at(2), 'NineNewPass2026!');
+      await tester.ensureVisible(find.text('Simpan Password Baru'));
       await tester.tap(find.text('Simpan Password Baru'));
       await tester.pumpAndSettle();
       expect(h.backend.calls, contains('POST /auth/password/reset-confirm'));

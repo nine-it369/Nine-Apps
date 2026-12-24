@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import 'app_colors.dart';
 import 'app_radius.dart';
@@ -54,7 +55,7 @@ class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
-      fontFamily: NineTypography.fontFamily,
+      fontFamily: AppTextStyles.fontFamily,
       scaffoldBackgroundColor: AppColors.canvas,
       canvasColor: AppColors.canvas,
       cardColor: AppColors.surface,
@@ -74,6 +75,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         titleTextStyle: AppTextStyles.h2,
       ),
       dividerTheme: const DividerThemeData(

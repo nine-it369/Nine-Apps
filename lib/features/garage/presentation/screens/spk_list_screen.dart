@@ -14,7 +14,8 @@ import '../blocs/spk_list_bloc.dart';
 import '../blocs/spk_list_event.dart';
 import '../blocs/spk_list_state.dart';
 import '../widgets/booking_summary_card.dart';
-import '../widgets/garage_filter_pill.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/centered_message.dart';
 
 /// SCR-07: Daftar Riwayat Booking & Digital SPK (`screen-garage-spk`).
 class SpkListScreen extends StatelessWidget {
@@ -77,7 +78,6 @@ class SpkListScreen extends StatelessWidget {
                 _SpkFilterBar(
                   selected: state.selectedFilter,
                   onSelect: (filter) {
-                    unawaited(HapticFeedback.lightImpact());
                     context.read<SpkListBloc>().add(SelectSpkFilterEvent(filter));
                   },
                 ),
@@ -128,9 +128,9 @@ class _SpkFilterBar extends StatelessWidget {
         children: [
           for (var i = 0; i < _items.length; i++) ...[
             if (i > 0) const SizedBox(width: AppSpacing.space2),
-            GarageFilterPill(
+            FilterPill(
               label: _items[i].$2,
-              isSelected: selected == _items[i].$1,
+              selected: selected == _items[i].$1,
               onTap: () => onSelect(_items[i].$1),
             ),
           ],
@@ -161,50 +161,44 @@ class _SpkListBody extends StatelessWidget {
       return const NineScreenLoading(message: 'Memuat riwayat booking & SPK...');
     }
     if (state.status == SpkListStatus.error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space6),
-          child: NineErrorState(
-            title: 'Riwayat SPK Belum Tersedia',
-            message: state.errorMessage ?? 'Gagal memuat daftar reservasi Anda.',
-            onRetry: onRetry,
-          ),
+      return CenteredMessage(
+        child: NineErrorState(
+          title: 'Riwayat SPK Belum Tersedia',
+          message: state.errorMessage ?? 'Gagal memuat daftar reservasi Anda.',
+          onRetry: onRetry,
         ),
       );
     }
 
     final bookings = state.filteredBookings;
     if (bookings.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space6),
-          child: NineEmptyState(
-            icon: const Icon(TablerIcons.file_certificate),
-            title: 'Belum Ada Riwayat SPK',
-            description:
-                'Buat reservasi bengkel baru atau lacak nomor tiket SPK Anda secara langsung.',
-            action: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                NineButton.obsidian(
-                  text: 'Buat Booking Baru',
-                  block: true,
-                  leadingIcon: const Icon(
-                    TablerIcons.calendar_plus,
-                    size: 16,
-                    color: AppColors.primary,
-                  ),
-                  onPressed: onNewBooking,
+      return CenteredMessage(
+        child: NineEmptyState(
+          icon: const Icon(TablerIcons.file_certificate),
+          title: 'Belum Ada Riwayat SPK',
+          description:
+              'Buat reservasi bengkel baru atau lacak nomor tiket SPK Anda secara langsung.',
+          action: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NineButton.obsidian(
+                text: 'Buat Booking Baru',
+                block: true,
+                leadingIcon: const Icon(
+                  TablerIcons.calendar_plus,
+                  size: 16,
+                  color: AppColors.primary,
                 ),
-                const SizedBox(height: AppSpacing.space2),
-                NineButton.secondary(
-                  text: 'Lacak Nomor Tiket SPK',
-                  block: true,
-                  leadingIcon: const Icon(TablerIcons.qrcode, size: 16),
-                  onPressed: onLookupTicket,
-                ),
-              ],
-            ),
+                onPressed: onNewBooking,
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              NineButton.secondary(
+                text: 'Lacak Nomor Tiket SPK',
+                block: true,
+                leadingIcon: const Icon(TablerIcons.qrcode, size: 16),
+                onPressed: onLookupTicket,
+              ),
+            ],
           ),
         ),
       );

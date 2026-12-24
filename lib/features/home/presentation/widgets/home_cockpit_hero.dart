@@ -187,7 +187,7 @@ class _HudPillButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 15, color: AppColors.primary),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Flexible(
               child: Text(
                 label,
@@ -276,7 +276,7 @@ class _GpsHeroStage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.obsidian.withValues(alpha: 0.92),
                   borderRadius: AppRadius.mdRadius,
@@ -287,7 +287,7 @@ class _GpsHeroStage extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(TablerIcons.map_pin, size: 14, color: AppColors.primary),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         address,
@@ -299,7 +299,7 @@ class _GpsHeroStage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Text(
                       snapshot?.isParked == false ? '${snapshot!.speedKmh} km/j' : 'Parkir',
                       style: AppTextStyles.tabularXs.copyWith(
@@ -452,7 +452,7 @@ class _DashcamHeroStage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.obsidian.withValues(alpha: 0.92),
                   borderRadius: AppRadius.mdRadius,
@@ -466,7 +466,7 @@ class _DashcamHeroStage extends StatelessWidget {
                     Row(
                       children: [
                         const Icon(TablerIcons.database, size: 13, color: AppColors.primary),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'MicroSD: ${HomeFormatters.formatStorage(usedGb, totalGb)}',
@@ -488,7 +488,7 @@ class _DashcamHeroStage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     ClipRRect(
                       borderRadius: AppRadius.pillRadius,
                       child: LinearProgressIndicator(
@@ -627,7 +627,7 @@ class _EmptyHeroStage extends StatelessWidget {
                       color: AppColors.textInverse,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     'Tautkan Dashcam 4K, Smart LED, atau GPS Tracker untuk mengaktifkan telemetri cerdas.',
                     textAlign: TextAlign.center,

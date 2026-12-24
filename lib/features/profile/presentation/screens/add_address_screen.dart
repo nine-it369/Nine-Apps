@@ -126,7 +126,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
     return BlocConsumer<AddressFormCubit, AddressFormState>(
       listener: (context, form) {
         final error = form.errorMessage;
@@ -246,7 +246,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   activeTrackColor: AppColors.primary,
@@ -257,7 +257,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           NinePillButton(
             label: 'Simpan Alamat',
             leading: TablerIcons.device_floppy,

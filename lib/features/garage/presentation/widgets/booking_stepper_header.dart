@@ -19,11 +19,11 @@ class BookingStepperHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: 8),
             Expanded(
               child: Semantics(
                 button: true,
@@ -34,7 +34,7 @@ class BookingStepperHeader extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onStepTapped(i + 1),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
                       children: [
                         AnimatedContainer(
@@ -45,14 +45,14 @@ class BookingStepperHeader extends StatelessWidget {
                             borderRadius: AppRadius.pillRadius,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             '${i + 1}. ${labels[i]}',
                             style: AppTextStyles.caption.copyWith(
                               color: i < currentStep ? AppColors.ink : AppColors.textSecondary,
-                              fontWeight: i + 1 == currentStep ? FontWeight.w800 : null,
+                              fontWeight: i + 1 == currentStep ? FontWeight.w700 : null,
                             ),
                           ),
                         ),

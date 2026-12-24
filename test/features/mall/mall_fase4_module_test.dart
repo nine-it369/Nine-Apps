@@ -39,6 +39,7 @@ import 'package:nine_apps/features/profile/domain/usecases/profile_usecases.dart
 import 'package:nine_apps/features/profile/presentation/blocs/profile_bloc.dart';
 import 'package:nine_apps/features/profile/presentation/blocs/profile_event.dart';
 import 'package:nine_apps/features/profile/presentation/screens/order_history_screen.dart';
+import '../../support/load_fonts.dart';
 
 const _whSurabaya = MallWarehouseEntity(
   id: 1,
@@ -585,6 +586,8 @@ class _ContractBackend {
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   group('Fase 4 — Mall Domain, Models & Repository', () {
     test('DTO models parse backend JSON and statuses map exhaustively', () {
       final carousel = MallCarouselModel.listFromJson(const {
@@ -981,15 +984,18 @@ void main() {
   });
 
   group('Fase 4 — Mall Screens Widget & Responsiveness Tests', () {
-    for (final viewport in const [
-      Size(360, 640),
-      Size(390, 844),
-      Size(768, 1024),
+    for (final (viewport, textScale) in const [
+      (Size(360, 640), 1.0),
+      (Size(360, 640), 1.4),
+      (Size(390, 844), 1.0),
+      (Size(768, 1024), 1.0),
     ]) {
       testWidgets(
         'Landing, Category, PDP, Cart, Checkout, Payment, Orders render cleanly at '
-        '${viewport.width.toInt()}x${viewport.height.toInt()}',
+        '${viewport.width.toInt()}x${viewport.height.toInt()}, ${textScale}x text',
         (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = textScale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           tester.view.physicalSize = viewport;
           tester.view.devicePixelRatio = 1.0;
           addTearDown(() {

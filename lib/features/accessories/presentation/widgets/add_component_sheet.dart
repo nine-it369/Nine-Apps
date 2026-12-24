@@ -75,7 +75,7 @@ class _AddComponentFormState extends State<_AddComponentForm> {
             onChanged: (value) => setState(() => _name = value),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         NineFieldGroup(
           label: 'Batas Jarak Penggantian (km)',
           error: limitError ? 'Isi jarak dalam km.' : null,
@@ -91,15 +91,15 @@ class _AddComponentFormState extends State<_AddComponentForm> {
             onChanged: (value) => setState(() => _limit = value),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Text(
           'PRESET CEPAT',
           style: AppTextStyles.microHeader.copyWith(color: AppColors.textSecondary),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final (name, km) in _presets)
               ActionChip(
@@ -114,7 +114,7 @@ class _AddComponentFormState extends State<_AddComponentForm> {
               ),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         NinePillButton(
           label: 'Simpan & Pantau via GPS',
           leading: TablerIcons.check,

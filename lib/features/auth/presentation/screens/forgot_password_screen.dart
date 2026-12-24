@@ -89,13 +89,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   'Konfirmasi reset akan dikirim melalui WhatsApp.',
             ),
             const SizedBox(height: AppSpacing.space4),
-            NineInput(
+            AuthField(
               controller: _identifierController,
               label: 'Nomor WhatsApp atau Email Terdaftar',
-              placeholder: '0812-3456-7890 atau nama@email.com',
-              keyboardType: TextInputType.emailAddress,
-              leadingIcon: const Icon(TablerIcons.user_search),
-              errorText: _identifierError,
+              hint: '0812-3456-7890 atau nama@email.com',
+              icon: TablerIcons.user_search,
+              error: _identifierError,
+              autofillHints: const [AutofillHints.username],
               onChanged: (_) =>
                   _identifierError == null ? null : setState(() => _identifierError = null),
             ),

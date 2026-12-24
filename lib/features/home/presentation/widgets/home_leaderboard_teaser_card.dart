@@ -46,7 +46,7 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                             style: AppTextStyles.labelLarge,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         NineTinyPill(
                           teaser.categoryLabel.toUpperCase(),
                           background: AppColors.warningSurface,
@@ -73,7 +73,7 @@ class HomeLeaderboardTeaserCard extends StatelessWidget {
                   Text(
                     'KAMU',
                     style: AppTextStyles.labelSmall.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
                       color: AppColors.textMuted,
                     ),

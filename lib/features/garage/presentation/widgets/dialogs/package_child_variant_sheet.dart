@@ -146,7 +146,7 @@ class _PackageChildVariantSheetState extends State<PackageChildVariantSheet> {
                     Row(
                       children: [
                         const Icon(Icons.layers_outlined, size: 16, color: AppColors.primary),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Text(
                           parent.displayName.toUpperCase(),
                           style: AppTextStyles.labelSmall.copyWith(color: AppColors.textPrimary),
@@ -168,7 +168,7 @@ class _PackageChildVariantSheetState extends State<PackageChildVariantSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     ...parent.children.map((child) {
                       final isOutOfStock = child.stock != null && child.stock! <= 0;
                       final isSelected = selectedChildId == child.id;

@@ -129,42 +129,53 @@ class _RegisterFormState extends State<_RegisterForm> {
           subtitle: 'Nikmati garansi digital resmi, booking bengkel & reward poin.',
         ),
         const SizedBox(height: AppSpacing.space4),
-        NineInput(
+        AuthField(
           controller: _nameController,
           label: 'Nama Lengkap',
-          placeholder: 'cth: Aditya Pratama',
-          leadingIcon: const Icon(TablerIcons.user),
-          errorText: _nameError,
+          hint: 'cth: Aditya Pratama',
+          icon: TablerIcons.user,
+          error: _nameError,
+          autofillHints: const [AutofillHints.name],
           onChanged: (_) => _nameError == null ? null : setState(() => _nameError = null),
         ),
         const SizedBox(height: AppSpacing.space3),
-        NinePhoneField(
+        AuthField(
           controller: _phoneController,
           label: 'Nomor WhatsApp Aktif',
-          placeholder: '812-3456-7890',
-          errorText: _phoneError,
+          hint: '812-3456-7890',
+          isPhone: true,
+          error: _phoneError,
+          autofillHints: const [AutofillHints.telephoneNumberNational],
           onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
         ),
         const SizedBox(height: AppSpacing.space3),
-        _buildEmailLabel(),
-        const SizedBox(height: 6),
-        NineInput(
+        AuthField(
           controller: _emailController,
-          placeholder: 'nama@email.com',
-          keyboardType: TextInputType.emailAddress,
-          leadingIcon: const Icon(TablerIcons.mail),
-          errorText: _emailError,
+          label: 'Alamat Email',
+          trailing: Text(
+            'Untuk E-Warranty',
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+          ),
+          hint: 'nama@email.com',
+          icon: TablerIcons.mail,
+          error: _emailError,
+          autofillHints: const [AutofillHints.email],
           onChanged: (_) => _emailError == null ? null : setState(() => _emailError = null),
         ),
         const SizedBox(height: AppSpacing.space3),
-        NinePasswordField(
+        AuthField(
           controller: _passwordController,
           label: 'Buat Password',
-          errorText: _passwordError,
+          hint: 'Minimal 8 karakter',
+          isPassword: true,
+          error: _passwordError,
+          autofillHints: const [AutofillHints.newPassword],
           onChanged: (_) => _passwordError == null ? null : setState(() => _passwordError = null),
         ),
+        const SizedBox(height: AppSpacing.space2),
+        AuthPasswordStrength(_passwordController),
         const SizedBox(height: AppSpacing.space3),
-        NineCheckbox(
+        AuthCheckbox(
           value: _acceptedPrivacy,
           label: 'Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi Nine®.',
           onChanged: (val) => setState(() {
@@ -196,27 +207,6 @@ class _RegisterFormState extends State<_RegisterForm> {
           question: 'Sudah memiliki akun Nine?',
           action: 'Masuk di sini',
           onTap: () => closeAuthScreen(context),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEmailLabel() {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Alamat Email',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        const NineStatusPill(
-          label: 'Untuk E-Warranty',
-          surface: NineStatusSurface.soft,
-          borderless: true,
         ),
       ],
     );

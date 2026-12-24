@@ -114,7 +114,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                               showDeviceManagerSheet(context, bloc);
                             },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: AppColors.obsidianSurface.withAlpha(220),
                                 borderRadius: BorderRadius.circular(14.0),
@@ -134,7 +134,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                         shape: BoxShape.circle,
                                       ),
                                     ),
-                                    const SizedBox(width: 6.0),
+                                    const SizedBox(width: 8),
                                     Text(
                                       device.id,
                                       maxLines: 1,
@@ -145,9 +145,9 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                         color: Colors.white,
                                       ),
                                     ),
-                                    const SizedBox(width: 5.0),
+                                    const SizedBox(width: 4),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 1.5),
+                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                                       decoration: BoxDecoration(
                                         color: device.isNineSpecific
                                             ? AppColors.primary.withAlpha(45)
@@ -163,7 +163,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                       child: Text(
                                         device.isNineSpecific ? 'Khusus Nine' : 'Universal',
                                         style: TextStyle(
-                                          fontSize: 9.0,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           color: device.isNineSpecific
                                               ? AppColors.primary
@@ -190,7 +190,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                           child: GestureDetector(
                             onTap: () => context.push(RouteNames.smartLampStudio),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: Colors.white.withAlpha(20),
                                 borderRadius: BorderRadius.circular(14.0),
@@ -204,7 +204,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.bodySmall.copyWith(
-                                      fontSize: 10.5,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white70,
                                     ),
@@ -223,7 +223,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                       ],
                     ),
 
-                    const SizedBox(height: 10.0),
+                    const SizedBox(height: 12),
 
                     // Quick Segment Switcher: Khusus Nine (Matrix) vs Lampu Universal
                     Container(
@@ -263,7 +263,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     color: device.isNineSpecific ? AppColors.obsidian : Colors.white60,
                                   ),
@@ -298,7 +298,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     color: device.isUniversal ? AppColors.obsidian : Colors.white60,
                                   ),
@@ -310,7 +310,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                       ),
                     ),
 
-                    const SizedBox(height: 14.0),
+                    const SizedBox(height: 16),
 
                     // Center Stage: Swatches (Left) + HSV Color Wheel (Center) + Dimmer (Right)
                     FittedBox(
@@ -340,13 +340,13 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                           },
                         ),
 
-                        const SizedBox(width: 14.0),
+                        const SizedBox(width: 16),
 
                         // Center: Precision HSV Color Wheel Disc
                         Container(
                           width: 148.0,
                           height: 148.0,
-                          padding: const EdgeInsets.all(6.0),
+                          padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: const Color(0xFF141519).withAlpha(200),
@@ -367,7 +367,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                           ),
                         ),
 
-                        const SizedBox(width: 14.0),
+                        const SizedBox(width: 16),
 
                         // Right: Vertical Glass Dimmer
                         NineVerticalDimmer(
@@ -404,7 +404,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                       ),
                     ),
 
-                    const SizedBox(height: 14.0),
+                    const SizedBox(height: 16),
 
                     // Bottom Floating HUD: Power Button (Left) & Mode Button (Right)
                     Row(
@@ -448,7 +448,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                           ),
                         ),
 
-                        const SizedBox(width: 10.0),
+                        const SizedBox(width: 12),
 
                         // Mode Selector Button
                         Flexible(
@@ -463,7 +463,7 @@ class _HomeHeroLedCardState extends State<HomeHeroLedCard> {
                             },
                             child: Container(
                               height: 44.0,
-                              padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
                               decoration: BoxDecoration(
                                 color: device.isUniversal ? AppColors.info : AppColors.primary,
                                 borderRadius: BorderRadius.circular(14.0),

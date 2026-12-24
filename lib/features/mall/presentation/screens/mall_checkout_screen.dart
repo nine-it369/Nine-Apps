@@ -17,6 +17,7 @@ import '../blocs/mall_bloc.dart';
 import '../blocs/mall_checkout_bloc.dart';
 import '../blocs/mall_event.dart';
 import '../widgets/mall_shared_widgets.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 import 'mall_cart_screen.dart' show MallKoinCard;
 
 /// SCR-12: Mall Checkout Screen (`/mall/checkout`).
@@ -90,7 +91,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
         builder: (context, checkout) {
           final address = _primaryAddress(context.watch<ProfileBloc>().state);
           final bloc = context.read<MallCheckoutBloc>();
-          const gap = SizedBox(height: 14);
+          const gap = SizedBox(height: 16);
           return Scaffold(
             backgroundColor: AppColors.canvas,
             body: SafeArea(
@@ -170,7 +171,7 @@ class _MallCheckoutScreenState extends State<MallCheckoutScreen> {
 Text _heading(String text) => Text(
       text.toUpperCase(),
       style: AppTextStyles.bodySmall.copyWith(
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
         color: AppColors.ink,
       ),
@@ -231,7 +232,7 @@ class _WarehouseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = context.select<MallBloc, String?>((b) => b.state.selectedWarehouse?.name);
     return BentoCard(
-      padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       child: Row(
         children: [
           Container(
@@ -244,7 +245,7 @@ class _WarehouseCard extends StatelessWidget {
             ),
             child: const Icon(TablerIcons.building_warehouse, size: 16, color: AppColors.ink),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -261,7 +262,7 @@ class _WarehouseCard extends StatelessWidget {
                   active ?? (items.isEmpty ? '-' : items.first.warehouseName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -284,14 +285,14 @@ class _AddressCard extends StatelessWidget {
     final address = this.address;
     final muted = AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary, height: 1.5);
     return BentoCard(
-      padding: const EdgeInsets.fromLTRB(16, 4, 6, 14),
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               const Icon(TablerIcons.map_pin, size: 15, color: AppColors.ink),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(child: _heading('Alamat Pengiriman')),
               _LinkButton(
                 address == null ? 'Tambah' : 'Ubah',
@@ -300,7 +301,7 @@ class _AddressCard extends StatelessWidget {
             ],
           ),
           const Divider(height: 1, endIndent: 10, color: AppColors.borderSubtle),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (address == null)
             Text(
               'Tambahkan alamat pengiriman terlebih dahulu untuk menghitung ongkos kirim.',
@@ -351,7 +352,7 @@ class _ItemsCard extends StatelessWidget {
                     borderRadius: AppRadius.mdRadius,
                     border: Border.all(color: AppColors.borderSubtle),
                   ),
-                  child: MallProductImage(imageUrl: item.imageUrl),
+                  child: NineNetworkImage(item.imageUrl, width: 80),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -432,7 +433,7 @@ class _ChoiceTile extends StatelessWidget {
                   children: [
                     if (icon != null) ...[
                       Icon(icon, size: 18, color: AppColors.ink),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                     ],
                     Expanded(
                       child: Column(
@@ -457,7 +458,7 @@ class _ChoiceTile extends StatelessWidget {
                       Text(
                         trailing!,
                         style: AppTextStyles.labelMedium.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: trailingColor ?? AppColors.ink,
                         ),
                       ),
@@ -569,7 +570,7 @@ class _VoucherCardState extends State<_VoucherCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _heading('Voucher Belanja'),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (applied != null)
             Row(
               children: [
@@ -578,7 +579,7 @@ class _VoucherCardState extends State<_VoucherCard> {
                 Expanded(
                   child: Text(
                     applied.code,
-                    style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                    style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 _LinkButton(
@@ -602,13 +603,11 @@ class _VoucherCardState extends State<_VoucherCard> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(
-                  width: 92,
-                  child: NinePillButton(
-                    label: 'Pakai',
-                    height: 44,
-                    onPressed: widget.checkout.isPreviewing ? null : _apply,
-                  ),
+                NinePillButton(
+                  compact: true,
+                  label: 'Pakai',
+                  height: 44,
+                  onPressed: widget.checkout.isPreviewing ? null : _apply,
                 ),
               ],
             ),
@@ -656,7 +655,7 @@ class _BillCard extends StatelessWidget {
             value: formatMallRupiah(preview.grandTotal),
             isTotal: true,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           NinePillButton(
             label: 'Bayar Sekarang',
             trailing: TablerIcons.arrow_right,

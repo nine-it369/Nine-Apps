@@ -225,9 +225,9 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                                         );
                                   },
                                 ),
-                                const SizedBox(width: 14),
+                                const SizedBox(width: 16),
                                 _buildCenterStageControl(context, lamp, activeColor),
-                                const SizedBox(width: 14),
+                                const SizedBox(width: 16),
                                 NineVerticalDimmer(
                                   value: lamp.brightness / 255.0,
                                   onChanged: (v) {
@@ -320,7 +320,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                                     Text(
                                       'Mode: ${lamp.activeMode.label}',
                                       style: AppTextStyles.labelMedium.copyWith(
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         color: AppColors.textPrimary,
                                       ),
                                     ),
@@ -361,7 +361,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                               onTap: () => _goToSlide(idx),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 220),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
                                 height: 6,
                                 width: isActive ? 24 : 6,
                                 decoration: BoxDecoration(
@@ -372,7 +372,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                             );
                           }),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Expanded(
                           child: PageView(
                             controller: _pageController,
@@ -426,7 +426,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
           },
           child: Container(
             height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: AppColors.obsidian.withValues(alpha: 0.68),
               borderRadius: AppRadius.squircleRadius,
@@ -551,7 +551,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                     hintText: 'Ketik teks berjalan...',
                     filled: true,
                     fillColor: AppColors.surfaceMuted,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: AppRadius.squircleRadius,
                       borderSide: const BorderSide(color: AppColors.border),
@@ -579,10 +579,10 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
           ),
           const SizedBox(height: 12),
           Text('Preset Cepat', style: AppTextStyles.bodySmall),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: ['NINE AUTOSERIES', 'JAGA JARAK AMAN', 'KEEP DISTANCE', 'HATI-HATI REM']
                 .map((preset) => ActionChip(
                       label: Text(preset, style: AppTextStyles.tabularXs),
@@ -611,7 +611,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   onChanged: (v) => bloc.add(UpdateTextSpeedEvent(v.round())),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
@@ -633,7 +633,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: _textColorSwatches.map((hex) {
@@ -719,7 +719,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                 );
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceMuted,
                   borderRadius: AppRadius.pillRadius,
@@ -755,7 +755,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   labelOf: (s) => s.label,
                   onSelect: (s) => bloc.add(SelectSignStyleEvent(s)),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 NineLabeledSlider(
                   label: 'Kecepatan Gerak Sein',
                   value: lamp.signSpeedMs.toDouble(),
@@ -863,7 +863,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   bloc.add(const ChangeLampBrightnessEvent(255));
                 },
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               _BrightnessPresetChip(
                 icon: Icons.cloud_outlined,
                 label: 'Senja 63%',
@@ -872,7 +872,7 @@ class _SmartLampStudioScreenState extends State<SmartLampStudioScreen> {
                   bloc.add(const ChangeLampBrightnessEvent(160));
                 },
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               _BrightnessPresetChip(
                 icon: Icons.nights_stay_outlined,
                 label: 'Malam 35%',
@@ -1058,7 +1058,7 @@ class _SettingDropdownCard<T> extends StatelessWidget {
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               border: OutlineInputBorder(
                 borderRadius: AppRadius.mdRadius,
                 borderSide: const BorderSide(color: AppColors.borderSubtle),
@@ -1099,7 +1099,7 @@ class _SlideHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
       ),
@@ -1113,7 +1113,7 @@ class _SlideHeader extends StatelessWidget {
                 Row(
                   children: [
                     Icon(icon, size: 15, color: AppColors.textPrimary),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Text(
                       title,
                       style: AppTextStyles.labelMedium.copyWith(letterSpacing: 0.6),

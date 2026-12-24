@@ -46,7 +46,7 @@ class SensorOverrideScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text('SOP Keamanan Standar Jalan Raya', style: AppTextStyles.h3),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     'Saat rem ditekan atau sein aktif, modul hardware otomatis mengambil alih warna RGB ke merah/kuning standar demi keselamatan lalu lintas.',
                     textAlign: TextAlign.center,

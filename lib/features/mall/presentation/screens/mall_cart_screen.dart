@@ -17,6 +17,7 @@ import '../blocs/mall_event.dart';
 import '../blocs/mall_state.dart';
 import '../widgets/mall_quantity_stepper.dart';
 import '../widgets/mall_shared_widgets.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 
 /// SCR-11: cart (`/mall/cart`).
 class MallCartScreen extends StatelessWidget {
@@ -79,7 +80,7 @@ class MallCartScreen extends StatelessWidget {
   }
 
   List<Widget> _buildCart(BuildContext context, MallState state) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
     final bloc = context.read<MallBloc>();
     final koin = state.isSignedIn
         ? context.select<ProfileBloc, int>((b) => b.state.user.nineKoinBalance)
@@ -161,7 +162,7 @@ class _SelectAllBar extends StatelessWidget {
     final all = state.cartItems.every((i) => i.isSelected);
     final selected = state.selectedCartItems.length;
     return BentoCard(
-      padding: const EdgeInsets.only(left: 4, right: 6),
+      padding: const EdgeInsets.only(left: 4, right: 8),
       child: Row(
         children: [
           _Tick(
@@ -213,7 +214,7 @@ class _SelectAllBar extends StatelessWidget {
               child: Text(
                 'Ya, Hapus',
                 style: AppTextStyles.labelMedium.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.dangerText,
                 ),
               ),
@@ -261,7 +262,7 @@ class _CartItemCard extends StatelessWidget {
               borderRadius: AppRadius.mdRadius,
               border: Border.all(color: AppColors.borderSubtle),
             ),
-            child: MallProductImage(imageUrl: item.imageUrl),
+            child: NineNetworkImage(item.imageUrl, width: 80),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -294,14 +295,14 @@ class _CartItemCard extends StatelessWidget {
                     Text(stockLabel, style: AppTextStyles.tabularXs.copyWith(color: stockColor)),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       formatMallRupiah(item.unitPrice),
-                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                     if (item.hasDiscount)
                       Text(
@@ -364,7 +365,7 @@ class MallKoinCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BentoCard(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Container(
@@ -377,13 +378,13 @@ class MallKoinCard extends StatelessWidget {
               ),
               child: const Icon(TablerIcons.coin, size: 20, color: AppColors.gold),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(
-                    spacing: 6,
+                    spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
@@ -431,7 +432,7 @@ class _SummaryCard extends StatelessWidget {
             value: formatMallRupiah(subtotal),
           ),
           if (useKoin) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             const MallAmountRow(label: 'Potongan N-Coins:', value: 'Dihitung saat checkout'),
           ],
           const Divider(height: 22, color: AppColors.borderSubtle),
@@ -442,14 +443,14 @@ class _SummaryCard extends StatelessWidget {
             style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
           ),
           if (shortage) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
               'Ada produk yang stoknya kurang di gudang ini. Kurangi jumlah, hapus centang, '
               'atau pilih gudang lain.',
               style: AppTextStyles.bodySmall.copyWith(color: AppColors.dangerText),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           NinePillButton(
             label: 'Lanjut ke Checkout',
             trailing: TablerIcons.arrow_right,

@@ -83,7 +83,7 @@ class FamilyScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         NineDashedCard(
           onTap: () => _invite(context),
           child: Row(
@@ -105,7 +105,7 @@ class FamilyScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Tambah Anggota',
-                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
                       'Bagikan tautan undangan keluarga',
@@ -131,7 +131,7 @@ class _MemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Container(
@@ -170,7 +170,7 @@ class _MemberRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           if (member.isOwner)
             const NineTinyPill('OWNER', foreground: AppColors.textSecondary)
           else ...[

@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nine_ui_app/nine_ui.dart';
 import '../../features/accessories/presentation/blocs/accessories_bloc.dart';
 import '../../features/accessories/presentation/blocs/accessories_event.dart';
 import '../../features/accessories/presentation/blocs/pairing_bloc.dart';
@@ -67,7 +69,9 @@ import '../../features/profile/presentation/screens/vouchers_screen.dart';
 import '../../features/smart_lighting/presentation/blocs/smart_lighting_bloc.dart';
 import '../../features/smart_lighting/presentation/screens/sensor_override_screen.dart';
 import '../../features/smart_lighting/presentation/screens/smart_lamp_studio_screen.dart';
+import '../../shared/widgets/layout/centered_message.dart';
 import '../../shared/widgets/navigation/main_navigation_shell.dart';
+import '../theme/app_colors.dart';
 import '../di/injection.dart';
 import 'route_names.dart';
 
@@ -76,6 +80,17 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     initialLocation: RouteNames.home,
+    errorBuilder: (context, state) => Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: CenteredMessage(
+        child: NineErrorState(
+          title: 'Halaman Tidak Ditemukan',
+          message: 'Tautan ini tidak tersedia di aplikasi.',
+          retryLabel: 'Ke Beranda',
+          onRetry: () => context.go(RouteNames.home),
+        ),
+      ),
+    ),
     routes: [
       // StatefulShellRoute with 4 Dock Branches: Home, Aksesoris, Mall, Profile
       StatefulShellRoute.indexedStack(

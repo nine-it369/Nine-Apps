@@ -20,6 +20,10 @@ import '../blocs/mall_state.dart';
 import '../mall_category_args.dart';
 import '../widgets/mall_home_sections.dart';
 import '../widgets/mall_shared_widgets.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
+import '../../../../shared/widgets/controls/header_icon_button.dart';
 
 /// SCR-10: Mall home. Header and theme follow the prototype, sections and their
 /// order follow the web shop (`Frontend-Mall/app/pages/index.vue`).
@@ -200,72 +204,62 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
       for (final parent in state.categories)
         ...(parent.children.isEmpty ? [parent] : parent.children),
     ];
-    return NinePatternHeader(
-      title: 'Nine Mall Official Store',
-      subtitle: '100% Suku Cadang Resmi & Garansi Nasional',
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-      actions: [
-        Semantics(
-          button: true,
-          label: 'Riwayat Pesanan Mall',
-          child: NineSpringTap(
+    return LightStatusBar(
+      child: NinePatternHeader(
+        title: 'Nine Mall Official Store',
+        subtitle: '100% Suku Cadang Resmi & Garansi Nasional',
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        actions: [
+          HeaderIconButton(
+            icon: TablerIcons.history,
+            tooltip: 'Riwayat Pesanan Mall',
             onTap: () => unawaited(context.push(RouteNames.orderHistory)),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.textInverse.withValues(alpha: 0.1),
-                borderRadius: AppRadius.squircleRadius,
-                border: Border.all(color: AppColors.textInverse.withValues(alpha: 0.15)),
-              ),
-              child: const Icon(TablerIcons.history, color: AppColors.textInverse, size: 19),
-            ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        MallHeaderCartButton(
-          count: state.cartTotalQuantity,
-          onDark: true,
-          onTap: () => unawaited(context.push(RouteNames.mallCart)),
-        ),
-      ],
-      bottom: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSearchField(),
-          if (categories.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  MallFilterPill(
-                    label: 'Semua',
-                    onDark: true,
-                    selected: _categoryId == null,
-                    onTap: () => _selectCategory(null),
-                  ),
-                  for (final category in categories) ...[
-                    const SizedBox(width: 8),
-                    MallFilterPill(
-                      label: category.name,
-                      onDark: true,
-                      selected: _categoryId == category.id,
-                      onTap: () => _selectCategory(category.id),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+          const SizedBox(width: AppSpacing.space2),
+          MallHeaderCartButton(
+            count: state.cartTotalQuantity,
+            onDark: true,
+            onTap: () => unawaited(context.push(RouteNames.mallCart)),
+          ),
         ],
+        bottom: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSearchField(),
+            if (categories.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    FilterPill(
+                      label: 'Semua',
+                      onDark: true,
+                      selected: _categoryId == null,
+                      onTap: () => _selectCategory(null),
+                    ),
+                    for (final category in categories) ...[
+                      const SizedBox(width: 8),
+                      FilterPill(
+                        label: category.name,
+                        onDark: true,
+                        selected: _categoryId == category.id,
+                        onTap: () => _selectCategory(category.id),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildSearchField() {
     return Container(
-      constraints: const BoxConstraints(minHeight: 44),
+      constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.only(left: 16, right: 4),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -274,26 +268,23 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
       child: Row(
         children: [
           const Icon(TablerIcons.search, size: 18, color: AppColors.ink),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
               onSubmitted: (_) => _loadResults(),
               textInputAction: TextInputAction.search,
-              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w500),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.ink),
               decoration: InputDecoration(
                 hintText: 'Cari BiLED, foglamp, klakson...',
-                hintStyle: AppTextStyles.labelMedium.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                ),
+                hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
@@ -329,7 +320,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
                     Text(
                       'HASIL KATALOG',
                       style: AppTextStyles.labelMedium.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
                       ),
                     ),
@@ -456,7 +447,7 @@ class _MallLandingScreenState extends State<MallLandingScreen> {
         ),
       ),
       if (!loading) ...[
-        _box(child: const MallSectionTitle('SEMUA PRODUK')),
+        _box(child: const SectionTitle('SEMUA PRODUK')),
         MallCatalogSliver(cubit: _catalog, onOpen: _openProduct),
       ],
       _box(child: MallAssuranceBanner(onTap: () => unawaited(context.push(RouteNames.garage)))),

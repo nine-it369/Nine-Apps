@@ -43,13 +43,15 @@ void main() {
     test('InitSmartLightingEvent loads simulated BLE devices and connects', () async {
       final bloc = _createTestBloc();
       bloc.add(const InitSmartLightingEvent());
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await bloc.stream.firstWhere((s) => s.availableDevices.length == 3);
 
       expect(bloc.state.availableDevices.length, 3);
       expect(bloc.state.lampState.activeDevice.id, 'NINE-LED-12093');
 
       bloc.add(const ConnectLedDeviceEvent('LEDCAR-02-8812'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await bloc.stream.firstWhere(
+        (s) => s.lampState.activeDevice.id == 'LEDCAR-02-8812',
+      );
       expect(bloc.state.lampState.activeDevice.id, 'LEDCAR-02-8812');
       await bloc.close();
     });
@@ -184,7 +186,12 @@ void main() {
       expect(find.text('#ED1C24'), findsNWidgets(2));
 
       // Navigate through slides 1, 2, 3 via PageView fling & test controls
-      await tester.fling(find.byType(PageView), const Offset(-400, 0), 800);
+      // From the slide title: sliders lower down would take the gesture.
+      await tester.flingFrom(
+        tester.getTopLeft(find.byType(PageView)) + const Offset(300, 24),
+        const Offset(-400, 0),
+        800,
+      );
       await tester.pumpAndSettle();
       expect(find.text('LAMPU SEIN & REM'), findsOneWidget);
       await tester.tap(find.text('2. Balok'));

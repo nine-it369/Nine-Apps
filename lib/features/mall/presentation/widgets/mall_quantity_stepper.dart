@@ -34,7 +34,7 @@ class MallQuantityStepper extends StatelessWidget {
             child: Text(
               '$value',
               textAlign: TextAlign.center,
-              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           _button(TablerIcons.plus, 'Tambah jumlah', value < max ? value + 1 : null),
@@ -45,9 +45,9 @@ class MallQuantityStepper extends StatelessWidget {
 
   Widget _button(IconData icon, String tooltip, int? next) => IconButton(
         tooltip: tooltip,
-        constraints: const BoxConstraints.tightFor(width: 36, height: 42),
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
         padding: EdgeInsets.zero,
-        icon: Icon(icon, size: 13, color: next == null ? AppColors.brandLightGrey : AppColors.ink),
+        icon: Icon(icon, size: 16, color: next == null ? AppColors.brandLightGrey : AppColors.ink),
         onPressed: next == null ? null : () => onChanged(next),
       );
 }

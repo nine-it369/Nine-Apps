@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../../home/presentation/widgets/home_coming_soon_state.dart';
 
@@ -48,35 +47,6 @@ class AccountSubScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Uppercase 11px heading above a group of cards.
-class AccountSectionTitle extends StatelessWidget {
-  final String title;
-  final Widget? trailing;
-
-  const AccountSectionTitle(this.title, {super.key, this.trailing});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title.toUpperCase(),
-              style: AppTextStyles.tabularSmall.copyWith(
-                color: AppColors.textSecondary,
-                letterSpacing: 0.6,
-              ),
-            ),
-          ),
-          ?trailing,
-        ],
       ),
     );
   }

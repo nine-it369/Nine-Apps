@@ -16,6 +16,8 @@ import '../blocs/driveclub_event.dart';
 import '../blocs/driveclub_state.dart';
 import '../utils/home_formatters.dart';
 import '../widgets/home_coming_soon_state.dart';
+import '../../../../shared/widgets/layout/centered_message.dart';
+import '../../../../shared/widgets/controls/segmented_tabs.dart';
 
 /// SCR-DC: Nine DriveClub™ National Leaderboard (`screen-driveclub-leaderboard`).
 /// Adheres to Dual-Tone Modern Enterprise HIG with zero BackdropFilter.
@@ -61,7 +63,7 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
                   Text(
                     'NINE DRIVECLUB™',
                     style: AppTextStyles.labelSmall.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
                       color: AppColors.primary,
                     ),
@@ -118,7 +120,7 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
               );
             }
             if (state.status == DriveClubLoadStatus.error && state.leaderboard == null) {
-              return Center(
+              return CenteredMessage(
                 child: NineErrorState(
                   title: 'Klasemen Belum Tersedia',
                   message: state.errorMessage ?? 'Gagal memuat klasemen DriveClub.',
@@ -168,25 +170,16 @@ class DriveClubLeaderboardScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.space4),
                   _SeasonRewardBanner(leaderboard: leaderboard),
                   const SizedBox(height: AppSpacing.space5),
-                  NineSegmentedControl<DriveClubCategory>(
-                    selectedValue: state.selectedCategory,
-                    options: const [
-                      NineSegmentOption(
-                        value: DriveClubCategory.mobil,
-                        label: 'Mobil',
-                        icon: TablerIcons.car,
-                      ),
-                      NineSegmentOption(
-                        value: DriveClubCategory.motor,
-                        label: 'Motor',
-                        icon: TablerIcons.motorbike,
-                      ),
-                    ],
-                    onChanged: (category) {
+                  SegmentedTabs(
+                    labels: const ['Mobil', 'Motor'],
+                    selected: state.selectedCategory == DriveClubCategory.mobil ? 0 : 1,
+                    onChanged: (i) {
                       unawaited(HapticFeedback.lightImpact());
-                      context
-                          .read<DriveClubBloc>()
-                          .add(SelectDriveClubCategoryEvent(category));
+                      context.read<DriveClubBloc>().add(
+                            SelectDriveClubCategoryEvent(
+                              i == 0 ? DriveClubCategory.mobil : DriveClubCategory.motor,
+                            ),
+                          );
                     },
                   ),
                   const SizedBox(height: AppSpacing.space5),
@@ -465,7 +458,7 @@ class _PodiumColumn extends StatelessWidget {
             child: Text(
               entry.initials,
               style: (isFirst ? AppTextStyles.tabularMedium : AppTextStyles.mono).copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppColors.obsidian,
               ),
             ),
@@ -484,7 +477,7 @@ class _PodiumColumn extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: AppTextStyles.labelMedium.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: isFirst ? AppColors.textInverse : AppColors.textPrimary,
             ),
           ),
@@ -499,7 +492,7 @@ class _PodiumColumn extends StatelessWidget {
                   : AppColors.textMuted,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             HomeFormatters.formatKm(entry.distanceKm),
             maxLines: 1,
@@ -558,7 +551,7 @@ class _LeaderboardRankRow extends StatelessWidget {
                   entry.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   '${entry.vehicleName} • ${entry.city}',
@@ -633,7 +626,7 @@ class _CurrentUserStandingCard extends StatelessWidget {
                   entry.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   '${entry.vehicleName} • ${entry.city}',

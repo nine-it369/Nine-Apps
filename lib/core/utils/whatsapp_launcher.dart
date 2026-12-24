@@ -25,6 +25,8 @@ class WhatsappLauncher {
     );
   }
 
+  static Future<void> callCare(BuildContext context) => call(context, '+$careNumber');
+
   static Future<void> call(BuildContext context, String phone) => _open(
         context,
         Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), '')),

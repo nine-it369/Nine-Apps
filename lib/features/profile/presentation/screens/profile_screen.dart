@@ -29,11 +29,14 @@ import '../blocs/profile_bloc.dart';
 import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
 import '../widgets/account_sub_screen.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
+import '../../../../shared/widgets/controls/header_icon_button.dart';
 
 part '../widgets/profile_member_card.dart';
 part '../widgets/profile_tiles.dart';
 
-const _careLine = '021-5099-9999';
+
 
 IconData _vehicleIcon(HomeVehicleEntity? vehicle) =>
     vehicle?.category == HomeVehicleCategory.motorcycle
@@ -152,12 +155,12 @@ class ProfileScreen extends StatelessWidget {
                     _Tile(
                       icon: TablerIcons.headset,
                       title: 'Nine Care Center 24/7',
-                      subtitle: _careLine,
+                      subtitle: WhatsappLauncher.careNumberLabel,
                       action: _TileAction(
                         label: 'Panggil',
                         icon: TablerIcons.phone_call,
                         isDark: true,
-                        onTap: () => unawaited(WhatsappLauncher.call(context, _careLine)),
+                        onTap: () => unawaited(WhatsappLauncher.callCare(context)),
                       ),
                     ),
                     _Tile(

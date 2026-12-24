@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -17,6 +16,8 @@ import '../blocs/global_search_bloc.dart';
 import '../blocs/global_search_event.dart';
 import '../blocs/global_search_state.dart';
 import '../widgets/home_coming_soon_state.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/layout/centered_message.dart';
 
 /// SCR-02B: Global Search Screen (`screen-home-search`).
 /// Supports scope filtering (Semua, Produk Mall, Bengkel, Perangkat IoT),
@@ -96,7 +97,6 @@ class _HomeSearchScreenState extends State<HomeSearchScreen> {
                       .read<GlobalSearchBloc>()
                       .add(const ClearSearchQueryEvent()),
                   onScopeSelected: (scope) {
-                    unawaited(HapticFeedback.lightImpact());
                     context.read<GlobalSearchBloc>().add(SelectSearchScopeEvent(scope));
                   },
                 ),
@@ -172,69 +172,23 @@ class _SearchHeader extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
+              spacing: AppSpacing.space2,
               children: [
-                _ScopeChip(
-                  label: 'Semua',
-                  isSelected: selectedScope == SearchScope.all,
-                  onTap: () => onScopeSelected(SearchScope.all),
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                _ScopeChip(
-                  label: 'Produk Mall',
-                  isSelected: selectedScope == SearchScope.product,
-                  onTap: () => onScopeSelected(SearchScope.product),
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                _ScopeChip(
-                  label: 'Bengkel',
-                  isSelected: selectedScope == SearchScope.garage,
-                  onTap: () => onScopeSelected(SearchScope.garage),
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                _ScopeChip(
-                  label: 'Perangkat IoT',
-                  isSelected: selectedScope == SearchScope.iot,
-                  onTap: () => onScopeSelected(SearchScope.iot),
-                ),
+                for (final (scope, label) in const [
+                  (SearchScope.all, 'Semua'),
+                  (SearchScope.product, 'Produk Mall'),
+                  (SearchScope.garage, 'Bengkel'),
+                  (SearchScope.iot, 'Perangkat IoT'),
+                ])
+                  FilterPill(
+                    label: label,
+                    selected: selectedScope == scope,
+                    onTap: () => onScopeSelected(scope),
+                  ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ScopeChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ScopeChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return NineSpringTap(
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surfaceSubtle,
-          borderRadius: AppRadius.pillRadius,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: AppTextStyles.labelMedium.copyWith(
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? AppColors.obsidian : AppColors.textSecondary,
-          ),
-        ),
       ),
     );
   }
@@ -313,37 +267,10 @@ class _DiscoveryView extends StatelessWidget {
           const SizedBox(height: AppSpacing.space3),
           Wrap(
             spacing: AppSpacing.space2,
-            runSpacing: AppSpacing.space2,
-            children: popularQueries.map((query) {
-              return NineSpringTap(
-                onTap: () => onTapPopular(query),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: AppRadius.pillRadius,
-                    border: Border.all(color: AppColors.borderSubtle),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        TablerIcons.trending_up,
-                        size: 14,
-                        color: AppColors.primaryDark,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        query,
-                        style: AppTextStyles.labelMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
+            children: [
+              for (final query in popularQueries)
+                FilterPill(label: query, selected: false, onTap: () => onTapPopular(query)),
+            ],
           ),
           const SizedBox(height: AppSpacing.space6),
           const NineSectionHeader(title: 'Jelajahi Cepat'),
@@ -414,16 +341,13 @@ class _SearchResultsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (results.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space6),
-          child: NineEmptyState(
-            icon: const Icon(TablerIcons.search_off),
-            title: 'Hasil Tidak Ditemukan',
-            description: query.trim().isEmpty
-                ? 'Belum ada item untuk kategori ini.'
-                : 'Tidak ada hasil yang cocok untuk "$query". Coba kata kunci lain.',
-          ),
+      return CenteredMessage(
+        child: NineEmptyState(
+          icon: const Icon(TablerIcons.search_off),
+          title: 'Hasil Tidak Ditemukan',
+          description: query.trim().isEmpty
+              ? 'Belum ada item untuk kategori ini.'
+              : 'Tidak ada hasil yang cocok untuk "$query". Coba kata kunci lain.',
         ),
       );
     }
@@ -442,7 +366,7 @@ class _SearchResultsView extends StatelessWidget {
                 Text(
                   'HASIL PENCARIAN',
                   style: AppTextStyles.labelSmall.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,
                     color: AppColors.textSecondary,
                   ),

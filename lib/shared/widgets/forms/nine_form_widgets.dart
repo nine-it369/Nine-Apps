@@ -23,7 +23,7 @@ class NineSubScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Row(
         children: [
           NineSquareIconButton(
@@ -31,7 +31,7 @@ class NineSubScreenHeader extends StatelessWidget {
             tooltip: 'Kembali',
             onPressed: onBack,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,7 +40,7 @@ class NineSubScreenHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.tabularMedium.copyWith(letterSpacing: -0.2),
+                  style: AppTextStyles.h3,
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -52,7 +52,7 @@ class NineSubScreenHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
         ],
       ),
     );
@@ -124,7 +124,7 @@ class NineCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
       ),
@@ -137,14 +137,11 @@ class NineCardHeader extends StatelessWidget {
                 Row(
                   children: [
                     Icon(icon, size: 15, color: AppColors.ink),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         title.toUpperCase(),
-                        style: AppTextStyles.labelMedium.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
-                        ),
+                        style: AppTextStyles.sectionTitle,
                       ),
                     ),
                   ],
@@ -188,7 +185,7 @@ class NineTinyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: background, borderRadius: AppRadius.pillRadius),
       child: Text(
         label,
@@ -198,7 +195,7 @@ class NineTinyPill extends StatelessWidget {
   }
 }
 
-/// 11px bold label, with a red star when [required], and an optional error or
+/// Label with a red star when [required], and an optional error or
 /// helper line under the control.
 class NineFieldGroup extends StatelessWidget {
   final String label;
@@ -235,16 +232,13 @@ class NineFieldGroup extends StatelessWidget {
                       const TextSpan(text: ' *', style: TextStyle(color: AppColors.danger)),
                   ],
                 ),
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
+                style: AppTextStyles.labelMedium,
               ),
             ),
             ?trailing,
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         child,
         if (note != null) ...[
           const SizedBox(height: 4),
@@ -261,9 +255,11 @@ class NineFieldGroup extends StatelessWidget {
   }
 }
 
-/// Text input of the prototype: 44px tall, slate fill, lime border on focus.
+/// Text input of the prototype: 48px tall, slate fill, lime border on focus.
+/// Give it a [value], or a [controller] that the caller owns.
 class NineFormField extends StatefulWidget {
   final String value;
+  final TextEditingController? controller;
   final ValueChanged<String> onChanged;
   final String hint;
   final IconData? icon;
@@ -280,12 +276,15 @@ class NineFormField extends StatefulWidget {
   final bool autofocus;
   final String? semanticLabel;
 
-  /// Masks the value and adds an eye button to reveal it.
+  final Iterable<String>? autofillHints;
+
+  /// Masks the value, keeps it out of keyboard suggestions, and adds an eye button.
   final bool isPassword;
 
   const NineFormField({
     super.key,
-    required this.value,
+    this.value = '',
+    this.controller,
     required this.onChanged,
     required this.hint,
     this.icon,
@@ -301,6 +300,7 @@ class NineFormField extends StatefulWidget {
     this.onSubmitted,
     this.autofocus = false,
     this.semanticLabel,
+    this.autofillHints,
     this.isPassword = false,
   });
 
@@ -309,7 +309,7 @@ class NineFormField extends StatefulWidget {
 }
 
 class _NineFormFieldState extends State<NineFormField> {
-  late final _controller = TextEditingController(text: widget.value);
+  late final _controller = widget.controller ?? TextEditingController(text: widget.value);
   final _focus = FocusNode();
   late bool _obscured = widget.isPassword;
 
@@ -325,7 +325,8 @@ class _NineFormFieldState extends State<NineFormField> {
   void didUpdateWidget(covariant NineFormField oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Follow outside changes only; typing already updated the controller.
-    if (widget.value != oldWidget.value && widget.value != _controller.text) {
+    if (widget.controller == null &&
+        widget.value != oldWidget.value && widget.value != _controller.text) {
       _controller.text = widget.value;
     }
   }
@@ -335,24 +336,25 @@ class _NineFormFieldState extends State<NineFormField> {
     _focus
       ..removeListener(_onFocusChanged)
       ..dispose();
-    _controller.dispose();
+    if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final multiline = widget.maxLines > 1;
-    final textStyle = widget.style ??
-        AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w500, height: 1.4);
+    final textStyle =
+        widget.style ?? AppTextStyles.bodyMedium.copyWith(color: AppColors.ink);
     return Semantics(
       label: widget.semanticLabel,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true, // The text field itself is announced.
         onTap: _focus.requestFocus,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: multiline ? 12 : 0),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: multiline ? 12 : 0),
           decoration: BoxDecoration(
             color: _focus.hasFocus ? AppColors.surface : AppColors.surfaceMuted,
             borderRadius: AppRadius.squircleRadius,
@@ -376,7 +378,7 @@ class _NineFormFieldState extends State<NineFormField> {
                   padding: EdgeInsets.only(top: multiline ? 1 : 0),
                   child: Icon(widget.icon, size: 16, color: widget.iconColor),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
               ],
               Expanded(
                 child: TextField(
@@ -390,6 +392,9 @@ class _NineFormFieldState extends State<NineFormField> {
                   textCapitalization: widget.textCapitalization,
                   inputFormatters: widget.inputFormatters,
                   obscureText: _obscured,
+                  autocorrect: !widget.isPassword,
+                  enableSuggestions: !widget.isPassword,
+                  autofillHints: widget.autofillHints,
                   minLines: widget.maxLines,
                   maxLines: widget.maxLines,
                   cursorColor: AppColors.primaryDark,
@@ -399,10 +404,7 @@ class _NineFormFieldState extends State<NineFormField> {
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(vertical: multiline ? 0 : 12),
                     hintText: widget.hint,
-                    hintStyle: AppTextStyles.labelMedium.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textMuted,
-                    ),
+                    hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
                   ),
                 ),
               ),
@@ -411,11 +413,14 @@ class _NineFormFieldState extends State<NineFormField> {
                   message: _obscured ? 'Lihat password' : 'Sembunyikan password',
                   child: InkResponse(
                     onTap: () => setState(() => _obscured = !_obscured),
-                    radius: 22,
-                    child: Icon(
-                      _obscured ? TablerIcons.eye : TablerIcons.eye_off,
-                      size: 17,
-                      color: AppColors.textSecondary,
+                    radius: 24,
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: Icon(
+                        _obscured ? TablerIcons.eye : TablerIcons.eye_off,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -453,8 +458,8 @@ class NineSelectField extends StatelessWidget {
         onTap: onTap,
         borderRadius: AppRadius.squircleRadius,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
             borderRadius: AppRadius.squircleRadius,
@@ -473,7 +478,7 @@ class NineSelectField extends StatelessWidget {
                   text ?? hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(
+                  style: AppTextStyles.bodyMedium.copyWith(
                     color: text == null ? AppColors.textMuted : AppColors.ink,
                   ),
                 ),
@@ -503,7 +508,7 @@ class NineOptionPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(top: 6),
+      margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -519,7 +524,7 @@ class NineOptionPanel extends StatelessWidget {
           ?header,
           if (options.isEmpty && emptyText != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
               child: Text(
                 emptyText!,
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
@@ -536,7 +541,7 @@ class NineOptionPanel extends StatelessWidget {
                     onTap: option.onTap,
                     borderRadius: AppRadius.mdRadius,
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       child: Row(
                         children: [
@@ -564,7 +569,8 @@ class NineOptionPanel extends StatelessWidget {
   }
 }
 
-/// Dark (or slate) pill action, 48px tall as in the prototype.
+/// Dark (or slate) pill action. A [height] below 48 only changes how it looks: the
+/// touch area stays 48px.
 class NinePillButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -574,6 +580,9 @@ class NinePillButton extends StatelessWidget {
   final bool secondary;
   final bool isLoading;
   final double height;
+
+  /// As wide as its label instead of filling the row.
+  final bool compact;
 
   const NinePillButton({
     super.key,
@@ -585,56 +594,49 @@ class NinePillButton extends StatelessWidget {
     this.secondary = false,
     this.isLoading = false,
     this.height = 48,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final foreground = secondary ? AppColors.ink : AppColors.textInverse;
-    final enabled = onPressed != null && !isLoading;
-    return Opacity(
-      opacity: enabled || isLoading ? 1 : 0.45,
-      child: Material(
-        color: secondary ? AppColors.surfaceSubtle : AppColors.ink,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          child: Container(
-            constraints: BoxConstraints(minHeight: height),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (isLoading)
-                  SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-                  )
-                else ...[
-                  if (leading != null) ...[
-                    Icon(leading, size: 17, color: leadingColor ?? foreground),
-                    const SizedBox(width: 7),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: foreground,
-                        fontWeight: secondary ? FontWeight.w700 : FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  if (trailing != null) ...[
-                    const SizedBox(width: 7),
-                    Icon(trailing, size: 15, color: foreground),
-                  ],
-                ],
-              ],
-            ),
-          ),
-        ),
+    final background = secondary ? AppColors.surfaceSubtle : AppColors.ink;
+    // Loading keeps the full colours; only a missing action looks disabled.
+    final fade = onPressed == null && !isLoading ? 0.45 : 1.0;
+    return FilledButton(
+      onPressed: isLoading ? null : onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        disabledBackgroundColor: background.withValues(alpha: fade),
+        disabledForegroundColor: foreground.withValues(alpha: fade),
+        minimumSize: Size(0, height),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
+        textStyle: height < 44 ? AppTextStyles.labelMedium : AppTextStyles.button,
+      ),
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (isLoading)
+            SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+            )
+          else ...[
+            if (leading != null) ...[
+              Icon(leading, size: 18, color: leadingColor),
+              const SizedBox(width: 8),
+            ],
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              Icon(trailing, size: 16),
+            ],
+          ],
+        ],
       ),
     );
   }

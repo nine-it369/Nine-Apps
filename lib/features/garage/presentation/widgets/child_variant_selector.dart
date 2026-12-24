@@ -130,7 +130,7 @@ class _Dot extends StatelessWidget {
               child: Container(
                 width: 34,
                 height: 34,
-                padding: const EdgeInsets.all(3),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(

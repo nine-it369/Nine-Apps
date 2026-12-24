@@ -70,7 +70,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
     return BlocConsumer<ProfileBloc, ProfileState>(
       listener: _onProfileChanged,
       builder: (context, state) => AccountSubScreen(
@@ -99,7 +99,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   helper: 'Dipakai untuk masuk. Hubungi CS bila nomor berganti.',
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceSubtle,
                       borderRadius: AppRadius.squircleRadius,
@@ -170,15 +170,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(
-                  width: 84,
-                  child: NinePillButton(
-                    label: 'Ubah',
-                    trailing: TablerIcons.chevron_right,
-                    secondary: true,
-                    height: 36,
-                    onPressed: () => unawaited(context.push(RouteNames.changePassword)),
-                  ),
+                NinePillButton(
+                  compact: true,
+                  label: 'Ubah',
+                  trailing: TablerIcons.chevron_right,
+                  secondary: true,
+                  height: 36,
+                  onPressed: () => unawaited(context.push(RouteNames.changePassword)),
                 ),
               ],
             ),

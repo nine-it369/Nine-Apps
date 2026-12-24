@@ -9,12 +9,12 @@ import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/input_validators.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 import '../widgets/auth_feedback.dart';
+import '../../../../shared/widgets/controls/text_link.dart';
 
 /// SCR-27: Login (`screen-auth-whatsapp`) — WhatsApp number + password.
 ///
@@ -102,26 +102,35 @@ class _LoginScreenState extends State<LoginScreen> {
           subtitle: 'Masuk dengan nomor WhatsApp dan kata sandi akun Nine Anda.',
         ),
         const SizedBox(height: AppSpacing.space4),
-        NinePhoneField(
+        AuthField(
           controller: _phoneController,
-          placeholder: '812-3456-7890',
-          errorText: _phoneError,
+          label: 'Nomor WhatsApp',
+          hint: '812-3456-7890',
+          isPhone: true,
+          error: _phoneError,
+          autofillHints: const [AutofillHints.telephoneNumberNational],
           onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
         ),
         const SizedBox(height: AppSpacing.space3),
-        _buildPasswordLabel(),
-        const SizedBox(height: 6),
-        NinePasswordField(
+        AuthField(
           controller: _passwordController,
-          label: null,
-          placeholder: 'Masukkan password akun Anda',
-          showStrengthBar: false,
-          errorText: _passwordError,
+          label: 'Password Akun',
+          hint: 'Masukkan password akun Anda',
+          isPassword: true,
+          error: _passwordError,
+          autofillHints: const [AutofillHints.password],
           onChanged: (_) => _passwordError == null ? null : setState(() => _passwordError = null),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AppSpacing.space2),
-        NineCheckbox(
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextLink(
+            'Lupa Password?',
+            color: AppColors.textSecondary,
+            onTap: () => _openRoute(RouteNames.forgotPassword),
+          ),
+        ),
+        AuthCheckbox(
           value: _rememberDevice,
           label: 'Ingat perangkat ini',
           onChanged: (val) => setState(() => _rememberDevice = val),
@@ -140,37 +149,6 @@ class _LoginScreenState extends State<LoginScreen> {
           question: 'Belum punya akun Nine?',
           action: 'Daftar Sekarang',
           onTap: () => _openRoute(RouteNames.register),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPasswordLabel() {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Password Akun',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        GestureDetector(
-          onTap: () => _openRoute(RouteNames.forgotPassword),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
-              'Lupa Password?',
-              style: AppTextStyles.bodySmall.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-                decoration: TextDecoration.underline,
-              ),
-            ),
-          ),
         ),
       ],
     );

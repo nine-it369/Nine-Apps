@@ -54,7 +54,7 @@ class EWarrantyScreen extends StatelessWidget {
                           passport.number,
                           style: AppTextStyles.mono.copyWith(
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: AppColors.ink,
                           ),
                         ),
@@ -66,7 +66,7 @@ class EWarrantyScreen extends StatelessWidget {
               ),
               const Divider(height: 25, color: AppColors.borderSubtle),
               const Center(child: _QrTile()),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.surfaceMuted,
@@ -87,12 +87,12 @@ class EWarrantyScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 'RIWAYAT KLAIM & CEK',
                 style: AppTextStyles.microHeader.copyWith(color: AppColors.textSecondary),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -104,7 +104,7 @@ class EWarrantyScreen extends StatelessWidget {
                   children: [
                     for (final (index, entry) in passport.history.indexed)
                       Padding(
-                        padding: EdgeInsets.only(top: index == 0 ? 0 : 6),
+                        padding: EdgeInsets.only(top: index == 0 ? 0 : 8),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -113,7 +113,7 @@ class EWarrantyScreen extends StatelessWidget {
                               size: 13,
                               color: AppColors.successText,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                             Expanded(child: Text(entry, style: muted)),
                           ],
                         ),

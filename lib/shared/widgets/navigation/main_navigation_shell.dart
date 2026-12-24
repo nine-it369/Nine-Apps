@@ -78,7 +78,7 @@ class MainNavigationShell extends StatelessWidget {
               top: false,
               bottom: true,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 6.0),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Center(
                   child: NineFloatingDock(
                     items: _dockItems(cartCount),

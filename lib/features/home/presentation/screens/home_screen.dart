@@ -8,6 +8,8 @@ import '../blocs/home_state.dart';
 import '../widgets/home_cockpit_hero.dart';
 import '../widgets/home_coming_soon_state.dart';
 import '../widgets/home_sheet_sections.dart';
+import '../../../../shared/widgets/layout/light_status_bar.dart';
+import '../../../../shared/widgets/layout/centered_message.dart';
 
 /// SCR-02: Master Home Screen — V1 Cockpit Telemetry Dual-Material
 /// Aligned with D:\Q4 Planning\design\src\modules\home\home.template.html
@@ -38,7 +40,7 @@ class HomeScreen extends StatelessWidget {
 
           if (state.status == HomeLoadStatus.error && state.summary == null) {
             return SafeArea(
-              child: Center(
+              child: CenteredMessage(
                 child: NineErrorState(
                   title: 'Kokpit Belum Tersedia',
                   message: state.errorMessage ?? 'Gagal memuat ringkasan kendaraan.',
@@ -54,9 +56,11 @@ class HomeScreen extends StatelessWidget {
           }
 
           return SingleChildScrollView(
-            child: HomeCockpitHero(
-              state: state,
-              bottomSheetChild: HomeSheetSections(summary: summary),
+            child: LightStatusBar(
+              child: HomeCockpitHero(
+                state: state,
+                bottomSheetChild: HomeSheetSections(summary: summary),
+              ),
             ),
           );
         },

@@ -6,7 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/mall_entities.dart';
-import 'mall_shared_widgets.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 
 /// The backend stores no video covers; the known showcase videos have a bundled one.
 String mallVideoPoster(MallVideoEntity video) {
@@ -108,7 +108,7 @@ class _MallVideoDialogState extends State<_MallVideoDialog> {
                             : Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  MallProductImage(imageUrl: mallVideoPoster(widget.video)),
+                                  NineNetworkImage(mallVideoPoster(widget.video), width: MediaQuery.sizeOf(context).width),
                                   const ColoredBox(color: Color(0x73000000)),
                                   Center(
                                     child: _failed

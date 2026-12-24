@@ -72,7 +72,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               children: [
                 Text(
                   'Keamanan Sandi Akun',
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -96,7 +96,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   ),
                 ),
                 if (_password.isNotEmpty) _StrengthMeter(_strength),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 NineFieldGroup(
                   label: 'Konfirmasi Password Baru',
                   error: _submitted && !_confirmationOk
@@ -161,7 +161,7 @@ class _StrengthMeter extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
           ],
           Text(label, style: AppTextStyles.tabularXs.copyWith(color: color)),
         ],

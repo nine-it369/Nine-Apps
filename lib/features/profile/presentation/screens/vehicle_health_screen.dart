@@ -49,7 +49,7 @@ class VehicleHealthScreen extends StatelessWidget {
                         Text(
                           'Kondisi Sistem Kendaraan',
                           style: AppTextStyles.labelMedium
-                              .copyWith(fontWeight: FontWeight.w800),
+                              .copyWith(fontWeight: FontWeight.w700),
                         ),
                         if (vehicle != null) ...[
                           const SizedBox(height: 2),
@@ -69,13 +69,13 @@ class VehicleHealthScreen extends StatelessWidget {
               ),
               const Divider(height: 25, color: AppColors.borderSubtle),
               for (final (index, metric) in report.metrics.indexed) ...[
-                if (index > 0) const SizedBox(height: 14),
+                if (index > 0) const SizedBox(height: 16),
                 _MetricBar(metric),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         NinePillButton(
           label: 'Jadwalkan Safety Check Gratis',
           leading: TablerIcons.calendar_plus,
@@ -112,7 +112,7 @@ class _MetricBar extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(

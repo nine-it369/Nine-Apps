@@ -19,6 +19,8 @@ import '../blocs/mall_product_detail_bloc.dart';
 import '../blocs/mall_state.dart';
 import '../widgets/mall_quantity_stepper.dart';
 import '../widgets/mall_shared_widgets.dart';
+import '../../../../shared/widgets/controls/filter_pill.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 
 /// SCR-10C: product detail (`/mall/product/:id`).
 class MallProductDetailScreen extends StatelessWidget {
@@ -142,7 +144,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Row(
           children: [
             NineSquareIconButton(
@@ -150,7 +152,7 @@ class _Header extends StatelessWidget {
               tooltip: 'Kembali',
               onPressed: () => unawaited(Navigator.of(context).maybePop()),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 title ?? 'Detail Produk',
@@ -159,7 +161,7 @@ class _Header extends StatelessWidget {
                 style: AppTextStyles.tabularMedium,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             MallHeaderCartButton(
               count: cartCount,
               onTap: () => unawaited(context.push(RouteNames.mallCart)),
@@ -207,7 +209,7 @@ class _GalleryState extends State<_Gallery> {
   Widget build(BuildContext context) {
     final photos = widget.photos;
     if (photos.isEmpty) {
-      return const SizedBox(height: 240, child: MallProductImage(imageUrl: ''));
+      return const SizedBox(height: 240, child: NineNetworkImage('', width: 0));
     }
     return Column(
       children: [
@@ -230,7 +232,7 @@ class _GalleryState extends State<_Gallery> {
                     onTap: _openFullscreen,
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: MallProductImage(imageUrl: photos[i], fit: BoxFit.contain),
+                      child: NineNetworkImage(photos[i], width: MediaQuery.sizeOf(context).width, fit: BoxFit.contain),
                     ),
                   ),
                 ),
@@ -253,8 +255,9 @@ class _GalleryState extends State<_Gallery> {
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: _openFullscreen,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -263,7 +266,7 @@ class _GalleryState extends State<_Gallery> {
                             size: 13,
                             color: AppColors.textInverse,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 8),
                           Text(
                             'Perbesar',
                             style: AppTextStyles.tabularXs.copyWith(color: AppColors.textInverse),
@@ -285,7 +288,7 @@ class _GalleryState extends State<_Gallery> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: photos.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (_, i) => SizedBox(
                 width: 68,
                 child: BentoCard(
@@ -293,7 +296,7 @@ class _GalleryState extends State<_Gallery> {
                   borderColor: i == _index ? AppColors.primary : null,
                   borderWidth: i == _index ? 2 : 1,
                   onTap: () => _pages.jumpToPage(i),
-                  child: MallProductImage(imageUrl: photos[i], fit: BoxFit.contain),
+                  child: NineNetworkImage(photos[i], width: 68, fit: BoxFit.contain),
                 ),
               ),
             ),
@@ -336,7 +339,7 @@ class _FullscreenPhotosState extends State<_FullscreenPhotos> {
                     InteractiveViewer(
                       maxScale: 4,
                       child: Center(
-                        child: MallProductImage(imageUrl: photo, fit: BoxFit.contain),
+                        child: NineNetworkImage(photo, width: 2 * MediaQuery.sizeOf(context).width, fit: BoxFit.contain),
                       ),
                     ),
                 ],
@@ -398,7 +401,7 @@ class _PriceCard extends StatelessWidget {
                     ),
                   Text(
                     formatMallRupiah(price),
-                    style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w800),
+                    style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -412,7 +415,7 @@ class _PriceCard extends StatelessWidget {
                 size: 15,
                 color: stock > 0 ? AppColors.successText : AppColors.dangerText,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 stock > 0 ? 'Stok $stock Unit' : 'Stok Habis',
                 style: AppTextStyles.tabularSmall.copyWith(
@@ -437,7 +440,7 @@ class _PriceCard extends StatelessWidget {
   }
 }
 
-const _cardTitle = TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.6);
+const _cardTitle = TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.6);
 
 class _VariantCard extends StatelessWidget {
   final MallProductEntity product;
@@ -489,7 +492,7 @@ class _VariantCard extends StatelessWidget {
           if (stock <= 0) ...[
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.errorSurface.withValues(alpha: 0.6),
                 borderRadius: AppRadius.mdRadius,
@@ -543,7 +546,7 @@ class _VariantChip extends StatelessWidget {
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -588,14 +591,14 @@ class _InstallCard extends StatelessWidget {
               ),
               child: const Icon(TablerIcons.tool, size: 16, color: AppColors.ink),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Bisa Pasang di Cabang Bengkel',
-                    style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                    style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     'Teknisi resmi Nine Garage',
@@ -604,8 +607,8 @@ class _InstallCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            MallFilterPill(
+            const SizedBox(width: 12),
+            FilterPill(
               label: 'Booking Pasang',
               selected: true,
               onTap: () => unawaited(
@@ -641,7 +644,7 @@ class _DescriptionCardState extends State<_DescriptionCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('DESKRIPSI', style: AppTextStyles.labelMedium.merge(_cardTitle)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             text.isEmpty ? 'Suku cadang resmi Nine AutoSeries.' : text,
             maxLines: foldable && !_expanded ? 5 : null,
@@ -681,7 +684,7 @@ class _DescriptionCardState extends State<_DescriptionCard> {
                 children: [
                   for (final (index, spec) in specs.indexed)
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         border: index == 0
                             ? null
@@ -751,7 +754,7 @@ class _ReviewsCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (reviews.isEmpty) Text('Belum ada ulasan untuk produk ini.', style: muted),
           for (final (index, review) in reviews.indexed)
             Container(
@@ -810,7 +813,7 @@ class _ActionBar extends StatelessWidget {
     final max = stock.clamp(1, 99);
     final quantity = state.quantity.clamp(1, max);
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.borderSubtle)),

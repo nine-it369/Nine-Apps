@@ -109,7 +109,7 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
               const Divider(height: 1, color: AppColors.borderSubtle),
               const SizedBox(height: 12),
               _buildVoucher(s),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               const Divider(height: 1, color: AppColors.borderSubtle),
               const SizedBox(height: 12),
               _Price('Subtotal Paket Jasa & Part:', CurrencyFormatter.format(s.subTotal)),
@@ -171,7 +171,7 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
                 semanticLabel: 'Kode voucher',
                 icon: TablerIcons.ticket,
                 iconColor: AppColors.gold,
-                style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 textCapitalization: TextCapitalization.characters,
                 onChanged: (v) => setState(() => _code = v),
                 onSubmitted: (_) => _submitCode(),
@@ -202,8 +202,8 @@ class _ReviewSectionWidgetState extends State<ReviewSectionWidget> {
         ] else if (s.availableVouchers.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final voucher in s.availableVouchers)
                 ActionChip(
@@ -262,7 +262,7 @@ class _VoucherButton extends StatelessWidget {
                 : Text(
                     label,
                     style: AppTextStyles.labelMedium.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textInverse,
                     ),
                   ),
@@ -308,7 +308,7 @@ class _Row extends StatelessWidget {
                   textAlign: TextAlign.right,
                   style: light
                       ? AppTextStyles.bodySmall.copyWith(color: AppColors.ink)
-                      : AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                      : AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (note.isNotEmpty)
                   Text(
@@ -340,7 +340,7 @@ class _Price extends StatelessWidget {
   Widget build(BuildContext context) {
     final bold = AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Expanded(

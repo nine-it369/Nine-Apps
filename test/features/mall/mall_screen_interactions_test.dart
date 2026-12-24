@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nine_apps/shared/widgets/controls/filter_pill.dart';
 import 'package:nine_apps/core/errors/failures.dart';
 import 'package:nine_apps/core/router/route_names.dart';
 import 'package:nine_apps/core/theme/app_theme.dart';
@@ -19,7 +20,6 @@ import 'package:nine_apps/features/mall/presentation/blocs/mall_product_detail_b
 import 'package:nine_apps/features/mall/presentation/screens/mall_landing_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_payment_sse_screen.dart';
 import 'package:nine_apps/features/mall/presentation/screens/mall_product_detail_screen.dart';
-import 'package:nine_apps/features/mall/presentation/widgets/mall_shared_widgets.dart';
 import 'package:nine_apps/features/profile/domain/entities/customer_address_entity.dart';
 import 'package:nine_apps/features/profile/domain/entities/customer_order_summary_entity.dart';
 import 'package:nine_apps/features/profile/domain/repositories/i_profile_repository.dart';
@@ -238,7 +238,7 @@ void main() {
     router.pop();
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.widgetWithText(MallFilterPill, 'Projector'));
+    await tester.tap(find.widgetWithText(FilterPill, 'Projector'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('HASIL KATALOG'), findsOneWidget);
     expect(repo.queries.last.categoryIds, [3]);

@@ -9,7 +9,6 @@ import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/bento/bento_card.dart';
@@ -20,13 +19,14 @@ import '../../../mall/presentation/widgets/mall_shared_widgets.dart';
 import '../../../profile/presentation/blocs/profile_bloc.dart';
 import '../../domain/entities/home_cockpit_entity.dart';
 import '../utils/home_formatters.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
 import 'home_leaderboard_teaser_card.dart';
 
 /// Curved sheet under the Home hero: greeting, search, activities,
 /// leaderboard, promo, and best products.
 class HomeSheetSections extends StatelessWidget {
-  static const _sectionGap = SizedBox(height: AppSpacing.space6);
-  static const _titleGap = SizedBox(height: 4);
+  /// 24px to the eye: the links in the section titles add the rest.
+  static const _sectionGap = SizedBox(height: AppSpacing.space3);
 
   final HomeCockpitSummaryEntity summary;
 
@@ -43,22 +43,18 @@ class HomeSheetSections extends StatelessWidget {
         const SizedBox(height: AppSpacing.space3),
         const _SearchBar(),
         _sectionGap,
-        MallSectionTitle(
+        SectionTitle(
           'AKTIFITAS',
           action: 'Lihat Semua',
           onAction: () => _pushRoute(context, RouteNames.orderHistory),
         ),
-        _titleGap,
         for (final (index, activity) in summary.activities.indexed) ...[
           if (index > 0) const SizedBox(height: AppSpacing.space3),
           _ActivityCard(activity: activity),
         ],
         _sectionGap,
-        MallSectionTitle('LEADERBOARD', action: 'Buka Klasemen', onAction: openLeaderboard),
-        _titleGap,
+        SectionTitle('LEADERBOARD', action: 'Buka Klasemen', onAction: openLeaderboard),
         HomeLeaderboardTeaserCard(teaser: summary.leaderboardTeaser, onTap: openLeaderboard),
-        _sectionGap,
-        const _PromoBanner(),
         const _BestProductsSection(),
         const SizedBox(height: AppSpacing.dockBottomBuffer),
       ],
@@ -86,7 +82,7 @@ class _GreetingRow extends StatelessWidget {
                 'Hai, $name',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.h3.copyWith(fontWeight: FontWeight.w800),
+                style: AppTextStyles.h3.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 2),
               NineSpringTap(
@@ -95,7 +91,7 @@ class _GreetingRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(TablerIcons.coin, size: 14, color: AppColors.gold),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Text(
                       HomeFormatters.formatPoints(pointsBalance),
                       style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
@@ -127,7 +123,7 @@ class _SearchBar extends StatelessWidget {
         onTap: () => _pushRoute(context, RouteNames.homeSearch),
         child: Container(
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
             borderRadius: AppRadius.squircleRadius,
@@ -227,35 +223,6 @@ class _ActivityCard extends StatelessWidget {
   }
 }
 
-class _PromoBanner extends StatelessWidget {
-  const _PromoBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Promo Nine AutoSeries',
-      child: NineSpringTap(
-        onTap: () => _goRoute(context, RouteNames.mall),
-        child: Container(
-          height: 144,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.cardRadius,
-            boxShadow: AppShadows.bentoCard,
-          ),
-          child: Image.asset(
-            'assets/images/nine_promo_banner.jpg',
-            fit: BoxFit.cover,
-            cacheWidth: 1100,
-            excludeFromSemantics: true,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Real Mall catalog items only; hidden while the catalog is empty or failed.
 class _BestProductsSection extends StatelessWidget {
   const _BestProductsSection();
@@ -280,12 +247,11 @@ class _BestProductsSection extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.space6),
       child: Column(
         children: [
-          MallSectionTitle(
+          SectionTitle(
             'PRODUK TERBAIK',
             action: 'Lihat Semua',
             onAction: () => _goRoute(context, RouteNames.mall),
           ),
-          const SizedBox(height: 4),
           MallProductGrid(
             products: source.take(2).toList(),
             onOpen: (product) => _open(context, product),

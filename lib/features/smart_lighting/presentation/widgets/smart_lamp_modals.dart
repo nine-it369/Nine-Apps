@@ -67,7 +67,7 @@ class _SheetShell extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -114,7 +114,7 @@ void showStoplampModeSheet(BuildContext context, SmartLightingBloc bloc) {
                   ? 'Teks: ${state.lampState.runningText}'
                   : mode.description;
               return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: NineLightingModeCard(
                   title: mode.label,
                   subtitle: subtitle,
@@ -155,7 +155,7 @@ void showRunningTextEditorSheet(BuildContext context, SmartLightingBloc bloc) {
             subtitle: 'Teks yang tampil berjalan pada panel LED',
             children: [
               NineLedMatrixBanner(text: controller.text, color: previewColor),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -166,7 +166,7 @@ void showRunningTextEditorSheet(BuildContext context, SmartLightingBloc bloc) {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               TextField(
                 controller: controller,
                 maxLength: 32,
@@ -186,13 +186,13 @@ void showRunningTextEditorSheet(BuildContext context, SmartLightingBloc bloc) {
               ),
               const SizedBox(height: 12),
               Text('Pilihan Cepat', style: AppTextStyles.bodySmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: ['NINE AUTOSERIES', 'HONDA HR-V', 'JAGA JARAK AMAN', 'KEEP DISTANCE']
                     .map((preset) => ActionChip(
-                          label: Text(preset, style: AppTextStyles.mono.copyWith(fontSize: 10.5)),
+                          label: Text(preset, style: AppTextStyles.mono.copyWith(fontSize: 11)),
                           backgroundColor: AppColors.surfaceMuted,
                           onPressed: () {
                             HapticFeedback.lightImpact();
@@ -202,9 +202,9 @@ void showRunningTextEditorSheet(BuildContext context, SmartLightingBloc bloc) {
                         ))
                     .toList(),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text('Kecepatan Gerak Teks', style: AppTextStyles.bodySmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   _SpeedOptionButton(
@@ -238,7 +238,7 @@ void showRunningTextEditorSheet(BuildContext context, SmartLightingBloc bloc) {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               NinePrimaryButton(
                 label: 'Kirim Running Text ke Smart LED',
                 icon: Icons.send_rounded,
@@ -342,7 +342,7 @@ void showColorPickerSheet(BuildContext context, SmartLightingBloc bloc) {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.border,
                       borderRadius: AppRadius.pillRadius,
@@ -352,7 +352,7 @@ void showColorPickerSheet(BuildContext context, SmartLightingBloc bloc) {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Center(
               child: NineColorWheel(
                 size: 152,
@@ -362,7 +362,7 @@ void showColorPickerSheet(BuildContext context, SmartLightingBloc bloc) {
             ),
             const SizedBox(height: 12),
             Text('PRESET WARNA OTOMOTIF', style: AppTextStyles.bodySmall),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -390,7 +390,7 @@ void showColorPickerSheet(BuildContext context, SmartLightingBloc bloc) {
                     child: Text(
                       p.name.split(' ').first,
                       style: AppTextStyles.bodySmall.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: p.color.computeLuminance() > 0.5 ? AppColors.textPrimary : Colors.white,
                       ),
                     ),
@@ -398,7 +398,7 @@ void showColorPickerSheet(BuildContext context, SmartLightingBloc bloc) {
                 );
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             NinePrimaryButton(
               label: 'Terapkan Warna ke Smart LED',
               icon: Icons.check_rounded,
@@ -432,7 +432,7 @@ void showHardwareCalibrationSheet(BuildContext context, SmartLightingBloc bloc) 
             subtitle: 'Protokol Triones, LEDCAR-02, RGB Sort & IC Chip',
             children: [
               Text('Perangkat Terdeteksi (BLE 5.2)', style: AppTextStyles.bodySmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               ...state.availableDevices.map((dev) {
                 final isActive = dev.id == activeDevice.id;
                 return Padding(
@@ -451,10 +451,10 @@ void showHardwareCalibrationSheet(BuildContext context, SmartLightingBloc bloc) 
               }),
               const SizedBox(height: 8),
               Text('Kalibrasi Urutan Pin Kabel (RGB Sort)', style: AppTextStyles.bodySmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: RgbPinOrder.values.map((order) {
                   final selected = activeDevice.pinOrder == order;
                   return ChoiceChip(
@@ -470,10 +470,10 @@ void showHardwareCalibrationSheet(BuildContext context, SmartLightingBloc bloc) 
               ),
               const SizedBox(height: 12),
               Text('Tipe IC Driver & Jumlah Piksel LED', style: AppTextStyles.bodySmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: LedIcChipType.values.map((chip) {
                   final selected = activeDevice.icChipType == chip;
                   return ChoiceChip(
@@ -489,7 +489,7 @@ void showHardwareCalibrationSheet(BuildContext context, SmartLightingBloc bloc) 
               ),
               const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
+                spacing: 8,
                 children: [16, 32, 60, 120].map((px) {
                   final selected = activeDevice.pixelCount == px;
                   return ChoiceChip(
@@ -503,7 +503,7 @@ void showHardwareCalibrationSheet(BuildContext context, SmartLightingBloc bloc) 
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -550,7 +550,7 @@ IconData _getDeviceIcon(LedProtocolType type) {
 Widget _buildCategoryBadge(LedDeviceCategory category) {
   final isNine = category == LedDeviceCategory.nineSpecific;
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
       color: isNine ? AppColors.primary.withAlpha(45) : const Color(0xFF00AEEF).withAlpha(35),
       borderRadius: BorderRadius.circular(6),
@@ -562,7 +562,7 @@ Widget _buildCategoryBadge(LedDeviceCategory category) {
     child: Text(
       isNine ? 'Khusus Nine (Matrix)' : 'Lampu Universal',
       style: TextStyle(
-        fontSize: 9.5,
+        fontSize: 11,
         fontWeight: FontWeight.bold,
         color: isNine ? AppColors.primaryDark : const Color(0xFF0284C7),
       ),
@@ -602,7 +602,7 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                   // Active Connected Lamp Card
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.obsidian,
                       borderRadius: AppRadius.mdRadius,
@@ -624,7 +624,7 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                                     shape: BoxShape.circle,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
+                                const SizedBox(width: 8),
                                 Text(
                                   'LAMPU AKTIF TERHUBUNG',
                                   style: AppTextStyles.bodySmall.copyWith(
@@ -636,19 +636,19 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                               ],
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: Colors.white12,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 'RSSI ${activeDevice.rssi} dBm',
-                                style: AppTextStyles.mono.copyWith(fontSize: 10, color: Colors.white70),
+                                style: AppTextStyles.mono.copyWith(fontSize: 11, color: Colors.white70),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Row(
                           children: [
                             Container(
@@ -680,10 +680,10 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                                       _buildCategoryBadge(activeDevice.category),
                                     ],
                                   ),
-                                  const SizedBox(height: 3),
+                                  const SizedBox(height: 4),
                                   Text(
                                     '${activeDevice.id} • ${activeDevice.protocolType.name} • ${activeDevice.pinOrder.label}',
-                                    style: AppTextStyles.mono.copyWith(color: Colors.white60, fontSize: 10),
+                                    style: AppTextStyles.mono.copyWith(color: Colors.white60, fontSize: 11),
                                   ),
                                 ],
                               ),
@@ -706,13 +706,13 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                           isSelected: selectedCategoryFilter == 0,
                           onTap: () => setModalState(() => selectedCategoryFilter = 0),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         _buildFilterChip(
                           label: 'Khusus Nine ($nineCount)',
                           isSelected: selectedCategoryFilter == 1,
                           onTap: () => setModalState(() => selectedCategoryFilter = 1),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         _buildFilterChip(
                           label: 'Universal ($univCount)',
                           isSelected: selectedCategoryFilter == 2,
@@ -804,7 +804,7 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                                   Text(
                                     '${dev.id} • ${dev.protocolType.name}',
                                     style: AppTextStyles.bodySmall.copyWith(
-                                      fontSize: 10.5,
+                                      fontSize: 11,
                                       color: AppColors.textSecondary,
                                     ),
                                   ),
@@ -814,7 +814,7 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                             const SizedBox(width: 8),
                             if (isActive)
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   borderRadius: BorderRadius.circular(12),
@@ -862,7 +862,7 @@ void showDeviceManagerSheet(BuildContext context, SmartLightingBloc bloc) {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         side: const BorderSide(color: AppColors.primary, width: 1.5),
                         shape: RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
                       ),
@@ -962,7 +962,7 @@ void _showAddDeviceDialog(BuildContext context, SmartLightingBloc bloc) {
                 'Pilih jenis lampu yang akan dipasangkan ke aplikasi:',
                 style: AppTextStyles.bodySmall,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -988,7 +988,7 @@ void _showAddDeviceDialog(BuildContext context, SmartLightingBloc bloc) {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               TextField(
                 controller: nameController,
                 decoration: InputDecoration(
@@ -999,9 +999,9 @@ void _showAddDeviceDialog(BuildContext context, SmartLightingBloc bloc) {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight.withAlpha(80),
                   borderRadius: BorderRadius.circular(10),
@@ -1015,7 +1015,7 @@ void _showAddDeviceDialog(BuildContext context, SmartLightingBloc bloc) {
                         selectedCategory == LedDeviceCategory.nineSpecific
                             ? 'Ditemukan modul NINE Tail Light (Matrix LED BLE 5.2)'
                             : 'Ditemukan kontroler LED Universal (RGB Car02 / Triones)',
-                        style: AppTextStyles.bodySmall.copyWith(fontSize: 10.5, color: AppColors.primaryDark),
+                        style: AppTextStyles.bodySmall.copyWith(fontSize: 11, color: AppColors.primaryDark),
                       ),
                     ),
                   ],
@@ -1105,7 +1105,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                         ),
                         child: const Icon(Icons.grid_4x4_rounded, size: 20, color: AppColors.primary),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1176,7 +1176,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                               child: Text(
                                 '${idx + 1}',
                                 style: TextStyle(
-                                  fontSize: 9,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: isOn ? AppColors.obsidian : Colors.white30,
                                 ),
@@ -1190,7 +1190,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
               // Quick Action Bar: Clear / Invert / Presets
               Row(
@@ -1200,7 +1200,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white70,
                         side: BorderSide(color: Colors.white.withAlpha(40)),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       onPressed: () {
@@ -1220,7 +1220,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white70,
                         side: BorderSide(color: Colors.white.withAlpha(40)),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       onPressed: () {
@@ -1240,7 +1240,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         side: const BorderSide(color: AppColors.primary, width: 1.2),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       onPressed: () {
@@ -1257,7 +1257,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                 ],
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
               // Send Frame Button
               SizedBox(
@@ -1266,7 +1266,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.obsidian,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
                   ),
                   icon: const Icon(Icons.send_rounded, size: 18),
@@ -1287,7 +1287,7 @@ void showMatrixPixelGridSheet(BuildContext context, SmartLightingBloc bloc) {
                   },
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
           ),
         );

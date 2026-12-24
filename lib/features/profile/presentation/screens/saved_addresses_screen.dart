@@ -127,7 +127,7 @@ class _AddressCard extends StatelessWidget {
     return BentoCard(
       borderColor: address.isPrimary ? AppColors.ink : null,
       borderWidth: address.isPrimary ? 2 : 1,
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 14),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -138,7 +138,7 @@ class _AddressCard extends StatelessWidget {
                   city == null || city.isEmpty ? address.label : '${address.label} ($city)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                  style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               if (address.isPrimary)

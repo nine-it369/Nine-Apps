@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nine_ui_app/nine_ui.dart';
 import '../../../../core/router/route_names.dart';
@@ -12,6 +13,9 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
+import '../../../../shared/widgets/controls/text_link.dart';
+import '../../../../shared/widgets/forms/nine_form_widgets.dart';
+import '../../../../core/theme/app_radius.dart';
 
 /// Shared building blocks for the Login, Register and Forgot Password screens.
 
@@ -111,7 +115,7 @@ class AuthCardHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, textAlign: TextAlign.center, style: AppTextStyles.h2.copyWith(fontSize: 18)),
+        Text(title, textAlign: TextAlign.center, style: AppTextStyles.h2),
         const SizedBox(height: AppSpacing.space1),
         Text(
           subtitle,
@@ -144,23 +148,128 @@ class AuthFooterLink extends StatelessWidget {
       children: [
         Text(
           question,
-          style: AppTextStyles.bodySmall.copyWith(fontSize: 12, color: AppColors.textSecondary),
+          style: AppTextStyles.bodyCompact.copyWith(color: AppColors.textSecondary),
         ),
-        GestureDetector(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-            child: Text(
-              action,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
-                decoration: TextDecoration.underline,
-              ),
-            ),
-          ),
-        ),
+        TextLink(action, onTap: onTap),
       ],
     );
   }
+}
+
+/// Checkbox whose whole row can be tapped, 48px tall.
+class AuthCheckbox extends StatelessWidget {
+  final bool value;
+  final String label;
+  final ValueChanged<bool> onChanged;
+
+  const AuthCheckbox({
+    super.key,
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: value,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: AppRadius.smRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Icon(
+                value ? TablerIcons.square_check_filled : TablerIcons.square,
+                size: 22,
+                color: value ? AppColors.ink : AppColors.textMuted,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.bodyCompact.copyWith(color: AppColors.textPrimary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Labelled input of the auth screens.
+class AuthField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final IconData? icon;
+
+  /// Shows the +62 prefix and accepts digits only.
+  final bool isPhone;
+  final bool isPassword;
+  final Widget? trailing;
+  final String? error;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  const AuthField({
+    super.key,
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.onChanged,
+    this.icon,
+    this.isPhone = false,
+    this.isPassword = false,
+    this.trailing,
+    this.error,
+    this.autofillHints,
+    this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return NineFieldGroup(
+      label: label,
+      trailing: trailing,
+      error: error,
+      child: NineFormField(
+        controller: controller,
+        hint: hint,
+        semanticLabel: label,
+        icon: isPassword ? TablerIcons.lock : icon,
+        prefix: isPhone ? const NineTinyPill('+62') : null,
+        keyboardType: switch ((isPhone, isPassword)) {
+          (true, _) => TextInputType.phone,
+          (_, true) => TextInputType.visiblePassword,
+          _ => autofillHints?.contains(AutofillHints.name) ?? false
+              ? TextInputType.name
+              : TextInputType.emailAddress,
+        },
+        inputFormatters: [if (isPhone) FilteringTextInputFormatter.digitsOnly],
+        isPassword: isPassword,
+        hasError: error != null,
+        autofillHints: autofillHints,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+      ),
+    );
+  }
+}
+
+/// Strength bar that follows the password being typed.
+class AuthPasswordStrength extends StatelessWidget {
+  final TextEditingController controller;
+
+  const AuthPasswordStrength(this.controller, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: controller,
+        builder: (_, value, _) => NinePasswordStrengthBar(password: value.text),
+      );
 }

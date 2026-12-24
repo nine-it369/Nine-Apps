@@ -89,7 +89,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Lacak Status Servis Bengkel', style: AppTextStyles.h3),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     'Masukkan kode tiket SPK untuk melihat antrean pit, jadwal, dan QR Code.',
                     style: AppTextStyles.bodySmall,
@@ -118,7 +118,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                 child: Row(
                   children: [
                     const Icon(Icons.error_outline_rounded, color: AppColors.danger),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         _error!,
@@ -147,7 +147,7 @@ class _TicketLookupScreenState extends State<TicketLookupScreen> {
                     ),
                     const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: AppColors.textInverse,
                         borderRadius: AppRadius.squircleRadius,

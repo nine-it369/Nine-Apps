@@ -13,6 +13,7 @@ import '../../../../shared/widgets/forms/nine_form_widgets.dart';
 import '../../domain/entities/mall_entities.dart';
 import '../blocs/mall_bloc.dart';
 import '../blocs/mall_event.dart';
+import '../../../../shared/widgets/media/nine_network_image.dart';
 
 final NumberFormat _rupiahFormatter = NumberFormat.currency(
   locale: 'id_ID',
@@ -60,56 +61,6 @@ String mallSortOptionLabel(MallSortOption option) {
       return (label: 'SELESAI', tone: NineTone.green);
     case MallOrderStatus.cancelled:
       return (label: 'DIBATALKAN', tone: NineTone.danger);
-  }
-}
-
-/// Safe product image renderer (supports HTTP URLs and bundled assets cleanly).
-class MallProductImage extends StatelessWidget {
-  final String imageUrl;
-  final BoxFit fit;
-
-  const MallProductImage({
-    super.key,
-    required this.imageUrl,
-    this.fit = BoxFit.cover,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (imageUrl.isEmpty) {
-      return const _MallImageFallback();
-    }
-    if (imageUrl.startsWith('assets/')) {
-      return Image.asset(
-        imageUrl,
-        fit: fit,
-        errorBuilder: (_, _, _) => const _MallImageFallback(),
-      );
-    }
-    return Image.network(
-      imageUrl,
-      fit: fit,
-      frameBuilder: (_, child, frame, sync) =>
-          sync || frame != null ? child : const _MallImageFallback(),
-      errorBuilder: (_, _, _) => const _MallImageFallback(),
-    );
-  }
-}
-
-class _MallImageFallback extends StatelessWidget {
-  const _MallImageFallback();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.surfaceStudio,
-      alignment: Alignment.center,
-      child: const Icon(
-        TablerIcons.package,
-        size: 28,
-        color: AppColors.textMuted,
-      ),
-    );
   }
 }
 
@@ -190,59 +141,6 @@ class MallHeaderCartButton extends StatelessWidget {
   }
 }
 
-/// Section title of the prototype, with an optional "Lihat Semua" link.
-class MallSectionTitle extends StatelessWidget {
-  final String title;
-  final String? action;
-  final VoidCallback? onAction;
-
-  const MallSectionTitle(this.title, {super.key, this.action, this.onAction});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelMedium.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-            ),
-          ),
-        ),
-        if (onAction != null)
-          Semantics(
-            button: true,
-            child: InkWell(
-              onTap: onAction,
-              borderRadius: AppRadius.smRadius,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      action ?? 'Lihat Semua',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(TablerIcons.arrow_right, size: 13, color: AppColors.ink),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Product card of the prototype: square photo, category, two-line name, prices.
 class MallProductGridCard extends StatelessWidget {
   final MallProductEntity product;
@@ -285,7 +183,7 @@ class MallProductGridCard extends StatelessWidget {
                   children: [
                     ColoredBox(
                       color: AppColors.surfaceStudio,
-                      child: MallProductImage(imageUrl: product.resolvedImageUrl),
+                      child: NineNetworkImage(product.resolvedImageUrl, width: 200),
                     ),
                     if (soldOut) const ColoredBox(color: Color(0x99FFFFFF)),
                     Positioned(
@@ -311,7 +209,7 @@ class MallProductGridCard extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -358,7 +256,7 @@ class MallProductGridCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         formatMallRupiah(product.effectivePrice),
-                        style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                        style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -472,7 +370,7 @@ class _SkeletonLine extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: width,
         height: 10,
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: AppColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(5),
@@ -502,11 +400,11 @@ class MallWarehouseBar extends StatelessWidget {
             onSelected: (w) => context.read<MallBloc>().add(SelectMallWarehouseEvent(w)),
           ),
         );
-    const strong = TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink);
+    const strong = TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink);
     return BentoCard(
       backgroundColor: summary == null ? AppColors.surface : AppColors.surfaceMuted,
       padding: summary == null
-          ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
           : const EdgeInsets.all(12),
       onTap: canChange ? open : null,
       child: Row(
@@ -524,7 +422,7 @@ class MallWarehouseBar extends StatelessWidget {
               ),
               child: const Icon(TablerIcons.building_warehouse, size: 16, color: AppColors.ink),
             ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: summary == null
                 ? Text.rich(
@@ -567,58 +465,10 @@ class MallWarehouseBar extends StatelessWidget {
             ),
           ],
           if (canChange) ...[
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             const Icon(TablerIcons.chevron_down, size: 15, color: AppColors.ink),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Dark pill when selected, slate otherwise.
-class MallFilterPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool onDark;
-
-  const MallFilterPill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.onDark = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final background = onDark
-        ? (selected ? AppColors.primary : AppColors.textInverse.withValues(alpha: 0.15))
-        : (selected ? AppColors.ink : AppColors.surfaceSubtle);
-    final foreground = onDark
-        ? (selected ? AppColors.ink : AppColors.textInverse)
-        : (selected ? AppColors.textInverse : AppColors.ink);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: background,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Text(
-              label,
-              style: AppTextStyles.bodySmall.copyWith(
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
-                color: foreground,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -631,14 +481,14 @@ class MallGuaranteeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BentoCard(
       backgroundColor: AppColors.surfaceMuted,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(TablerIcons.shield_check, size: 15, color: AppColors.successText),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'Garansi Tukar Baru 1–2 Tahun',
@@ -683,11 +533,11 @@ class MallMessageCard extends StatelessWidget {
       child: Column(
         children: [
           Icon(icon, size: 26, color: AppColors.textSecondary),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+            style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
@@ -699,7 +549,7 @@ class MallMessageCard extends StatelessWidget {
             ),
           ),
           if (onAction != null) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             NinePillButton(label: actionLabel ?? 'Coba Lagi', height: 44, onPressed: onAction),
           ],
         ],

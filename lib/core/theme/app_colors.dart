@@ -38,7 +38,8 @@ class AppColors {
   // Text
   static const Color textPrimary = Color(0xFF231F20);
   static const Color textSecondary = Color(0xFF58595B);
-  static const Color textMuted = Color(0xFF8E8E93);
+  /// 5:1 on white, above the 4.5:1 minimum for small text.
+  static const Color textMuted = Color(0xFF6E6E73);
   static const Color dockInactiveGrey = Color(0xFF6E6E73);
   static const Color textInverse = Color(0xFFFFFFFF);
 

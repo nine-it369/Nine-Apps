@@ -34,6 +34,7 @@ import 'package:nine_apps/features/smart_lighting/domain/usecases/connect_led_de
 import 'package:nine_apps/features/smart_lighting/domain/usecases/send_led_color_usecase.dart';
 import 'package:nine_apps/features/smart_lighting/domain/usecases/smart_lamp_commands_usecases.dart';
 import 'package:nine_apps/features/smart_lighting/presentation/blocs/smart_lighting_bloc.dart';
+import '../../support/load_fonts.dart';
 
 GpsBloc _createGpsBloc({bool unavailable = false}) {
   final repo = GpsRepositoryImpl(
@@ -98,6 +99,8 @@ SmartLightingBloc _createSmartLightingBloc() {
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   group('Fase 5 — Non-Dev Unavailable DataSource Gating (Zero Fake Prod Data)', () {
     test('Accessories, Pairing, GPS, and Dashcam unavailable data sources return Left(Failure)', () async {
       const accRepo =

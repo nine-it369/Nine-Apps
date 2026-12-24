@@ -88,7 +88,7 @@ class _InvoiceRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.mono
-                      .copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
+                      .copyWith(fontWeight: FontWeight.w700, color: AppColors.ink),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -102,18 +102,16 @@ class _InvoiceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 116,
-            child: NinePillButton(
-              label: 'Minta PDF',
-              leading: TablerIcons.download,
-              height: 36,
-              onPressed: () => unawaited(
-                WhatsappLauncher.openCare(
-                  context,
-                  message: 'Halo Nine, saya ingin menerima invoice PDF '
-                      'untuk pesanan ${order.orderNumber}.',
-                ),
+          NinePillButton(
+            compact: true,
+            label: 'Minta PDF',
+            leading: TablerIcons.download,
+            height: 36,
+            onPressed: () => unawaited(
+              WhatsappLauncher.openCare(
+                context,
+                message: 'Halo Nine, saya ingin menerima invoice PDF '
+                    'untuk pesanan ${order.orderNumber}.',
               ),
             ),
           ),

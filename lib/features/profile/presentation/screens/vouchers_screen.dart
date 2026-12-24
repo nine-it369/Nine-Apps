@@ -19,6 +19,7 @@ import '../blocs/profile_bloc.dart';
 import '../blocs/profile_event.dart';
 import '../blocs/profile_state.dart';
 import '../widgets/account_sub_screen.dart';
+import '../../../../shared/widgets/layout/section_title.dart';
 
 /// SCR-26C: Voucher & Kupon Saya.
 class VouchersScreen extends StatelessWidget {
@@ -42,8 +43,8 @@ class VouchersScreen extends StatelessWidget {
             subtitle: '${vouchers.length} Kupon aktif siap digunakan',
             children: [
               const _RedeemCard(),
-              const SizedBox(height: 18),
-              AccountSectionTitle(
+              const SizedBox(height: 20),
+              SectionTitle(
                 'Kupon Aktif',
                 trailing: NineTinyPill('${vouchers.length} Kupon'),
               ),
@@ -55,7 +56,7 @@ class VouchersScreen extends StatelessWidget {
                 ),
               for (final voucher in vouchers) ...[
                 _VoucherTicket(voucher: voucher),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
               ],
             ],
           );
@@ -110,7 +111,7 @@ class _RedeemCardState extends State<_RedeemCard> {
                   children: [
                     Text(
                       'Punya Kode Promo / Kupon?',
-                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
                       'Klaim voucher servis di bengkel Nine',
@@ -121,7 +122,7 @@ class _RedeemCardState extends State<_RedeemCard> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -135,14 +136,12 @@ class _RedeemCardState extends State<_RedeemCard> {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                width: 108,
-                child: NinePillButton(
-                  label: 'Tukarkan',
-                  height: 44,
-                  isLoading: isBusy,
-                  onPressed: _redeem,
-                ),
+              NinePillButton(
+                compact: true,
+                label: 'Tukarkan',
+                height: 44,
+                isLoading: isBusy,
+                onPressed: _redeem,
               ),
             ],
           ),
@@ -254,7 +253,7 @@ class _VoucherTicket extends StatelessWidget {
                 Container(
                   width: _stubWidth,
                   color: AppColors.surfaceSubtle,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -287,7 +286,7 @@ class _VoucherTicket extends StatelessWidget {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 4, 6, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -299,12 +298,11 @@ class _VoucherTicket extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.labelMedium
-                                    .copyWith(fontWeight: FontWeight.w800),
+                                    .copyWith(fontWeight: FontWeight.w700),
                               ),
                             ),
                             IconButton(
                               tooltip: 'Syarat & Ketentuan',
-                              visualDensity: VisualDensity.compact,
                               onPressed: () => _showTerms(context),
                               icon: const Icon(
                                 TablerIcons.info_circle,
@@ -321,7 +319,7 @@ class _VoucherTicket extends StatelessWidget {
                           style: AppTextStyles.caption
                               .copyWith(color: AppColors.textSecondary),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             NineTinyPill(
@@ -334,7 +332,7 @@ class _VoucherTicket extends StatelessWidget {
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: AppColors.ink,
                                 minimumSize: const Size(0, 32),
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: AppRadius.smRadius,
                                 ),
@@ -342,7 +340,7 @@ class _VoucherTicket extends StatelessWidget {
                               onPressed: () => unawaited(context.push(RouteNames.garage)),
                               child: Text('Gunakan', style: AppTextStyles.tabularSmall),
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                           ],
                         ),
                       ],

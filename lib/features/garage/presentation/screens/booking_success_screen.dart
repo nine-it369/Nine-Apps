@@ -44,13 +44,13 @@ class BookingSuccessScreen extends StatelessWidget {
                 color: AppColors.primaryDark,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               'Reservasi Servis Berhasil!',
               style: AppTextStyles.h2,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               'Digital Work Order (SPK) Anda telah tercatat di sistem bengkel Nine Garage.',
               style: AppTextStyles.bodyMedium,
@@ -103,7 +103,7 @@ class BookingSuccessScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Text(
                     ticket,
                     style: AppTextStyles.monoLarge.copyWith(
@@ -145,7 +145,7 @@ class BookingSuccessScreen extends StatelessWidget {
               icon: Icons.home_rounded,
               onPressed: () => context.go(RouteNames.garage),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             NineSecondaryButton(
               label: 'Cek Tiket SPK Lainnya',
               icon: Icons.qr_code_scanner_rounded,
@@ -170,7 +170,7 @@ class BookingSuccessScreen extends StatelessWidget {
               value,
               style: AppTextStyles.bodyMedium.copyWith(
                 color: isHighlighted ? AppColors.primary : AppColors.textInverse,
-                fontWeight: isHighlighted ? FontWeight.w800 : FontWeight.w600,
+                fontWeight: isHighlighted ? FontWeight.w700 : FontWeight.w600,
               ),
               textAlign: TextAlign.end,
             ),

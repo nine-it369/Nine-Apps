@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
@@ -12,6 +13,13 @@ import 'features/smart_lighting/presentation/blocs/smart_lighting_bloc.dart';
 
 class NineApp extends StatelessWidget {
   const NineApp({super.key});
+
+  /// Edge to edge on Android and iOS: see-through bars with dark icons.
+  static final _systemBars = SystemUiOverlayStyle.dark.copyWith(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +39,14 @@ class NineApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         routerConfig: AppRouter.router,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _systemBars,
+          // Follows the text size of the phone, up to where the layouts still hold.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.4,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
       ),
     );
   }

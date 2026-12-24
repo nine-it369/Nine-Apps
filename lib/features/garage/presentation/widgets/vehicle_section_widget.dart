@@ -36,7 +36,7 @@ class VehicleSectionWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
     final isCar = vehicleType != 'motorcycle';
     return BentoCard(
       child: Column(
@@ -181,7 +181,7 @@ class _TypeButton extends StatelessWidget {
                 Text(
                   label,
                   style: AppTextStyles.labelMedium.copyWith(
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected ? AppColors.ink : AppColors.textSecondary,
                   ),
                 ),
@@ -203,7 +203,7 @@ class _EvCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
         borderRadius: AppRadius.squircleRadius,
@@ -215,14 +215,14 @@ class _EvCard extends StatelessWidget {
           Row(
             children: [
               const Icon(TablerIcons.bolt, size: 19, color: AppColors.ink),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Kendaraan Listrik / Hybrid (EV)',
-                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+                      style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
                       'Aktifkan jika berdaya baterai traksi',
@@ -243,7 +243,7 @@ class _EvCard extends StatelessWidget {
             ],
           ),
           if (isEv) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -257,7 +257,7 @@ class _EvCard extends StatelessWidget {
                   Row(
                     children: [
                       const Icon(TablerIcons.shield_check, size: 15, color: AppColors.ink),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Protokol Keamanan EV High-Voltage Aktif',

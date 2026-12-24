@@ -12,11 +12,13 @@
 > | :--- | :--- |
 > | Tombol aksi utama | `NinePillButton`: kapsul `ink` `#231F20`, teks putih. Hijau Nine dipakai sebagai aksen dan status aktif. |
 > | Kartu | `BentoCard`, radius 16px. Kartu anggota & dialog 24px, bottom sheet 32px. |
-> | Input | `NineFieldGroup` + `NineFormField` / `NineSelectField`, radius 16px, tinggi minimal 44px. |
+> | Input | `NineFieldGroup` + `NineFormField` / `NineSelectField`, radius 16px, tinggi minimal 48px. |
 > | Header tab utama | Pola karbon gelap (`NinePatternHeader`). |
 > | Header sub layar | Putih, tombol kembali kotak 44px (`NineSubScreenHeader`). |
-> | Angka & harga | Plus Jakarta Sans angka tabular; JetBrains Mono hanya untuk kode (SPK, pesanan, voucher, UUID). |
-> | Tombol kecil di dalam kartu | Boleh 32-38px mengikuti prototipe. |
+> | Font | Instrument Sans untuk semua teks, skala ukuran Apple HIG (lihat §4). |
+> | Jarak | Kelipatan 4px (2px hanya antara judul dan keterangannya). Tepi layar 16, isi kartu 16, antar kartu 12, antar seksi 24. |
+> | Area sentuh | Minimal 44px di semua layar (dijaga oleh `test/accessibility`). Tombol, chip, dan input 48px sesuai Android; tombol ikon header 44px. Tombol kecil boleh tampak 36px, area sentuhnya tetap 48px. |
+> | Komponen bersama | `SectionTitle`, `FilterPill`, `SegmentedTabs`, `TextLink`, `HeaderIconButton`, `CenteredMessage`, `NineNetworkImage` (foto diunduh seukuran tampilan), `LightStatusBar`. |
 > | Fitur tanpa backend | Data demo hanya di flavor `dev`; staging & production menampilkan "Segera Hadir". |
 
 ---
@@ -108,20 +110,22 @@ $$R_{\text{outer}} = R_{\text{inner}} + \text{Padding}$$
 
 ## 4. Sistem Tipografi & Skala Teks Dinamis
 
-Aplikasi menggunakan dua keluarga font resmi:
-1. **Plus Jakarta Sans:** Font antarmuka utama (UI, judul, tombol, label, deskripsi).
-2. **JetBrains Mono:** Font khusus data teknis (angka telemetri GPS, koordinat, voltase aki, waktu, UUID tiket SPK, dan kode voucher).
+Satu keluarga font: **Instrument Sans** (OFL, dibundel, 400/500/600/700) dengan angka tabular. Ukuran dan jarak baris mengikuti *text styles* iOS dari [Apple HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography). **Tidak ada teks di bawah 11.**
 
-| Token Tipografi | Font Family | Size | Weight | Line Height | Penerapan |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| `AppTextStyles.h1` | Plus Jakarta Sans | 24px | 800 (ExtraBold) | 32px | Judul utama layar, judul hero obsidian. |
-| `AppTextStyles.h2` | Plus Jakarta Sans | 20px | 700 (Bold) | 28px | Judul seksi stepper, nama cabang bengkel. |
-| `AppTextStyles.h3` | Plus Jakarta Sans | 16px | 700 (Bold) | 24px | Judul kartu bento, nama layanan servis. |
-| `AppTextStyles.bodyLarge` | Plus Jakarta Sans | 15px | 500 (Medium) | 22px | Teks isi input field, harga tebal. |
-| `AppTextStyles.bodyMedium`| Plus Jakarta Sans | 13px | 400 (Regular) | 18px | Deskripsi jasa servis, subtitle panduan. |
-| `AppTextStyles.bodySmall` | Plus Jakarta Sans | 11px | 500 (Medium) | 16px | Label status tag, jam operasional, footnote. |
-| `AppTextStyles.button`    | Plus Jakarta Sans | 14px | 700 (Bold) | 20px | Teks tombol aksi primer & sekunder. |
-| `AppTextStyles.mono`      | JetBrains Mono | 12px | 600 (SemiBold) | 16px | Nomor SPK (`BK-2026-XXXX`), slot jam, lat/lng. |
+| Token | Ukuran / baris | Berat | Setara HIG | Penerapan |
+| :--- | :---: | :---: | :--- | :--- |
+| `h1` | 28 / 34 | 700 | Title 1 | Judul utama layar |
+| `h2` | 22 / 28 | 700 | Title 2 | Judul halaman, nominal besar |
+| `h3`, `tabularLarge` | 17 / 22 | 700 | Headline | Judul sub layar, judul kartu |
+| `titleMedium`, `bodyLarge` | 16 / 21 | 600 / 400 | Callout | Nama, paragraf utama |
+| `bodyMedium`, `labelLarge`, `button` | 15 / 20 | 400 / 600 | Subhead | Isi input, judul baris, tombol |
+| `bodyCompact`, `labelMedium`, `mono`, `sectionTitle` | 13 / 18 | 400 / 600 / 700 | Footnote | Deskripsi, label field, kode, judul seksi |
+| `bodySmall`, `tabularSmall` | 12 / 16 | 500 / 700 | Caption 1 | Keterangan baris |
+| `caption`, `labelSmall`, `microHeader`, `tabularXs` | 11 / 14 | 500-700 | Caption 2 | Pil, eyebrow, catatan kaki |
+
+- Hierarki: ukuran dahulu, lalu berat, lalu warna.
+- Teks mengikuti ukuran huruf perangkat sampai 1,4x (`app.dart`).
+- Kontras teks minimal 4,5:1. `textMuted` = `#6E6E73`.
 
 ---
 
@@ -155,7 +159,7 @@ Aplikasi menggunakan dua keluarga font resmi:
 
 ### ✅ Do (Wajib Diterapkan):
 1. Selalu gunakan `CurrencyFormatter.format(amount)` untuk seluruh tampilan mata uang Rupiah tanpa desimal ganda (`Rp 600.000`).
-2. Gunakan `JetBrains Mono` dengan `font-variant-numeric: tabular-nums` untuk semua angka telemetri, jam slot, dan kode kupon.
+2. Gunakan token `mono`/`tabular*` (angka tabular) untuk semua angka telemetri, jam slot, dan kode kupon.
 3. Berikan ruang nafas bawah minimal 112px (`pb-28` atau `SizedBox(height: 112)`) pada seluruh halaman scrollable agar konten terbawah tidak tertutup Floating Dock.
 4. Terapkan getaran haptik (*HapticFeedback.lightImpact()*) pada seleksi chip jadwal, stepper, dan tombol konfirmasi.
 

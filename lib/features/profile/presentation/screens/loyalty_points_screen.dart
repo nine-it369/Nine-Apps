@@ -29,7 +29,7 @@ class LoyaltyPointsScreen extends StatelessWidget {
       subtitle: 'Saldo poin loyalitas & riwayat penukaran',
       children: [
         _PassCard(balance: balance),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         BlocBuilder<KoinHistoryCubit, KoinHistoryState>(
           builder: (context, state) => _HistoryCard(state: state),
         ),
@@ -68,7 +68,7 @@ class _PassCard extends StatelessWidget {
               text: _points.format(balance),
               style: AppTextStyles.monoLarge.copyWith(
                 fontSize: 24,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textInverse,
               ),
               children: [
@@ -89,7 +89,7 @@ class _PassCard extends StatelessWidget {
               color: AppColors.textInverse.withValues(alpha: 0.75),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.surface,
@@ -100,7 +100,7 @@ class _PassCard extends StatelessWidget {
             onPressed: () => context.push(RouteNames.mallCart),
             child: Text(
               'Gunakan Poin di Keranjang',
-              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w800),
+              style: AppTextStyles.labelMedium.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -141,7 +141,7 @@ class _HistoryCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   NinePillButton(
                     label: 'Coba Lagi',
                     secondary: true,
@@ -186,7 +186,7 @@ class _HistoryRow extends StatelessWidget {
     final date = row.createdAt;
     final earned = row.amount > 0;
     return Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Expanded(
@@ -209,7 +209,7 @@ class _HistoryRow extends StatelessWidget {
           Text(
             '${earned ? '+' : ''}${_points.format(row.amount)}',
             style: AppTextStyles.mono.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: earned ? AppColors.successText : AppColors.textSecondary,
             ),
           ),
